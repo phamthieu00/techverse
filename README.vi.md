@@ -2,9 +2,11 @@
 
 **Khám phá. Thấu hiểu. Xây dựng.** Một vũ trụ học kỹ thuật có tương tác.
 
-[English](README.md)
+**[▶ Dùng thử ngay trên trình duyệt](https://techverse-44u.pages.dev)** · [English](README.md) · [Giấy phép MIT](LICENSE)
 
-Mỗi lĩnh vực kỹ thuật là một hòn đảo trên cùng một bản đồ thế giới được vẽ minh hoạ. Hãy bay tới một hòn đảo, bước vào một toà nhà và học bằng cách xem các hệ thống vận hành, rồi cố tình làm hỏng chúng. Mỗi toà nhà dạy qua lý thuyết, một bài trực quan từng bước, một phòng lab thực hành và một thử thách xử lý sự cố.
+[![Bản đồ thế giới TECHVERSE: chín hòn đảo nổi, mỗi đảo là một lĩnh vực kỹ thuật](docs/images/world.jpg)](https://techverse-44u.pages.dev)
+
+Đọc về TCP là một chuyện. Tự tay rút dây mạng rồi xem ai rớt mạng lại là chuyện khác. TECHVERSE biến các chủ đề kỹ thuật thành một thế giới để khám phá: mỗi lĩnh vực là một hòn đảo trên cùng một bản đồ được vẽ minh hoạ. Hãy bay tới một hòn đảo, bước vào một toà nhà và học bằng cách xem các hệ thống vận hành, rồi cố tình làm hỏng chúng. Mỗi toà nhà dạy qua lý thuyết, một bài trực quan từng bước, một phòng lab thực hành và một thử thách xử lý sự cố. Không cần tài khoản, không cần cài đặt: bản demo chạy hoàn toàn trong trình duyệt.
 
 - **Đảo Mạng máy tính** có mười một toà nhà. Lộ trình bắt đầu ở **Phòng Tủ Rack**, tủ mạng của một công ty nhỏ: kéo dây cắm vào, rút dây ra, và xem ai nhận được địa chỉ IP, ai rớt mạng. Mười toà còn lại bao quát các tầng OSI, TCP, UDP, DNS, HTTP, định tuyến và NAT, TLS, tường lửa, cân bằng tải và mạng trong Linux, xây trên một bộ mô phỏng gói tin tất định. Mọi gói tin bạn thấy di chuyển đều được tính toán thật.
 - **DevOps, Linux, Cloud, Bảo mật, Backend, Dữ liệu và AI** mỗi đảo có bảy toà nhà với bài lý thuyết, trực quan, lab và thử thách. Mỗi đảo có cảnh riêng và các mô hình mô phỏng nhỏ của riêng mình.
@@ -12,7 +14,15 @@ Mỗi lĩnh vực kỹ thuật là một hòn đảo trên cùng một bản đ�
 - **Đảo Hacking** dạy mỗi đòn tấn công cùng với biện pháp chặn nó: trinh sát, phishing, lỗ hổng web, mật khẩu, leo thang đặc quyền và phát hiện xâm nhập. Trong **Phòng Hacker**, một căn phòng 3D có terminal gõ lệnh được, bạn đột nhập một công ty mô phỏng nhỏ, rồi đổi phe và vá chính những gì mình vừa lợi dụng. Không gì bạn gõ rời khỏi trình duyệt.
 - **Nhiệm vụ** đi xuyên qua các hòn đảo. Nhiệm vụ chủ lực, *Triển khai một backend API sẵn sàng cho production*, đưa bạn qua sáu đảo.
 - **Tiếng Anh và tiếng Việt** ở khắp nơi, kể cả tài liệu này.
-- **Ưu tiên ngoại tuyến**: ứng dụng chạy được mà không cần máy chủ. Khi có API Go và PostgreSQL, tiến độ được đồng bộ giữa các thiết bị theo thời gian thực.
+- **Ưu tiên ngoại tuyến**: ứng dụng chạy được mà không cần máy chủ. Khi có API Go và PostgreSQL, tiến độ còn được lưu lên máy chủ theo thời gian thực.
+
+## Nhìn vào bên trong
+
+| ![Đảo Mạng máy tính với mười một toà nhà](docs/images/island.jpg) | ![Tủ rack nối dây tới các bàn làm việc trong văn phòng](docs/images/rack.jpg) |
+|---|---|
+| **Bay tới một hòn đảo** và chọn toà nhà | **Phòng Tủ Rack**: đấu dây cho một văn phòng nhỏ và xem gói tin chạy |
+| ![Căn phòng 3D có terminal và màn hình sơ đồ mạng](docs/images/hacker.jpg) | ![Phòng vận hành 3D có terminal và bảng theo dõi cluster](docs/images/ops.jpg) |
+| **Phòng Hacker**: tấn công một công ty mô phỏng rồi vá lại | **Boong Vận hành**: điều hành một cluster production mô phỏng |
 
 ## Bắt đầu nhanh
 
@@ -47,7 +57,12 @@ make check          # như trên, thêm go vet, go test -race và go build
 | [Các quyết định thiết kế](docs/vi/decisions.md) | Các bản ghi quyết định kiến trúc |
 | [Phát triển](docs/vi/development.md) | Cài đặt, lệnh và kiểm thử |
 | [Giới hạn](docs/vi/limitations.md) | Những gì bản phát hành này chưa làm |
+| [Triển khai](docs/vi/deployment.md) | Đưa bản web tĩnh lên Cloudflare Pages |
 
 ## Công nghệ
 
 Frontend dùng React 19, TypeScript, Vite, Tailwind CSS, Motion, React Flow và Zustand; backend dùng Go, PostgreSQL và WebSocket, dưới dạng một modular monolith duy nhất.
+
+## Giấy phép
+
+[MIT](LICENSE) © 2026 Pham Quang Thieu
