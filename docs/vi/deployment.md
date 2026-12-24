@@ -25,5 +25,7 @@ Trong dashboard Cloudflare, nối kho mã với một project Pages:
 ## Lưu ý
 
 - Dùng `build:static`, không dùng `build`: lệnh này tắt đồng bộ kể cả khi `apps/web/.env.local` đặt `VITE_API_URL`.
-- Không có `404.html` nên Pages trả `index.html` cho đường dẫn lạ, nhờ đó link sâu vẫn mở được.
+- Không có `404.html` ở thư mục gốc nên Pages trả `index.html` cho đường dẫn lạ, nhờ đó link sâu vẫn mở được. Đừng thêm file này ở gốc.
+- Riêng trong `/assets` thì có (`apps/web/public/assets/404.html`), và phải giữ lại. Tab mở từ trước lần phát hành sẽ xin những file không còn nữa. Không có trang này, nó nhận về `index.html` với mã 200 và giữ làm script suốt một năm.
+- Khi thiếu một file như vậy, ứng dụng tự tải lại trang, nhiều nhất mỗi phút một lần (`apps/web/src/stale.ts`). Nếu vẫn không được, nó hiện thông báo kèm nút bấm.
 - Header cache nằm trong `apps/web/public/_headers`.

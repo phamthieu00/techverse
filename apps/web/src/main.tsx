@@ -11,6 +11,9 @@ import './styles.css';
 import '@techverse/world-map/world.css';
 import { startSync } from '@techverse/learning-engine';
 import { App } from './App';
+import { watchForMissingFiles } from './stale';
+
+watchForMissingFiles();
 
 // Sync with the API only when one is configured; without it the app is fully usable offline.
 // An empty value means "same origin" (the Vite dev server proxies /api to the API).

@@ -92,4 +92,6 @@ export const TEXT = {
 
   notFound: L('This place does not exist on the map.', 'Nơi này không có trên bản đồ.'),
   backToWorld: L('Back to the world', 'Về bản đồ thế giới'),
+  broken: L('This part of the page could not be shown. Load the page again; your progress is safe.', 'Không hiển thị được phần này của trang. Hãy tải lại trang; tiến độ của bạn vẫn còn nguyên.'),
+  reload: L('Reload the page', 'Tải lại trang'),
 } as const;

@@ -13,6 +13,7 @@ import {
   type SyncClient,
 } from '@techverse/learning-engine';
 import { WorldMap, type MissionRoute, type SiteTone, type WorldMapHandle } from '@techverse/world-map';
+import { Boundary } from './components/Boundary';
 import { DomainPanel } from './components/DomainPanel';
 import { TopBar, Welcome, ZoomControls } from './components/Hud';
 import { MissionsPanel } from './components/MissionsPanel';
@@ -218,17 +219,19 @@ function Shell({ sync }: { sync: SyncClient | null }) {
 
       {inside && domain && building && (
         <div className="absolute inset-0 z-40 overflow-hidden bg-night-950">
-          <Suspense fallback={<p className="p-8 text-sm text-ink-mute">…</p>}>
-          <BuildingShell
-            domain={domain}
-            building={building}
-            {...(unitId ? { unitId } : {})}
-            onSelectUnit={(unit) => go(paths.unit(unit.id))}
-            onExit={() => go(paths.domain(domain.id))}
-            drivers={drivers}
-            reducedMotion={reducedMotion}
-          />
-          </Suspense>
+          <Boundary key={building.id}>
+            <Suspense fallback={<p className="p-8 text-sm text-ink-mute">…</p>}>
+              <BuildingShell
+                domain={domain}
+                building={building}
+                {...(unitId ? { unitId } : {})}
+                onSelectUnit={(unit) => go(paths.unit(unit.id))}
+                onExit={() => go(paths.domain(domain.id))}
+                drivers={drivers}
+                reducedMotion={reducedMotion}
+              />
+            </Suspense>
+          </Boundary>
         </div>
       )}
 
@@ -256,9 +259,11 @@ export function App({ sync }: { sync: SyncClient | null }) {
 
   return (
     <LocaleProvider locale={locale} onLocaleChange={setLocale}>
-      <BrowserRouter>
-        <Shell sync={sync} />
-      </BrowserRouter>
+      <Boundary>
+        <BrowserRouter>
+          <Shell sync={sync} />
+        </BrowserRouter>
+      </Boundary>
     </LocaleProvider>
   );
 }
