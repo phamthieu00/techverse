@@ -14,12 +14,13 @@ packages/
   event-system/        Union sự kiện có kiểu, event bus, fixture JSON dùng chung với Go
   lab-engine/          Mô hình trace, trace builder, reducer của trình phát, lab, thử thách
   learning-engine/     Khung toà nhà với bốn chế độ bài học, kho tiến độ, client đồng bộ
+  practice-room/       Shell Linux mô phỏng, nhiệm vụ có danh sách mục tiêu, và căn phòng 3D bao quanh
   ui/                  Design token, thành phần cơ bản, sơ đồ mạng, sơ đồ bậc thang, dòng thời gian, phần soi gói tin
   world-map/           Camera, bộ chi tiết isometric, cảnh đảo, cầu nối, nhãn toà nhà
 domains/
   networking/          Mười toà nhà trên một bộ mô phỏng gói tin tổng quát
   devops linux cloud security backend data ai/   Mỗi đảo bảy toà nhà, trên các mô hình nhỏ viết riêng
-  hacking/             Bảy toà nhà; Phòng Hacker chạy trên một mạng mô phỏng có shell
+  hacking/             Bảy toà nhà; Phòng Hacker đặt một mạng mô phỏng vào phòng thực hành
 missions/              Nhiệm vụ liên domain
 infrastructure/docker/ Dockerfile cho API
 scripts/new-domain.mjs Tạo khung cho một package domain
@@ -33,7 +34,7 @@ Các mũi tên chỉ đi một chiều, và ESLint bắt buộc điều đó (`n
 
 ```
 apps/web ──► domains/*, missions, packages/*
-domains/* ──► domain-contracts, i18n, lab-engine, ui (không domain nào khác, không world-map, không learning-engine)
+domains/* ──► domain-contracts, i18n, lab-engine, ui, practice-room (không domain nào khác, không world-map, không learning-engine)
 packages/* ──► các package khác (không bao giờ một domain cụ thể, ứng dụng hay missions)
 ```
 
@@ -74,7 +75,33 @@ Việc phát lại là một reducer thuần (`playerReducer`): phát, tạm d�
 - **Thực hành** (`LabView`): một biểu mẫu tham số sinh từ schema của lab (công tắc, lựa chọn, số, văn bản, bảng chỉnh sửa được), nút Chạy, danh sách kết quả được kiểm tra theo kết quả thực tế, nút Đặt lại. Các pha theo `labTransition` (idle → ready → running → succeeded / failed). Cấu hình được làm sạch theo schema trước khi dùng, nên giá trị cũ còn lưu không thể làm hỏng một lần chạy.
 - **Thử thách** (`ChallengeView`): bối cảnh, triệu chứng dưới dạng trace phát lại được, lệnh chẩn đoán có đầu ra tính từ kịch bản đang hỏng, gợi ý theo từng mức, các cách sửa được áp dụng rồi mô phỏng lại, và điểm số (`scoreChallenge`: 100, trừ 15 cho mỗi gợi ý và 20 cho mỗi lần sửa sai, không thấp hơn 20).
 
-Một bài học cũng có thể tự cung cấp component React riêng khi các màn hình dùng chung không phù hợp; Phòng Hacker làm vậy (xem [viết nội dung cho một domain](domain-authoring.md#bài-có-giao-diện-riêng)).
+Một bài học cũng có thể tự cung cấp component React riêng khi các màn hình dùng chung không phù hợp (xem [viết nội dung cho một domain](domain-authoring.md#bài-có-giao-diện-riêng)). Các bài làm trên terminal dùng chung một component như vậy, được mô tả ngay dưới đây.
+
+## Phòng thực hành
+
+Trong phòng thực hành, người học ngồi trước máy tính trong một căn phòng 3D và gõ lệnh để hoàn thành một nhiệm vụ. `practice-room` chứa mọi phần của việc đó không phụ thuộc vào chủ đề. Nó là một package riêng vì các domain không được import lẫn nhau. Phòng Hacker được xây trên package này.
+
+Package có ba tầng, và tầng nào cũng chạy được mà không cần tầng phía trên:
+
+- **Shell** (`src/shell`). `World` giữ các máy, một đồng hồ và tập `facts` ghi những gì đã xảy ra. Mỗi `Host` có file kèm chủ sở hữu và quyền, tài khoản, dịch vụ và tường lửa. `Session` đọc một dòng lệnh (dấu nháy, pipe, `&&`, chuyển hướng, `$(…)`), chạy nó và giữ các dòng trên màn hình.
+- **Nhiệm vụ** (`src/job.ts`). `Job` tạo một phiên mới bằng `start()` và liệt kê các mục tiêu, chia theo giai đoạn. `JobRun` chuyển những gì người học nhập vào phiên, đánh dấu mục tiêu đã đạt, đếm lỗi và chuyển sang giai đoạn kế tiếp.
+- **Căn phòng** (`src/room`). `PracticeRoom` là component React: căn phòng dựng bằng phép biến đổi CSS 3D, terminal, và bảng nhiệm vụ kèm gợi ý và điểm số.
+
+Domain cung cấp phần chủ đề:
+
+| Thành phần | Đặt ở đâu | Trong Phòng Hacker |
+|---|---|---|
+| Các chương trình có mặt dưới dạng file trên máy, nên có thể thiếu, không có quyền chạy, hoặc chạy bằng `sudo` | `programs` của `Session`, cùng với `FILE_COMMANDS` và `SYSTEM_COMMANDS` dùng chung | `nmap`, `curl`, `systemctl`, `ufw` |
+| Nội dung của `help` và `man` | `shellBuiltins(manual)`, truyền vào `builtins` | `MANUAL` trong `range/commands/index.ts` |
+| Lệnh của riêng một nhiệm vụ, được ưu tiên hơn mọi lệnh khác | `extra` của `Session` | `report`, ghi một phát hiện vào báo cáo sự cố |
+| Cách các dịch vụ hoạt động | mã của chính domain | nginx, OpenSSH và Redis, mỗi dịch vụ tự đọc file cấu hình của mình |
+| Các nhiệm vụ, kèm máy và mục tiêu | `job` của `PracticeRoom` | năm nhiệm vụ trên mạng Paperboat |
+| Tên, lời chào, màn hình thứ hai và đèn trên tủ máy | `setup` của `PracticeRoom` (`RoomSetup`) | sơ đồ mạng và ba máy |
+
+Hai quy tắc định hình thiết kế này:
+
+- **Mục tiêu xét trạng thái của thế giới, không xét những gì đã gõ.** `done(session)` kiểm tra trạng thái, nên cách sửa nào có tác dụng cũng được chấp nhận. Trong giai đoạn có `holds`, dấu hoàn thành sẽ mất đi khi cách sửa không còn tác dụng. Mục tiêu kết thúc (`final`) chỉ tính những gì xảy ra sau khi phần còn lại của giai đoạn đã xong, nhờ đó chứng minh được cách sửa đứng vững.
+- **Những gì đã nhập chính là trạng thái được lưu.** Mọi thao tác của người học đều đi vào phiên qua `send(event)`, và đồng hồ chỉ chạy khi có lệnh. Căn phòng giữ danh sách sự kiện trong `sessionStorage` và phát lại sau khi tải lại trang. Vì vậy lệnh, dịch vụ và nhiệm vụ không bao giờ được đọc giờ thật hay số ngẫu nhiên. Cũng nhờ vậy, một bài test có thể chơi trọn một nhiệm vụ mà không cần trình duyệt.
 
 ## Sự kiện
 

@@ -14,12 +14,13 @@ packages/
   event-system/        Typed event union, event bus, JSON fixtures shared with Go
   lab-engine/          Trace model, trace builder, player reducer, labs, challenges
   learning-engine/     Building shell with the four unit modes, progress store, sync client
+  practice-room/       Simulated Linux shell, jobs with a checklist, and the 3D room around them
   ui/                  Design tokens, primitives, topology canvas, ladder, timeline, inspector
   world-map/           Camera, isometric kit, island scenes, bridges, building callouts
 domains/
   networking/          Ten buildings on a general packet simulator
   devops linux cloud security backend data ai/   Seven buildings each, on small purpose-built models
-  hacking/             Seven buildings; the Hacker Room runs on a simulated network with a shell
+  hacking/             Seven buildings; the Hacker Room puts a simulated network in a practice room
 missions/              Cross-domain missions
 infrastructure/docker/ Dockerfile for the API
 scripts/new-domain.mjs Scaffolds a domain package
@@ -33,7 +34,7 @@ The arrows only point one way, and ESLint enforces it (`no-restricted-imports` i
 
 ```
 apps/web ──► domains/*, missions, packages/*
-domains/* ──► domain-contracts, i18n, lab-engine, ui (no other domain, no world-map, no learning-engine)
+domains/* ──► domain-contracts, i18n, lab-engine, ui, practice-room (no other domain, no world-map, no learning-engine)
 packages/* ──► other packages (never a specific domain, the app or missions)
 ```
 
@@ -74,7 +75,33 @@ Playback is a pure reducer (`playerReducer`): play, pause, step, seek, speed, an
 - **Lab** (`LabView`): a parameter form generated from the lab's schema (toggles, selects, numbers, text, editable tables), Run, a checklist evaluated against the result, Reset. Phases follow `labTransition` (idle → ready → running → succeeded / failed). Configurations are sanitized against the schema before use, so stale stored values cannot break a run.
 - **Challenge** (`ChallengeView`): a brief, the symptom as a replayable trace, diagnostic commands whose output is computed from the broken scenario, progressive hints, candidate fixes that are applied and re-simulated, and a score (`scoreChallenge`: 100, minus 15 per hint and 20 per wrong fix, never below 20).
 
-A unit may also supply its own React component when the shared views do not fit; the Hacker Room does (see [authoring a domain](domain-authoring.md#a-unit-of-your-own)).
+A unit may also supply its own React component when the shared views do not fit (see [authoring a domain](domain-authoring.md#a-unit-of-your-own)). Units done at a terminal share one such component, described next.
+
+## The practice room
+
+In a practice room the learner sits at a computer in a 3D room and types commands to finish a job. `practice-room` holds everything about this that does not depend on the subject. It is a package because domains may not import each other. The Hacker Room is built on it.
+
+It has three layers, and each one works without the layer above it:
+
+- **Shell** (`src/shell`). A `World` holds the hosts, a clock and a set of `facts` about what has happened. A `Host` has files with owners and modes, accounts, services and a firewall. A `Session` reads a line (quotes, pipes, `&&`, redirections, `$(…)`), runs it and keeps the lines on the screen.
+- **Job** (`src/job.ts`). A `Job` builds a fresh session with `start()` and lists its objectives, grouped into phases. `JobRun` passes input to the session, ticks objectives, counts mistakes and moves on to the next phase.
+- **Room** (`src/room`). `PracticeRoom` is the React component: the room made with CSS 3D transforms, the terminal, and the job sheet with its hints and score.
+
+The domain supplies the subject:
+
+| What | Where it goes | In the Hacker Room |
+|---|---|---|
+| Programs that exist as files on the hosts, so they can be missing, not executable or run with `sudo` | `programs` of `Session`, next to the shared `FILE_COMMANDS` and `SYSTEM_COMMANDS` | `nmap`, `curl`, `systemctl`, `ufw` |
+| The text of `help` and `man` | `shellBuiltins(manual)`, passed as `builtins` | `MANUAL` in `range/commands/index.ts` |
+| Commands of a single job, which win over all others | `extra` of `Session` | `report`, which writes a finding into the incident report |
+| How services behave | the domain's own code | nginx, OpenSSH and Redis, each reading its own configuration file |
+| Jobs, with their hosts and objectives | `job` of `PracticeRoom` | five jobs on the Paperboat network |
+| Name, welcome text, second screen and rack lights | `setup` of `PracticeRoom` (`RoomSetup`) | the network map and three machines |
+
+Two rules shape the design:
+
+- **Objectives look at the world, not at what was typed.** `done(session)` checks state, so every repair that works is accepted. In a phase marked `holds`, a tick disappears again when the repair stops working. A closing objective (`final`) counts only what happens after the rest of its phase is done, which proves that the repair holds.
+- **The input is the saved state.** Everything the learner does reaches the session through `send(event)`, and the clock moves only when a command runs. The room keeps the list of events in `sessionStorage` and replays it after a reload. Commands, services and jobs must therefore never read the real time or a random number. For the same reason, a test can play a whole job without a browser.
 
 ## Events
 

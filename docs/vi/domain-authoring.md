@@ -110,6 +110,8 @@ Khi không màn hình dùng chung nào phù hợp, một bài có thể mang the
 
 Hãy tải lười component cùng phần còn lại của toà nhà, để bản đồ không phải gánh nó. Bước kiểm tra nội dung không nhìn được vào bên trong một bài tuỳ biến, nên bạn phải tự viết test cho nó, kể cả phần hai ngôn ngữ. Các nhiệm vụ của Phòng Hacker (`domains/hacking/src/buildings/hacker-room`) là ví dụ hoàn chỉnh.
 
+Nếu bài là làm việc trên terminal, hãy bắt đầu từ `PracticeRoom` trong `@techverse/practice-room`. Package này có sẵn shell, căn phòng 3D, danh sách mục tiêu kèm gợi ý và điểm số, và việc phát lại sau khi tải lại trang; bạn viết các lệnh thuộc chủ đề của mình và các nhiệm vụ. Xem [phòng thực hành](architecture.md#phòng-thực-hành) để biết phần nào đặt ở đâu.
+
 ## Văn bản và bản dịch
 
 Mọi chuỗi người học đọc là một `LocalizedText` tạo bằng `L(en, vi)`. Dùng `same('…')` cho văn bản giống nhau ở cả hai ngôn ngữ (lệnh, tên giao thức, địa chỉ). Thiếu bản dịch là lỗi kiểu với `LocalizedText`, và registry cùng bước kiểm tra nội dung từ chối chuỗi rỗng. Viết tiếng Việt như một người viết tài liệu kỹ thuật bản ngữ. Giữ thuật ngữ tiếng Anh chuẩn ở những chỗ kỹ sư Việt Nam vẫn dùng (packet, handshake, container), và giải thích chúng ở lần xuất hiện đầu tiên.
