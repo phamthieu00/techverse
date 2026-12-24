@@ -1,0 +1,4 @@
+# Cloudflare Pages: the static web app, without the API. See docs/en/deployment.md.
+name = "techverse"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "apps/web/dist"

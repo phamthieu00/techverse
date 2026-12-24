@@ -12,6 +12,8 @@
     "dev": "pnpm --filter @techverse/web dev",
     "build": "pnpm --filter @techverse/web build",
     "preview": "pnpm --filter @techverse/web preview",
+    "build:static": "pnpm --filter @techverse/web build:static",
+    "deploy:pages": "pnpm build:static && pnpm dlx wrangler@4 pages deploy",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",

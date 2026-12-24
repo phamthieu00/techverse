@@ -4,7 +4,9 @@ import { defineConfig } from 'vite';
 
 const api = process.env.VITE_API_PROXY ?? 'http://localhost:8088';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // A static deployment has no API. `.env.local` is read by every build, so sync is switched off here.
+  define: mode === 'static' ? { 'import.meta.env.VITE_API_URL': 'undefined' } : {},
   plugins: [react(), tailwindcss()],
   resolve: { dedupe: ['react', 'react-dom'] },
   server: {
@@ -31,4 +33,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));
