@@ -125,8 +125,8 @@ const CLOUDS = [
   { x: 180, y: 720, w: 520, delay: 0, front: false },
   { x: 2360, y: 700, w: 600, delay: -30, front: false },
   { x: 1500, y: 1420, w: 460, delay: -55, front: false },
-  { x: 3040, y: 1520, w: 520, delay: -12, front: true },
-  { x: 140, y: 1500, w: 480, delay: -70, front: true },
+  { x: 2960, y: 1500, w: 520, delay: -12, front: true },
+  { x: 700, y: 1230, w: 440, delay: -70, front: true },
   { x: 1240, y: 60, w: 420, delay: -42, front: true },
 ];
 

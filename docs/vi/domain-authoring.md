@@ -100,6 +100,16 @@ Một `ChallengeDefinition` gồm `brief`, `objective`, một trace `symptom()` 
 - Hãy đưa vào những cách sửa sai nhưng hợp lý, mỗi cách kèm phản hồi giải thích vì sao nó không hiệu quả.
 - Phải có ít nhất một cách sửa giải được thử thách. Bước kiểm tra xác nhận điều này, và xác nhận `solved` khớp với kết quả của trace.
 
+## Bài có giao diện riêng
+
+Khi không màn hình dùng chung nào phù hợp, một bài có thể mang theo component React riêng: `{ kind: 'custom', component: HackerRoom }`. Nó vẫn giữ chỗ của mình trong các nhóm lý thuyết, trực quan, thực hành và thử thách của toà nhà; chỉ nội dung là tuỳ biến. Component nhận:
+
+- `unit`, metadata của bài;
+- `reducedMotion`, bắt buộc phải tôn trọng, vì ở đây không có trình phát dùng chung làm việc đó thay;
+- `onComplete(result?)`, gọi khi bài đã xong. Một thử thách truyền vào `{ score, hintsUsed, attempts }`; không có kết quả thì được tính là giải đúng ngay lần đầu.
+
+Hãy tải lười component cùng phần còn lại của toà nhà, để bản đồ không phải gánh nó. Bước kiểm tra nội dung không nhìn được vào bên trong một bài tuỳ biến, nên bạn phải tự viết test cho nó, kể cả phần hai ngôn ngữ. Các nhiệm vụ của Phòng Hacker (`domains/hacking/src/buildings/hacker-room`) là ví dụ hoàn chỉnh.
+
 ## Văn bản và bản dịch
 
 Mọi chuỗi người học đọc là một `LocalizedText` tạo bằng `L(en, vi)`. Dùng `same('…')` cho văn bản giống nhau ở cả hai ngôn ngữ (lệnh, tên giao thức, địa chỉ). Thiếu bản dịch là lỗi kiểu với `LocalizedText`, và registry cùng bước kiểm tra nội dung từ chối chuỗi rỗng. Viết tiếng Việt như một người viết tài liệu kỹ thuật bản ngữ. Giữ thuật ngữ tiếng Anh chuẩn ở những chỗ kỹ sư Việt Nam vẫn dùng (packet, handshake, container), và giải thích chúng ở lần xuất hiện đầu tiên.

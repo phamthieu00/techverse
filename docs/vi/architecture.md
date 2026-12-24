@@ -19,6 +19,7 @@ packages/
 domains/
   networking/          Mười toà nhà trên một bộ mô phỏng gói tin tổng quát
   devops linux cloud security backend data ai/   Mỗi đảo bảy toà nhà, trên các mô hình nhỏ viết riêng
+  hacking/             Bảy toà nhà; Phòng Hacker chạy trên một mạng mô phỏng có shell
 missions/              Nhiệm vụ liên domain
 infrastructure/docker/ Dockerfile cho API
 scripts/new-domain.mjs Tạo khung cho một package domain
@@ -73,7 +74,7 @@ Việc phát lại là một reducer thuần (`playerReducer`): phát, tạm d�
 - **Thực hành** (`LabView`): một biểu mẫu tham số sinh từ schema của lab (công tắc, lựa chọn, số, văn bản, bảng chỉnh sửa được), nút Chạy, danh sách kết quả được kiểm tra theo kết quả thực tế, nút Đặt lại. Các pha theo `labTransition` (idle → ready → running → succeeded / failed). Cấu hình được làm sạch theo schema trước khi dùng, nên giá trị cũ còn lưu không thể làm hỏng một lần chạy.
 - **Thử thách** (`ChallengeView`): bối cảnh, triệu chứng dưới dạng trace phát lại được, lệnh chẩn đoán có đầu ra tính từ kịch bản đang hỏng, gợi ý theo từng mức, các cách sửa được áp dụng rồi mô phỏng lại, và điểm số (`scoreChallenge`: 100, trừ 15 cho mỗi gợi ý và 20 cho mỗi lần sửa sai, không thấp hơn 20).
 
-Một bài học cũng có thể tự cung cấp component React riêng khi các màn hình dùng chung không phù hợp.
+Một bài học cũng có thể tự cung cấp component React riêng khi các màn hình dùng chung không phù hợp; Phòng Hacker làm vậy (xem [viết nội dung cho một domain](domain-authoring.md#bài-có-giao-diện-riêng)).
 
 ## Sự kiện
 

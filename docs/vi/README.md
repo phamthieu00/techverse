@@ -11,7 +11,7 @@ Thư mục này có bản tiếng Anh tương ứng ở [`../en`](../en/README.m
 | [Kiến trúc](architecture.md) | Các package, hợp đồng domain, trace, khung học tập, tiến độ và đồng bộ, API |
 | [Bộ mô phỏng mạng](networking-simulator.md) | Engine gói tin hoạt động ra sao, phần nào mô phỏng trung thực và phần nào được giản lược |
 | [Viết nội dung cho một domain](domain-authoring.md) | Thêm một hòn đảo, toà nhà, bài học, lab hay thử thách |
-| [Các quyết định thiết kế](decisions.md) | Sáu bản ghi quyết định kiến trúc ngắn gọn |
+| [Các quyết định thiết kế](decisions.md) | Bảy bản ghi quyết định kiến trúc ngắn gọn |
 | [Phát triển](development.md) | Cài đặt, lệnh, môi trường chạy cục bộ, kiểm thử, quy ước |
 | [Giới hạn](limitations.md) | Những gì bản phát hành này chưa làm, và các điểm còn thô |
 
@@ -26,7 +26,9 @@ Thư mục này có bản tiếng Anh tương ứng ở [`../en`](../en/README.m
 | Thực hành | Thay đổi tham số (công tắc, bảng route hay rule, con số), chạy mô phỏng và được chấm theo kết quả mong đợi |
 | Thử thách | Nhận một hệ thống đang hỏng, chạy lệnh chẩn đoán có đầu ra được tính từ chính hệ thống đó, áp dụng cách sửa và được chấm điểm |
 
-**Tám vùng lãnh thổ.** Cả tám đảo đều đã mở, với tổng cộng 59 toà nhà và 239 bài. Đảo Mạng máy tính có mười toà nhà (Cổng thành OSI, Lâu đài TCP, Tiền đồn UDP, Bến cảng DNS, Sàn giao dịch HTTP, Núi Định tuyến, Hải đăng TLS, Pháo đài Tường lửa, Quảng trường Cân bằng tải, Xưởng Mạng Linux) và 43 bài, chạy trên một bộ mô phỏng gói tin tất định. DevOps, Linux, Cloud, Bảo mật, Backend, Dữ liệu và AI mỗi đảo có bảy toà nhà. Toà nào trong số đó cũng có bài lý thuyết, trực quan, lab và thử thách, tức 28 bài mỗi đảo và 196 bài trên cả bảy đảo. Chúng chạy trên các mô hình nhỏ viết riêng cho từng toà nhà.
+**Chín vùng lãnh thổ.** Cả chín đảo đều đã mở, với tổng cộng 66 toà nhà và 270 bài. Đảo Mạng máy tính có mười toà nhà (Cổng thành OSI, Lâu đài TCP, Tiền đồn UDP, Bến cảng DNS, Sàn giao dịch HTTP, Núi Định tuyến, Hải đăng TLS, Pháo đài Tường lửa, Quảng trường Cân bằng tải, Xưởng Mạng Linux) và 43 bài, chạy trên một bộ mô phỏng gói tin tất định. DevOps, Linux, Cloud, Bảo mật, Backend, Dữ liệu và AI mỗi đảo có bảy toà nhà. Toà nào trong số đó cũng có bài lý thuyết, trực quan, lab và thử thách, tức 28 bài mỗi đảo và 196 bài trên cả bảy đảo. Chúng chạy trên các mô hình nhỏ viết riêng cho từng toà nhà.
+
+**Đảo Hacking** có bảy toà nhà và 31 bài. Sáu toà dạy mỗi toà một chặng của một cuộc xâm nhập, luôn đi kèm biện pháp chặn nó. Toà thứ bảy là Phòng Hacker: một căn phòng 3D có terminal, nơi người học làm năm nhiệm vụ trên một mạng mô phỏng nhỏ. Mỗi nhiệm vụ bắt đầu bằng tấn công (riêng nhiệm vụ cuối là điều tra cuộc xâm nhập của kẻ khác), rồi vá chính những máy đó, và kết thúc bằng việc kiểm tra rằng lối vào đã thật sự đóng.
 
 **Cầu nối và nhiệm vụ.** Các hòn đảo được nối bằng những cây cầu giải thích hai domain liên quan với nhau thế nào (ví dụ Mạng ↔ Bảo mật: tường lửa, TLS). Nhiệm vụ chủ lực, *Triển khai một backend API sẵn sàng cho production*, là một lộ trình sáu bước (15 bài) đi qua sáu hòn đảo; tiến độ của nó được vẽ ngay trên bản đồ.
 

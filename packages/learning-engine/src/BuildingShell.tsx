@@ -1,5 +1,5 @@
-import { useEffect, useState, type CSSProperties } from 'react';
-import { UNIT_KINDS, type Building, type BuildingContent, type DomainManifest, type UnitContent, type UnitMeta } from '@techverse/domain-contracts';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { UNIT_KINDS, type Building, type BuildingContent, type CustomUnitResult, type DomainManifest, type UnitContent, type UnitMeta } from '@techverse/domain-contracts';
 import { useT } from '@techverse/i18n';
 import type { LabDriverRegistry } from '@techverse/lab-engine';
 import { Badge, Button, Icon, ProgressRing, cx } from '@techverse/ui';
@@ -34,12 +34,12 @@ function UnitBody({ unit, content, drivers, reducedMotion }: UnitBodyProps) {
     case 'custom': {
       // A domain that renders its own unit still reports completion the shared way.
       const Custom = content.component;
-      const done = () => {
-        if (unit.kind === 'lab') completeLab(unit.id, 1);
-        else if (unit.kind === 'challenge') completeChallenge(unit.id, { score: 100, hintsUsed: 0, attempts: 1 });
+      const done = (result: CustomUnitResult = { score: 100, hintsUsed: 0, attempts: 1 }) => {
+        if (unit.kind === 'lab') completeLab(unit.id, result.attempts);
+        else if (unit.kind === 'challenge') completeChallenge(unit.id, { score: result.score, hintsUsed: result.hintsUsed, attempts: result.attempts });
         else completeLesson(unit);
       };
-      return <Custom unit={unit} onComplete={done} />;
+      return <Custom unit={unit} reducedMotion={reducedMotion} onComplete={done} />;
     }
   }
 }
@@ -83,6 +83,13 @@ export function BuildingShell({ domain, building, unitId, onSelectUnit, onExit, 
   const mastery = buildingMastery(building, units, domain.progress);
   const unit = building.units.find((entry) => entry.id === unitId) ?? nextUnit(building, units) ?? building.units[0];
   const complete = unit ? isUnitComplete(units, unit.id) : false;
+  const openTab = useRef<HTMLButtonElement>(null);
+  const openId = unit?.id;
+  // The row of units can be wider than the window; the open one should be the one in sight.
+  // The braces matter: newer browsers return a promise here, and React would take it for a clean-up function.
+  useEffect(() => {
+    openTab.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [openId]);
   const upNext = unit ? nextUnit(building, units, unit.id) : undefined;
   const content = current && 'content' in current && unit ? current.content.units[unit.id] : undefined;
   const failed = !building.load || (current !== null && ('error' in current || (unit !== undefined && !content)));
@@ -127,6 +134,7 @@ export function BuildingShell({ domain, building, unitId, onSelectUnit, onExit, 
                       return (
                         <button
                           key={entry.id}
+                          ref={active ? openTab : undefined}
                           type="button"
                           aria-current={active ? 'page' : undefined}
                           onClick={() => onSelectUnit(entry)}

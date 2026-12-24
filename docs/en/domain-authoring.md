@@ -100,6 +100,16 @@ A `ChallengeDefinition` has a `brief`, an `objective`, a `symptom()` trace that 
 - Include plausible wrong fixes, each with feedback that explains why it does not work.
 - At least one fix must solve the challenge. The audit checks this, and that `solved` agrees with the trace outcome.
 
+## A unit of your own
+
+When none of the four shared views fits, a unit can bring its own React component: `{ kind: 'custom', component: HackerRoom }`. It keeps its place among the theory, visualization, lab and challenge units of the building; only its content is custom. The component receives:
+
+- `unit`, its metadata;
+- `reducedMotion`, which it must respect, because the shared player is not there to do it;
+- `onComplete(result?)`, to call once the unit is finished. A challenge passes `{ score, hintsUsed, attempts }`; without a result it counts as a clean first try.
+
+Import the component lazily with the rest of the building, so that the map does not pay for it. The content audit cannot look inside a custom unit, so write its tests yourself, both languages included. The jobs of the Hacker Room (`domains/hacking/src/buildings/hacker-room`) are the worked example.
+
 ## Text and translation
 
 Every string the learner reads is a `LocalizedText` built with `L(en, vi)`. Use `same('…')` for text that is identical in both languages (commands, protocol names, addresses). A missing translation is a type error for `LocalizedText`, and the registry and audit reject empty strings. Write Vietnamese as a native technical writer would. Keep standard English terms where Vietnamese engineers use them (packet, handshake, container), and explain them on first use.

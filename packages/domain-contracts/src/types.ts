@@ -76,9 +76,19 @@ export interface TraceScenario {
   build(): Trace;
 }
 
+/** How a challenge was solved. Without one, a custom challenge counts as a clean first try. */
+export interface CustomUnitResult {
+  /** 0..100 */
+  score: number;
+  hintsUsed: number;
+  attempts: number;
+}
+
 export interface CustomUnitProps {
   unit: UnitMeta;
-  onComplete: () => void;
+  /** The learner asked for less motion, in the system settings or in the app. */
+  reducedMotion: boolean;
+  onComplete: (result?: CustomUnitResult) => void;
 }
 
 export type UnitContent =

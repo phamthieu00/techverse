@@ -8,6 +8,7 @@ Every engineering domain is an island on one illustrated world map. Fly to an is
 
 - **Networking Island** has ten buildings. They cover the OSI layers, TCP, UDP, DNS, HTTP, routing and NAT, TLS, firewalls, load balancing and Linux networking, built on a deterministic packet simulator. Every packet you see moving was computed.
 - **DevOps, Linux, Cloud, Security, Backend, Data and AI** have seven buildings each, and every building has a theory lesson, a visualization, a lab and a challenge. Each island has its own scene and its own small simulation models.
+- **Hacking Island** pairs every attack with the control that stops it: reconnaissance, phishing, web flaws, passwords, privilege escalation and detection. In its **Hacker Room**, a 3D room with a working terminal, you break into a small simulated company, then change sides and repair what you used. Nothing you type leaves the browser.
 - **Missions** cross islands. The flagship, *Deploy a production-ready backend API*, takes you through six of them.
 - **English and Vietnamese** throughout, including these docs.
 - **Offline first**: the app works without a server. With the Go API and PostgreSQL, progress syncs across devices in real time.

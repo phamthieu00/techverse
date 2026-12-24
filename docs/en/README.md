@@ -11,7 +11,7 @@ This folder is mirrored in Vietnamese under [`../vi`](../vi/README.md). The two 
 | [Architecture](architecture.md) | Packages, the domain contract, traces, the learning shell, progress and sync, the API |
 | [Networking simulator](networking-simulator.md) | How the packet engine works, what it models faithfully and what it simplifies |
 | [Authoring a domain](domain-authoring.md) | Adding an island, a building, a unit, a lab or a challenge |
-| [Design decisions](decisions.md) | Six short architecture decision records |
+| [Design decisions](decisions.md) | Seven short architecture decision records |
 | [Development](development.md) | Setup, commands, the local stack, testing, conventions |
 | [Limitations](limitations.md) | What this release does not do, and known rough edges |
 
@@ -26,7 +26,9 @@ This folder is mirrored in Vietnamese under [`../vi`](../vi/README.md). The two 
 | Lab | Changes parameters (toggles, tables of routes or rules, numbers), runs the simulation and is checked against expected results |
 | Challenge | Gets a broken system, runs diagnostic commands whose output is computed from it, applies fixes and is scored |
 
-**Eight territories.** All eight islands are open, with 59 buildings and 239 units between them. Networking Island has ten buildings (OSI Gatehouse, TCP Castle, UDP Outpost, DNS Harbor, HTTP Exchange, Routing Mountain, TLS Lighthouse, Firewall Bastion, Load Balancer Plaza, Linux Networking Workshop) and 43 units, backed by a deterministic packet simulator. DevOps, Linux, Cloud, Security, Backend, Data and AI have seven buildings each. Every one of those buildings has a theory lesson, a visualization, a lab and a challenge, which makes 28 units per island and 196 across the seven. They run on small models written for each building.
+**Nine territories.** All nine islands are open, with 66 buildings and 270 units between them. Networking Island has ten buildings (OSI Gatehouse, TCP Castle, UDP Outpost, DNS Harbor, HTTP Exchange, Routing Mountain, TLS Lighthouse, Firewall Bastion, Load Balancer Plaza, Linux Networking Workshop) and 43 units, backed by a deterministic packet simulator. DevOps, Linux, Cloud, Security, Backend, Data and AI have seven buildings each. Every one of those buildings has a theory lesson, a visualization, a lab and a challenge, which makes 28 units per island and 196 across the seven. They run on small models written for each building.
+
+**Hacking Island** has seven buildings and 31 units. Six of them teach one stage of an intrusion each, always together with the control that stops it. The seventh is the Hacker Room: a 3D room with a terminal, where the learner works through five jobs on a small simulated network. Each job attacks first (the last one investigates somebody else's intrusion), then repairs the same machines, and ends with a check that the way in is really closed.
 
 **Bridges and missions.** Islands are joined by bridges that explain how two domains relate (for example, Networking ↔ Security: firewalls, TLS). The flagship mission, *Deploy a Production-ready Backend API*, is a route of six steps (15 units) across six islands; its progress is drawn on the map.
 

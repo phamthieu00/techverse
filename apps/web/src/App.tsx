@@ -200,7 +200,8 @@ function Shell({ sync }: { sync: SyncClient | null }) {
           )}
 
           {!domain && !bridge && !invalid && FLAGSHIP && (
-            <div className="pointer-events-none absolute bottom-4 left-4 z-20">
+            // On a wide screen the card stands in the empty corner of the map, so that it covers no island.
+            <div className="pointer-events-none absolute bottom-4 left-4 z-20 lg:right-16 lg:left-auto">
               <Welcome onStart={() => go(paths.domain('networking'))} onMission={() => setDialog('missions')} />
             </div>
           )}

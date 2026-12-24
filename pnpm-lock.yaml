@@ -271,6 +271,9 @@ importers:
       '@techverse/domain-devops':
         specifier: workspace:*
         version: link:../../domains/devops
+      '@techverse/domain-hacking':
+        specifier: workspace:*
+        version: link:../../domains/hacking
       '@techverse/domain-linux':
         specifier: workspace:*
         version: link:../../domains/linux
@@ -393,6 +396,27 @@ importers:
         specifier: workspace:*
         version: link:../../packages/lab-engine
 
+  domains/hacking:
+    dependencies:
+      '@techverse/domain-contracts':
+        specifier: workspace:*
+        version: link:../../packages/domain-contracts
+      '@techverse/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@techverse/lab-engine':
+        specifier: workspace:*
+        version: link:../../packages/lab-engine
+      '@techverse/practice-room':
+        specifier: workspace:*
+        version: link:../../packages/practice-room
+      '@techverse/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+
   domains/linux:
     dependencies:
       '@techverse/domain-contracts':
@@ -493,6 +517,24 @@ importers:
       zustand:
         specifier: 'catalog:'
         version: 5.1.1(@types/react@19.3.4)(react@19.3.1)
+
+  packages/practice-room:
+    dependencies:
+      '@techverse/domain-contracts':
+        specifier: workspace:*
+        version: link:../domain-contracts
+      '@techverse/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@techverse/lab-engine':
+        specifier: workspace:*
+        version: link:../lab-engine
+      '@techverse/ui':
+        specifier: workspace:*
+        version: link:../ui
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
 
   packages/ui:
     dependencies:

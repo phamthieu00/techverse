@@ -4,8 +4,9 @@ What this release does not do, and the rough edges we know about.
 
 ## Scope
 
-- **One general simulator, many small models.** All 59 buildings on the eight islands are open, but they do not share one engine. Most of Networking runs on a general packet simulator. The buildings on the other seven islands use small, purpose-built models (a Git history, an IAM evaluator, an MVCC engine, a toy embedder). Each one covers what its own lessons, labs and challenges need and nothing beyond that.
+- **One general simulator, many small models.** All 66 buildings on the nine islands are open, but they do not share one engine. Most of Networking runs on a general packet simulator. The buildings on the other eight islands use small, purpose-built models (a Git history, an IAM evaluator, an MVCC engine, a toy embedder). Each one covers what its own lessons, labs and challenges need and nothing beyond that.
 - **Simulation only.** Labs run in the browser on the `frontend-simulation` driver. The `docker`, `linux`, `network`, `kubernetes` and `cloud` drivers are declared but not implemented, and Live Capture is an interface only.
+- **The Hacker Room is not a Linux machine.** Its shell, its files and its three hosts are a model in the browser, and nothing is sent to a network. It knows about 70 commands with their common options, plus variables, pipes, redirections, `&&`, `||` and `$(…)`, but no loops or conditions. It refuses targets outside the lab's address range. A job lives in the browser tab: closing the tab starts it over, while its completion is kept.
 - **No accounts.** Progress belongs to an anonymous device profile. There is no login, no way to move a profile to another browser from the UI, and no teacher or classroom features.
 
 ## Simulator
@@ -20,9 +21,9 @@ The simulator teaches mechanisms rather than performance. It handles IPv4 only, 
 
 ## Interface
 
-- The world map loads about 730 kB of JavaScript (about 245 kB gzipped), split into app, React and Motion chunks. React Flow (about 250 kB) and each building's content load only when a building opens. No chunk passes Vite's 500 kB warning, but the first load could still shrink, for example by lazy-loading the search palette.
+- The world map loads about 760 kB of JavaScript (about 250 kB gzipped), split into app, React and Motion chunks. React Flow (about 250 kB) and each building's content load only when a building opens. No chunk passes Vite's 500 kB warning, but the first load could still shrink, for example by lazy-loading the search palette.
 - The React Flow attribution is shown on topology canvases, as its licence asks of projects without a subscription.
-- There is no automated browser end-to-end suite in the repository. For this release a one-off script opened all 239 units in a real browser in both languages, stepped through the visualizations, ran the labs with their default settings and solved every challenge. The rest of the walkthrough (map, flying to an island, mobile layout, sync between two sessions) was done by hand. A later change can break any of this without a test noticing.
+- There is no automated browser end-to-end suite in the repository. For this release one-off scripts opened the units in a real browser in both languages, stepped through the visualizations, ran the labs with their default settings, solved the challenges and typed the worked solution of every job in the Hacker Room. The rest of the walkthrough (map, flying to an island, mobile layout, sync between two sessions) was done by hand. A later change can break any of this without a test noticing.
 - On narrow screens there is no room for the label columns beside a focused island, so buildings show as icon pins (named for screen readers) and the full list is in the bottom panel.
 
 ## Content

@@ -12,7 +12,7 @@ Các bản ghi quyết định kiến trúc ngắn gọn. Mỗi bản nêu bối
 
 ## ADR 2: Một thế giới SVG vẽ từ dữ liệu
 
-**Bối cảnh.** Bản đồ thế giới là trang chủ và phải trông như một nơi chốn, không phải một lưới thẻ hay emoji. Tranh minh hoạ dạng bitmap khó giữ nhất quán qua tám hòn đảo và không phản ứng được với tiến độ hay khi rê chuột.
+**Bối cảnh.** Bản đồ thế giới là trang chủ và phải trông như một nơi chốn, không phải một lưới thẻ hay emoji. Tranh minh hoạ dạng bitmap khó giữ nhất quán qua chín hòn đảo và không phản ứng được với tiến độ hay khi rê chuột.
 
 **Quyết định.** Một cảnh SVG duy nhất. Mỗi hòn đảo được mô tả dưới dạng dữ liệu trong manifest và ghép từ một bộ chi tiết isometric nhỏ, sắp theo chiều sâu bằng painter's algorithm. Camera di chuyển bằng motion value, không bằng state của React.
 
@@ -20,7 +20,7 @@ Các bản ghi quyết định kiến trúc ngắn gọn. Mỗi bản nêu bối
 
 ## ADR 3: Hợp đồng domain
 
-**Bối cảnh.** Hiện có tám domain và sau này sẽ nhiều hơn. Mã dùng chung không được phụ thuộc vào một domain cụ thể nào, và người viết domain không cần đụng tới nền tảng.
+**Bối cảnh.** Hiện có chín domain và sau này sẽ nhiều hơn. Mã dùng chung không được phụ thuộc vào một domain cụ thể nào, và người viết domain không cần đụng tới nền tảng.
 
 **Quyết định.** Mỗi domain export đúng một `DomainManifest`. Nội dung nằm sau các hàm tải lười, và registry kiểm tra mọi thứ khi khởi động. Quy tắc lint cấm package nền tảng import một domain, và cấm các domain import lẫn nhau hay import giao diện nền tảng. Chỉ `apps/web/src/registry.ts` gọi tên các domain.
 
@@ -49,3 +49,11 @@ Các bản ghi quyết định kiến trúc ngắn gọn. Mỗi bản nêu bối
 **Quyết định.** Văn bản ngắn là một bản ghi `LocalizedText` (`{ en, vi }`) tạo bằng `L(en, vi)`, nên thiếu một ngôn ngữ là lỗi biên dịch. Bài học dài là mỗi ngôn ngữ một file, tải khi cần, và một bài test kiểm tra hai bản có cùng cấu trúc. Tài liệu được đặt song song trong `docs/en` và `docs/vi`, và một bài test kiểm tra hai cây khớp nhau. Font được tự host với tập ký tự tiếng Việt.
 
 **Hệ quả.** Không bao giờ có chuyện quên dịch mà không ai hay. Hệ thống kiểu không đánh giá được chất lượng bản dịch; vẫn cần người bản ngữ rà soát tiếng Việt. Thêm ngôn ngữ thứ ba nghĩa là thêm một khoá vào `Locale` rồi sửa mọi lỗi biên dịch, và điều đó là có chủ đích.
+
+## ADR 7: Phòng Hacker là một mạng mô phỏng trong căn phòng CSS 3D
+
+**Bối cảnh.** Đảo Hacking cần một nơi để thực hành bằng cách gõ lệnh, và một căn phòng cho ra căn phòng. Mục tiêu thật sẽ đòi hỏi máy chủ, cách ly và quy định chống lạm dụng. Người học cũng cần sửa được một máy bằng bất cứ cách nào có tác dụng, chứ không chỉ cách mà tác giả nghĩ ra.
+
+**Quyết định.** Terminal chạy trên một mạng mô phỏng nhỏ (`domains/hacking/src/range`): các máy có file, chủ sở hữu và quyền, tài khoản, dịch vụ tự đọc file cấu hình của mình, tường lửa, log và một đồng hồ chỉ chạy khi có lệnh. Mỗi mục tiêu xét trạng thái của mạng đó, không xét đoạn chữ đã gõ, nên một quy tắc tường lửa cũng được tính như đổi địa chỉ bind. Căn phòng được ghép từ các phần tử HTML phẳng đặt bằng phép biến đổi CSS 3D, không phải một cảnh WebGL. Một nhiệm vụ được lưu dưới dạng danh sách những gì đã nhập và được phát lại sau khi tải lại trang.
+
+**Hệ quả.** Không gì người học gõ chạm tới được hệ thống thật, và mọi nhiệm vụ đều được kiểm thử không cần trình duyệt, bằng cách gõ lời giải mẫu, các cách sửa hợp lệ khác và những lỗi thường gặp. Chữ trên các màn hình là chữ thật: sắc nét, chọn được, trình đọc màn hình đọc được, và không phải tải thêm thư viện 3D. Đổi lại, căn phòng khá vuông vức, không có ánh sáng thật, và shell chỉ bao quát những gì các nhiệm vụ cần.

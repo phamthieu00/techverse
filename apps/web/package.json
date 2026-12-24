@@ -18,6 +18,7 @@
     "@techverse/domain-contracts": "workspace:*",
     "@techverse/domain-data": "workspace:*",
     "@techverse/domain-devops": "workspace:*",
+    "@techverse/domain-hacking": "workspace:*",
     "@techverse/domain-linux": "workspace:*",
     "@techverse/domain-networking": "workspace:*",
     "@techverse/domain-security": "workspace:*",

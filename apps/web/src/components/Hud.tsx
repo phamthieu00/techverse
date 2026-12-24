@@ -93,7 +93,7 @@ interface WelcomeProps {
 export function Welcome({ onStart, onMission }: WelcomeProps) {
   const t = useT();
   return (
-    <Panel className="pointer-events-auto w-[min(380px,calc(100vw-2rem))] p-5">
+    <Panel className="pointer-events-auto w-[min(380px,calc(100vw-2rem))] p-5 lg:w-[340px]">
       <h1 className="font-display text-lg font-semibold">{t(TEXT.welcomeTitle)}</h1>
       <p className="mt-2 text-sm leading-relaxed text-ink-dim">{t(TEXT.welcomeBody)}</p>
       <div className="mt-4 flex flex-wrap gap-2">

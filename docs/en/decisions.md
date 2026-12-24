@@ -12,7 +12,7 @@ Short architecture decision records. Each one gives the context, the decision an
 
 ## ADR 2: An SVG world drawn from data
 
-**Context.** The world map is the homepage and has to look like a place, not a grid of cards or emoji. Bitmap illustrations would be hard to keep consistent across eight islands and could not react to progress or hover.
+**Context.** The world map is the homepage and has to look like a place, not a grid of cards or emoji. Bitmap illustrations would be hard to keep consistent across nine islands and could not react to progress or hover.
 
 **Decision.** One SVG scene. Each island is described as data in its manifest and composed from a small isometric kit of parts, depth-sorted with a painter's algorithm. Camera movement uses motion values, not React state.
 
@@ -20,7 +20,7 @@ Short architecture decision records. Each one gives the context, the decision an
 
 ## ADR 3: The domain contract
 
-**Context.** Eight domains now and more later. Shared code must not depend on any particular domain, and a domain author should not need to touch the platform.
+**Context.** Nine domains now and more later. Shared code must not depend on any particular domain, and a domain author should not need to touch the platform.
 
 **Decision.** Each domain exports one `DomainManifest`. Content sits behind lazy loaders, and the registry validates everything at start-up. Lint rules forbid platform packages from importing a domain, and domains from importing each other or the platform UI. Only `apps/web/src/registry.ts` names domains.
 
@@ -49,3 +49,11 @@ Short architecture decision records. Each one gives the context, the decision an
 **Decision.** Short text is a `LocalizedText` record (`{ en, vi }`), built with `L(en, vi)`, so a missing language is a compile error. Long lessons are one file per language, loaded on demand, and a test checks that both have the same structure. Docs are mirrored in `docs/en` and `docs/vi`, and a test checks that the two trees match. Fonts are self-hosted with Vietnamese subsets.
 
 **Consequences.** Translation can never be forgotten silently. The type system cannot judge translation quality; a native speaker still needs to review the Vietnamese text. Adding a third language means adding a key to `Locale` and fixing every compile error, which is deliberate.
+
+## ADR 7: The Hacker Room is a simulated network in a CSS 3D room
+
+**Context.** Hacking Island needs a place to practise with typed commands, and a room that feels like one. Real targets would need servers, isolation and rules against abuse. A learner should also be able to repair a machine in any way that works, not only in the one way an author thought of.
+
+**Decision.** The terminal runs on a small simulated network (`domains/hacking/src/range`): hosts with files, owners and modes, accounts, services that read their own configuration files, a firewall, logs and a clock that only commands move. An objective looks at the state of that network, not at the text that was typed, so a firewall rule counts as well as a changed bind address. The room is made of flat HTML elements placed with CSS 3D transforms, not a WebGL scene. A job is stored as the list of its inputs and replayed after a reload.
+
+**Consequences.** Nothing a learner types can reach a real system, and every job is tested without a browser by typing its worked solution, other valid repairs and the usual mistakes. Text on the screens is real text: sharp, selectable and readable by a screen reader, with no 3D library to download. The price is a boxy room without real lighting, and a shell that covers only what the jobs need.

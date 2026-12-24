@@ -19,7 +19,7 @@ export const manifest: DomainManifest = {
     'Ứng dụng sinh ra dữ liệu; lục địa này biến dữ liệu thành câu trả lời. Những dòng bản ghi thô đổ về hồ, các nhà máy làm sạch và định hình lại chúng theo lịch, kho dữ liệu xếp chúng thành những bảng sinh ra để trả lời câu hỏi, và các toà tháp ở bờ xa biến những bảng ấy thành hình ảnh để con người ra quyết định.',
   ),
   palette: { primary: '#2ee6c8', accent: '#8ef0ff', glow: '#25d0b5' },
-  map: { x: 2420, y: 1580 },
+  map: { x: 2300, y: 1580 },
   scene,
   progress: DEFAULT_PROGRESS,
   learningPath: ['sql-academy', 'data-lake', 'etl-factory', 'airflow-windmill', 'warehouse-row', 'bigquery-observatory', 'viz-pavilion'],

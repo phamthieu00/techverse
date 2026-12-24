@@ -6,8 +6,8 @@ import { parseRoute, paths } from './route';
 import { buildSearchIndex, fold, searchIndex } from './search';
 
 describe('registry', () => {
-  test('all eight territories and every mission honour the contract', () => {
-    expect(DOMAINS.map((domain) => domain.id).sort()).toEqual(['ai', 'backend', 'cloud', 'data', 'devops', 'linux', 'networking', 'security']);
+  test('all nine territories and every mission honour the contract', () => {
+    expect(DOMAINS.map((domain) => domain.id).sort()).toEqual(['ai', 'backend', 'cloud', 'data', 'devops', 'hacking', 'linux', 'networking', 'security']);
     expect(validateRegistry(DOMAINS, missions)).toEqual([]);
   });
 

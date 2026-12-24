@@ -19,6 +19,7 @@ packages/
 domains/
   networking/          Ten buildings on a general packet simulator
   devops linux cloud security backend data ai/   Seven buildings each, on small purpose-built models
+  hacking/             Seven buildings; the Hacker Room runs on a simulated network with a shell
 missions/              Cross-domain missions
 infrastructure/docker/ Dockerfile for the API
 scripts/new-domain.mjs Scaffolds a domain package
@@ -73,7 +74,7 @@ Playback is a pure reducer (`playerReducer`): play, pause, step, seek, speed, an
 - **Lab** (`LabView`): a parameter form generated from the lab's schema (toggles, selects, numbers, text, editable tables), Run, a checklist evaluated against the result, Reset. Phases follow `labTransition` (idle → ready → running → succeeded / failed). Configurations are sanitized against the schema before use, so stale stored values cannot break a run.
 - **Challenge** (`ChallengeView`): a brief, the symptom as a replayable trace, diagnostic commands whose output is computed from the broken scenario, progressive hints, candidate fixes that are applied and re-simulated, and a score (`scoreChallenge`: 100, minus 15 per hint and 20 per wrong fix, never below 20).
 
-A unit may also supply its own React component when the shared views do not fit.
+A unit may also supply its own React component when the shared views do not fit; the Hacker Room does (see [authoring a domain](domain-authoring.md#a-unit-of-your-own)).
 
 ## Events
 
