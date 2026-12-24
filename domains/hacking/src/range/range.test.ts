@@ -79,7 +79,7 @@ beforeEach(() => {
 
 describe('the shell', () => {
   it('pipes, redirects, expands and joins commands', () => {
-    expect(type("printf x; echo 'b\nc' | cat")).toContain('command not found');
+    expect(type("frobnicate x; echo 'b\nc' | cat")).toContain('command not found');
     expect(type('echo -e "b\\na\\nb" | sort | uniq -c | sort -nr | head -1')).toMatch(/^\s+2 b$/);
     expect(type('echo one > f; echo two >> f; wc -l f; cat < f')).toBe('2 f\none\ntwo');
     expect(type('ls *.txt')).toBe('words.txt');
@@ -96,9 +96,9 @@ describe('the shell', () => {
     expect(type('OTHER=x echo still runs')).toBe('still runs');
   });
 
-  it('says that it has no loops, instead of looking for a program called for', () => {
-    const answer = type('for i in 1 2; do rm words.txt; done');
-    expect(answer).toContain('no loops');
+  it('says that it has no conditions, instead of looking for a program called while', () => {
+    const answer = type('while true; do rm words.txt; done');
+    expect(answer).toContain('no conditions');
     expect(answer).not.toContain('command not found');
     expect(type('ls words.txt; echo for example')).toBe('words.txt\nfor example');
   });

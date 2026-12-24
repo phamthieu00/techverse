@@ -7,7 +7,8 @@
 Every engineering domain is an island on one illustrated world map. Fly to an island, step into a building and learn by watching systems work and breaking them on purpose. Each building teaches through theory, a step-by-step visualization, a hands-on lab and a troubleshooting challenge.
 
 - **Networking Island** has ten buildings. They cover the OSI layers, TCP, UDP, DNS, HTTP, routing and NAT, TLS, firewalls, load balancing and Linux networking, built on a deterministic packet simulator. Every packet you see moving was computed.
-- **DevOps, Linux, Cloud, Security, Backend, Data and AI** have seven buildings each, and every building has a theory lesson, a visualization, a lab and a challenge. Each island has its own scene and its own small simulation models.
+- **DevOps, Linux, Cloud, Security, Backend, Data and AI** each have seven buildings with a theory lesson, a visualization, a lab and a challenge. Each island has its own scene and its own small simulation models.
+- **The Operations Deck** on DevOps Island puts you at a terminal in front of a simulated production cluster: seven machines, an online shop and its customers. Practise `docker`, `kubectl` and `helm` in nine labs and a challenge, then go on call for 32 incidents, from a release that hangs to a control plane that stops deciding.
 - **Hacking Island** pairs every attack with the control that stops it: reconnaissance, phishing, web flaws, passwords, privilege escalation and detection. In its **Hacker Room**, a 3D room with a working terminal, you break into a small simulated company, then change sides and repair what you used. Nothing you type leaves the browser.
 - **Missions** cross islands. The flagship, *Deploy a production-ready backend API*, takes you through six of them.
 - **English and Vietnamese** throughout, including these docs.

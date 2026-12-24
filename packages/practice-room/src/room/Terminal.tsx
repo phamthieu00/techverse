@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type RefObject } from 'react';
 import { localize, useLocale, useT, type LocalizedText } from '@techverse/i18n';
 import { Button, cx } from '@techverse/ui';
 import type { Editor, InputEvent, Session } from '../shell/session';
@@ -143,6 +143,20 @@ export function Terminal({ session, welcome, input, onInput, onSend, onKey, onFo
     event.preventDefault();
   };
 
+  /** Several lines at once, such as a manifest in a here-document: each one is sent, as on a real terminal. */
+  const onPaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    const lines = event.clipboardData.getData('text').replace(/\r\n?/g, '\n').split('\n');
+    if (lines.length < 2) return;
+    event.preventDefault();
+    const { selectionStart, selectionEnd } = event.currentTarget;
+    lines[0] = input.slice(0, selectionStart ?? input.length) + lines[0];
+    lines[lines.length - 1] += input.slice(selectionEnd ?? input.length);
+    const rest = lines.pop() ?? '';
+    for (const text of lines) onSend({ kind: 'line', text });
+    edit(rest);
+    setRecall(0);
+  };
+
   if (editor) return <EditorPane key={editor.path} editor={editor} onSend={onSend} onKey={onKey} />;
 
   return (
@@ -180,6 +194,7 @@ export function Terminal({ session, welcome, input, onInput, onSend, onKey, onFo
             setRecall(0);
           }}
           onKeyDown={onKeyDown}
+          onPaste={onPaste}
           onFocus={onFocus}
           aria-label={t(prompt.secret ? TEXT.secret : TEXT.input)}
           autoCapitalize="off"

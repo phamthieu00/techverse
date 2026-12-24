@@ -188,9 +188,19 @@ const env: Command = (ctx) => {
   return { out: joined([`USER=${ctx.user}`, `HOME=${account?.home ?? '/'}`, `SHELL=${account?.shell ?? ''}`, `PWD=${ctx.cwd}`, 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', ...Object.entries(ctx.host.env).map(([key, value]) => `${key}=${value}`)]) };
 };
 
+/** `date +%F`: the few letters that scripts use. The clock of the lab shows local time, seven hours ahead of UTC. */
+function dateAs(format: string, now: number, utc: boolean): string {
+  const text = new Date(utc ? now - 25_200_000 : now).toISOString();
+  const parts: Record<string, string> = { F: text.slice(0, 10), T: text.slice(11, 19), Y: text.slice(0, 4), m: text.slice(5, 7), d: text.slice(8, 10), H: text.slice(11, 13), M: text.slice(14, 16), S: text.slice(17, 19), s: String((now - 25_200_000) / 1000), '%': '%' };
+  return format.replace(/%([a-zA-Z%])/g, (whole, letter: string) => parts[letter] ?? whole);
+}
+
 export const SYSTEM_COMMANDS: Record<string, Command> = {
   bash,
-  date: (ctx) => ({ out: `${clock.date(ctx.world.now)}\n` }),
+  date: (ctx, args) => {
+    const format = args.find((arg) => arg.startsWith('+'));
+    return { out: `${format ? dateAs(format.slice(1), ctx.world.now, args.includes('-u')) : clock.date(ctx.world.now)}\n` };
+  },
   env,
   hostname: (ctx, args) => ({ out: `${args.includes('-I') ? ctx.host.ip : args.includes('-f') ? ctx.host.fqdn : ctx.host.name}\n` }),
   id,

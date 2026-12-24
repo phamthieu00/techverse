@@ -25,6 +25,7 @@ export default defineConfig({
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router|zustand|use-sync-external-store)[\\/]/, priority: 3 },
             { name: 'motion', test: /node_modules[\\/](motion|motion-dom|motion-utils|framer-motion)[\\/]/, priority: 2 },
             { name: 'flow', test: /node_modules[\\/](@xyflow|d3-[a-z-]+|classcat)[\\/]/, priority: 1 },
+            { name: 'yaml', test: /node_modules[\\/]yaml[\\/]/, priority: 1 },
           ],
         },
       },

@@ -1,4 +1,4 @@
-import { basename, dirname, modeString, resolvePath, type FsNode } from '../fs';
+import { basename, dirname, modeString, resolvePath, sizeOf, type FsNode } from '../fs';
 import { md5 } from '../md5';
 import { basicToRegExp, globToRegExp } from '../parse';
 import type { Command, Ctx, Result } from '../session';
@@ -108,7 +108,7 @@ const ls: Command = (ctx, args) => {
   const format = (entries: [string, FsNode][]): string => {
     if (!options.has('l')) return entries.length === 0 ? '' : `${entries.map(([name, node]) => (node.type === 'dir' ? `${name}/` : name)).join('  ')}\n`;
     const width = (pick: (node: FsNode) => string) => Math.max(0, ...entries.map(([, node]) => pick(node).length));
-    const size = (node: FsNode) => String(node.type === 'dir' ? 4096 : new TextEncoder().encode(node.content).length);
+    const size = (node: FsNode) => String(node.type === 'dir' ? 4096 : sizeOf(node));
     const [owner, group, bytes] = [width((node) => node.owner), width((node) => node.group), width(size)];
     return joined(entries.map(([name, node]) => `${modeString(node)} ${node.type === 'dir' ? 2 : 1} ${node.owner.padEnd(owner)} ${node.group.padEnd(group)} ${size(node).padStart(bytes)} ${clock.listing(node.mtime)} ${name}`));
   };
@@ -123,7 +123,7 @@ const ls: Command = (ctx, args) => {
       let entries = ctx.host.fs.list(path, identity(ctx)).filter(([name]) => options.has('a', 'A') || !name.startsWith('.'));
       if (options.has('a')) entries = [['.', node], ['..', ctx.host.fs.stat(dirname(path))], ...entries];
       if (targets.length > 1) out += `${out ? '\n' : ''}${target}:\n`;
-      if (options.has('l')) out += `total ${entries.reduce((sum, [, entry]) => sum + (entry.type === 'dir' ? 4 : 4 * Math.ceil(entry.content.length / 4096)), 0)}\n`;
+      if (options.has('l')) out += `total ${entries.reduce((sum, [, entry]) => sum + (entry.type === 'dir' ? 4 : 4 * Math.ceil(sizeOf(entry) / 4096)), 0)}\n`;
       out += format(entries);
     } catch (error) {
       err += `ls: cannot ${error instanceof Error && error.message === 'Permission denied' ? 'open directory' : 'access'} '${target}': ${reasonOf(error)}\n`;
@@ -345,6 +345,24 @@ const echo: Command = (_ctx, args) => {
   const plain = args[0] === '-n' || args[0] === '-e' ? args.slice(1) : args;
   const text = plain.join(' ');
   return { out: `${args[0] === '-e' ? text.replace(/\\n/g, '\n').replace(/\\t/g, '\t') : text}${args[0] === '-n' ? '' : '\n'}` };
+};
+
+/** Understands `%s`, `%d`, `%%` and the usual escapes, and starts over while words are left. */
+const printf: Command = (_ctx, args) => {
+  const [format, ...values] = args[0] === '--' ? args.slice(1) : args;
+  if (format === undefined) return failure('printf: usage: printf format [arguments]', 2);
+  const pattern = format.replace(/\\([nt\\])/g, (_, char: string) => ({ n: '\n', t: '\t' })[char] ?? '\\');
+  let out = '';
+  do {
+    const before = values.length;
+    out += pattern.replace(/%(-?\d*)([sd%])/g, (_, width: string, kind: string) => {
+      if (kind === '%') return '%';
+      const value = values.shift() ?? (kind === 'd' ? '0' : '');
+      return width.startsWith('-') ? value.padEnd(Number(width.slice(1))) : value.padStart(Number(width));
+    });
+    if (values.length === before) break;
+  } while (values.length > 0);
+  return { out };
 };
 
 const tee: Command = (ctx, args) => {
@@ -682,4 +700,4 @@ export const FILE_COMMANDS: Record<string, Command> = {
   wc,
 };
 
-export const FILE_BUILTINS: Record<string, Command> = { cd, echo, pwd };
+export const FILE_BUILTINS: Record<string, Command> = { cd, echo, printf, pwd };

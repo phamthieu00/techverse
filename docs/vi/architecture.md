@@ -20,6 +20,7 @@ packages/
 domains/
   networking/          Mười toà nhà trên một bộ mô phỏng gói tin tổng quát
   devops linux cloud security backend data ai/   Mỗi đảo bảy toà nhà, trên các mô hình nhỏ viết riêng
+  devops/src/ops/      Một cluster production mô phỏng, cho hai toà nhà của Boong Vận hành
   hacking/             Bảy toà nhà; Phòng Hacker đặt một mạng mô phỏng vào phòng thực hành
 missions/              Nhiệm vụ liên domain
 infrastructure/docker/ Dockerfile cho API
@@ -79,11 +80,11 @@ Một bài học cũng có thể tự cung cấp component React riêng khi các
 
 ## Phòng thực hành
 
-Trong phòng thực hành, người học ngồi trước máy tính trong một căn phòng 3D và gõ lệnh để hoàn thành một nhiệm vụ. `practice-room` chứa mọi phần của việc đó không phụ thuộc vào chủ đề. Nó là một package riêng vì các domain không được import lẫn nhau. Phòng Hacker được xây trên package này.
+Trong phòng thực hành, người học ngồi trước máy tính trong một căn phòng 3D và gõ lệnh để hoàn thành một nhiệm vụ. `practice-room` chứa mọi phần của việc đó không phụ thuộc vào chủ đề. Nó là một package riêng vì các domain không được import lẫn nhau. Phòng Hacker và [phòng lab vận hành](#phòng-lab-vận-hành) được xây trên package này.
 
 Package có ba tầng, và tầng nào cũng chạy được mà không cần tầng phía trên:
 
-- **Shell** (`src/shell`). `World` giữ các máy, một đồng hồ và tập `facts` ghi những gì đã xảy ra. Mỗi `Host` có file kèm chủ sở hữu và quyền, tài khoản, dịch vụ và tường lửa. `Session` đọc một dòng lệnh (dấu nháy, pipe, `&&`, chuyển hướng, `$(…)`), chạy nó và giữ các dòng trên màn hình.
+- **Shell** (`src/shell`). `World` giữ các máy, một đồng hồ và tập `facts` ghi những gì đã xảy ra. Mỗi `Host` có file kèm chủ sở hữu và quyền, tài khoản, dịch vụ và tường lửa. `Session` đọc một dòng lệnh (dấu nháy, pipe, `&&`, chuyển hướng, here-document, vòng lặp `for`, `$(…)`), chạy nó và giữ các dòng trên màn hình.
 - **Nhiệm vụ** (`src/job.ts`). `Job` tạo một phiên mới bằng `start()` và liệt kê các mục tiêu, chia theo giai đoạn. `JobRun` chuyển những gì người học nhập vào phiên, đánh dấu mục tiêu đã đạt, đếm lỗi và chuyển sang giai đoạn kế tiếp.
 - **Căn phòng** (`src/room`). `PracticeRoom` là component React: căn phòng dựng bằng phép biến đổi CSS 3D, terminal, và bảng nhiệm vụ kèm gợi ý và điểm số.
 
@@ -102,6 +103,21 @@ Hai quy tắc định hình thiết kế này:
 
 - **Mục tiêu xét trạng thái của thế giới, không xét những gì đã gõ.** `done(session)` kiểm tra trạng thái, nên cách sửa nào có tác dụng cũng được chấp nhận. Trong giai đoạn có `holds`, dấu hoàn thành sẽ mất đi khi cách sửa không còn tác dụng. Mục tiêu kết thúc (`final`) chỉ tính những gì xảy ra sau khi phần còn lại của giai đoạn đã xong, nhờ đó chứng minh được cách sửa đứng vững.
 - **Những gì đã nhập chính là trạng thái được lưu.** Mọi thao tác của người học đều đi vào phiên qua `send(event)`, và đồng hồ chỉ chạy khi có lệnh. Căn phòng giữ danh sách sự kiện trong `sessionStorage` và phát lại sau khi tải lại trang. Vì vậy lệnh, dịch vụ và nhiệm vụ không bao giờ được đọc giờ thật hay số ngẫu nhiên. Cũng nhờ vậy, một bài test có thể chơi trọn một nhiệm vụ mà không cần trình duyệt.
+
+## Phòng lab vận hành
+
+`domains/devops/src/ops` là thế giới phía sau hai toà nhà của Boong Vận hành. `openLab()` dựng nó lên và trả về một `OpsLab`: một bastion có shell, một Docker engine, và một cluster.
+
+| Thư mục | Chứa gì |
+|---|---|
+| `cluster/` | API server cùng phần kiểm tra hợp lệ, các controller, scheduler, kubelet, mạng, registry, cảnh báo, và các chương trình chạy trong container |
+| `production/` | Cluster vào một ngày bình thường: nền tảng, cửa hàng, và các manifest của nó, cũng có mặt trên bastion dưới dạng file |
+| `kubectl/`, `docker/`, `helm/`, `tools/` | Các lệnh, với tuỳ chọn, bảng kết quả và thông báo lỗi như công cụ thật |
+| `room/` | Phòng thực hành của lab này, các phép kiểm tra dùng chung cho các nhiệm vụ, và `solve()`, dùng trong test để gõ lời giải mẫu |
+
+Cluster hoạt động như cluster thật: không có gì được dàn dựng sẵn. Một lệnh thay đổi một object trong API, rồi cứ mỗi giây mô phỏng, các controller, scheduler và kubelet mỗi bên tiến một bước về phía điều các object yêu cầu. Rolling update, drain hay autoscaler đều là kết quả của những bước đó. Khách hàng gửi request liên tục, theo đúng đường đi thật: load balancer, Ingress, Service, network policy, pod, database. Tỷ lệ phản hồi tốt là thước đo mà các sự cố và bảng theo dõi dùng chung.
+
+Một `Incident` (`buildings/ops-room/incidents`) mô tả cái gì bị hỏng (`inject`), khi nào thì được coi là đã sửa (`fixed`), cùng một cách tìm ra và một cách sửa. Bài test cho toàn bộ sự cố kiểm tra rằng cái nào ban đầu cũng hỏng, không tự lành, và được sửa bằng chính lời giải của nó.
 
 ## Sự kiện
 

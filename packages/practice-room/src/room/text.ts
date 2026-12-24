@@ -35,5 +35,5 @@ export const TEXT = {
   restart: L('Start over', 'Làm lại từ đầu'),
   restartYes: L('Yes, rebuild', 'Đồng ý, dựng lại'),
   restartNo: L('Keep going', 'Làm tiếp'),
-  score: L('Score {score} of 100. Hints: {hints}. Wrong reports: {mistakes}.', 'Điểm {score}/100. Gợi ý: {hints}. Báo cáo sai: {mistakes}.'),
+  score: L('Score {score} of 100. Hints: {hints}. Mistakes: {mistakes}.', 'Điểm {score}/100. Gợi ý: {hints}. Lỗi: {mistakes}.'),
 } as const;

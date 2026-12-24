@@ -20,6 +20,7 @@ packages/
 domains/
   networking/          Ten buildings on a general packet simulator
   devops linux cloud security backend data ai/   Seven buildings each, on small purpose-built models
+  devops/src/ops/      A simulated production cluster, for the two buildings of the Operations Deck
   hacking/             Seven buildings; the Hacker Room puts a simulated network in a practice room
 missions/              Cross-domain missions
 infrastructure/docker/ Dockerfile for the API
@@ -79,11 +80,11 @@ A unit may also supply its own React component when the shared views do not fit 
 
 ## The practice room
 
-In a practice room the learner sits at a computer in a 3D room and types commands to finish a job. `practice-room` holds everything about this that does not depend on the subject. It is a package because domains may not import each other. The Hacker Room is built on it.
+In a practice room the learner sits at a computer in a 3D room and types commands to finish a job. `practice-room` holds everything about this that does not depend on the subject. It is a package because domains may not import each other. The Hacker Room and [the ops lab](#the-ops-lab) are built on it.
 
 It has three layers, and each one works without the layer above it:
 
-- **Shell** (`src/shell`). A `World` holds the hosts, a clock and a set of `facts` about what has happened. A `Host` has files with owners and modes, accounts, services and a firewall. A `Session` reads a line (quotes, pipes, `&&`, redirections, `$(…)`), runs it and keeps the lines on the screen.
+- **Shell** (`src/shell`). A `World` holds the hosts, a clock and a set of `facts` about what has happened. A `Host` has files with owners and modes, accounts, services and a firewall. A `Session` reads a line (quotes, pipes, `&&`, redirections, here-documents, `for` loops, `$(…)`), runs it and keeps the lines on the screen.
 - **Job** (`src/job.ts`). A `Job` builds a fresh session with `start()` and lists its objectives, grouped into phases. `JobRun` passes input to the session, ticks objectives, counts mistakes and moves on to the next phase.
 - **Room** (`src/room`). `PracticeRoom` is the React component: the room made with CSS 3D transforms, the terminal, and the job sheet with its hints and score.
 
@@ -102,6 +103,21 @@ Two rules shape the design:
 
 - **Objectives look at the world, not at what was typed.** `done(session)` checks state, so every repair that works is accepted. In a phase marked `holds`, a tick disappears again when the repair stops working. A closing objective (`final`) counts only what happens after the rest of its phase is done, which proves that the repair holds.
 - **The input is the saved state.** Everything the learner does reaches the session through `send(event)`, and the clock moves only when a command runs. The room keeps the list of events in `sessionStorage` and replays it after a reload. Commands, services and jobs must therefore never read the real time or a random number. For the same reason, a test can play a whole job without a browser.
+
+## The ops lab
+
+`domains/devops/src/ops` is the world behind the two buildings of the Operations Deck. `openLab()` builds it and returns an `OpsLab`: a bastion with a shell, a Docker engine, and a cluster.
+
+| Folder | What it holds |
+|---|---|
+| `cluster/` | The API server with its validation, the controllers, the scheduler, the kubelets, the network, the registry, the alerts, and the programs that run in containers |
+| `production/` | The cluster on a good day: the platform, the shop, and its manifests, which also lie on the bastion as files |
+| `kubectl/`, `docker/`, `helm/`, `tools/` | The commands, with the flags, tables and error messages of the real ones |
+| `room/` | The practice room for this lab, the checks that jobs share, and `solve()`, which types a worked solution in tests |
+
+The cluster works the way the real one does: nothing is scripted. A command changes an object in the API, and once per simulated second the controllers, the scheduler and the kubelets each take one step towards what the objects ask for. A rolling update, a drain or an autoscaler is the result of these steps. Customers send requests all the time, along the real path: load balancer, Ingress, Service, network policy, pod, database. The share of good answers is the measure that incidents and the dashboard use.
+
+An `Incident` (`buildings/ops-room/incidents`) describes what breaks (`inject`), when it is repaired (`fixed`), and one way to find and to repair it. The test for all incidents checks that each one is broken at first, does not heal by itself, and is repaired by its own solution.
 
 ## Events
 

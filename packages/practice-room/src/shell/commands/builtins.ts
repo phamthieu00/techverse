@@ -28,6 +28,14 @@ export function shellBuiltins(manual: Manual, footer: LocalizedText = L('', ''))
     return { note: { en: `${entry[0]}: ${entry[2].en}\n\n  ${entry[1]}`, vi: `${entry[0]}: ${entry[2].vi}\n\n  ${entry[1]}` } };
   };
 
+  /** `time command`: how long it took on the clock of the lab. */
+  const time: Command = (ctx, args) => {
+    const from = ctx.world.now;
+    const result = args.length > 0 ? ctx.session.exec(ctx, args) : {};
+    const seconds = (ctx.world.now - from) / 1000;
+    return { ...result, out: `${result.out ?? ''}\nreal\t${Math.floor(seconds / 60)}m${(seconds % 60).toFixed(3)}s\n` };
+  };
+
   return {
     ...FILE_BUILTINS,
     clear: () => ({ effect: { type: 'clear' } }),
@@ -37,6 +45,7 @@ export function shellBuiltins(manual: Manual, footer: LocalizedText = L('', ''))
     history: (ctx) => ({ out: ctx.session.history.map((line, index) => `${String(index + 1).padStart(5)}  ${line}\n`).join('') }),
     logout: () => ({ effect: { type: 'exit' } }),
     man,
+    time,
     true: () => ({}),
   };
 }

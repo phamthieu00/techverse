@@ -108,7 +108,7 @@ Khi không màn hình dùng chung nào phù hợp, một bài có thể mang the
 - `reducedMotion`, bắt buộc phải tôn trọng, vì ở đây không có trình phát dùng chung làm việc đó thay;
 - `onComplete(result?)`, gọi khi bài đã xong. Một thử thách truyền vào `{ score, hintsUsed, attempts }`; không có kết quả thì được tính là giải đúng ngay lần đầu.
 
-Hãy tải lười component cùng phần còn lại của toà nhà, để bản đồ không phải gánh nó. Bước kiểm tra nội dung không nhìn được vào bên trong một bài tuỳ biến, nên bạn phải tự viết test cho nó, kể cả phần hai ngôn ngữ. Các nhiệm vụ của Phòng Hacker (`domains/hacking/src/buildings/hacker-room`) là ví dụ hoàn chỉnh.
+Hãy tải lười component cùng phần còn lại của toà nhà, để bản đồ không phải gánh nó. Bước kiểm tra nội dung không nhìn được vào bên trong một bài tuỳ biến, nên bạn phải tự viết test cho nó, kể cả phần hai ngôn ngữ. Các nhiệm vụ của Phòng Hacker (`domains/hacking/src/buildings/hacker-room`) và các bài lab của Boong Thực Hành (`domains/devops/src/buildings/ops-bench`) là những ví dụ hoàn chỉnh.
 
 Nếu bài là làm việc trên terminal, hãy bắt đầu từ `PracticeRoom` trong `@techverse/practice-room`. Package này có sẵn shell, căn phòng 3D, danh sách mục tiêu kèm gợi ý và điểm số, và việc phát lại sau khi tải lại trang; bạn viết các lệnh thuộc chủ đề của mình và các nhiệm vụ. Xem [phòng thực hành](architecture.md#phòng-thực-hành) để biết phần nào đặt ở đâu.
 

@@ -13,7 +13,12 @@ interface Meta {
 export interface FileNode extends Meta {
   type: 'file';
   content: string;
+  /** Bytes, for a file that is too big to keep its content here. Writing to it makes it an ordinary file again. */
+  size?: number;
 }
+
+/** How many bytes a file takes. */
+export const sizeOf = (node: FileNode): number => node.size ?? new TextEncoder().encode(node.content).length;
 
 export interface DirNode extends Meta {
   type: 'dir';
@@ -92,6 +97,7 @@ export interface SeedFile {
   mode?: number;
   dir?: boolean;
   mtime?: number;
+  size?: number;
 }
 
 export class FileSystem {
@@ -125,7 +131,7 @@ export class FileSystem {
       if (spec.dir) {
         dir.entries.set(name, { type: 'dir', ...meta, mode: spec.mode ?? 0o755, entries: existing?.type === 'dir' ? existing.entries : new Map() });
       } else {
-        dir.entries.set(name, { type: 'file', ...meta, mode: spec.mode ?? 0o644, content: spec.content ?? '' });
+        dir.entries.set(name, { type: 'file', ...meta, mode: spec.mode ?? 0o644, content: spec.content ?? '', ...(spec.size !== undefined ? { size: spec.size } : {}) });
       }
     }
   }
@@ -196,11 +202,19 @@ export class FileSystem {
     if (existing) {
       if (!allowed(existing, who, WRITE)) throw new FsError('EACCES');
       existing.content = append ? existing.content + content : content;
+      if (!append) delete existing.size;
+      else if (existing.size !== undefined) existing.size += content.length;
       existing.mtime = now;
       return;
     }
     if (!allowed(parent, who, WRITE)) throw new FsError('EACCES');
     parent.entries.set(basename(path), { type: 'file', owner: who.name, group: who.groups[0] ?? who.name, mode: 0o644, mtime: now, content });
+  }
+
+  /** Gives a file the size of the real thing it stands for. */
+  weigh(path: string, bytes: number): void {
+    const node = this.stat(path);
+    if (node.type === 'file') node.size = bytes;
   }
 
   mkdir(path: string, who: Identity, now: number): void {

@@ -60,6 +60,8 @@ export const scene: IslandScene = {
     belt([[-4.0, 2.4], [-2.6, 3.4]]),
     belt([[1.2, -3.1], [2.2, -1.6], [3.2, -0.9]]),
     belt([[4.3, -4.9], [4.2, -1.0]]),
+    belt([[0.9, 4.9], [2.0, 5.3]]),
+    belt([[4.4, 5.0], [4.9, 4.7]]),
 
     // Git Forge.
     { type: 'box', site: 'git-forge', at: [-7.2, -4.4], size: [2.5, 2.2, 1.5], color: BRICK, roof: { kind: 'hip', color: '#d9785a', height: 1.0 }, windows: { rows: 1, cols: 2, color: AMBER }, door: true },
@@ -99,10 +101,20 @@ export const scene: IslandScene = {
     { type: 'stack', site: 'container-yard', at: [-5.8, 3.4], cols: 2, rows: 2, levels: 2, colors: [...CONTAINERS].reverse() },
     { type: 'crane', site: 'container-yard', at: [-4.6, 0.4], h: 3.0, reach: 2.2, color: AMBER },
 
+    // Command Deck: a workshop bench for the whole crew, with its console on the front.
+    { type: 'box', site: 'ops-bench', at: [2.0, 4.6], size: [2.4, 1.6, 0.9], color: '#3a4a86', windows: { rows: 1, cols: 3, color: '#7df9c9' }, door: true },
+    { type: 'box', site: 'ops-bench', at: [2.3, 4.8], z: 0.9, size: [1.5, 1.1, 0.7], color: '#2c3360', screen: '#7df9c9' },
+    { type: 'mast', site: 'ops-bench', at: [4.1, 4.9], z: 0.9, h: 1.3, color: '#cfd8ff', signal: '#7df9c9' },
+
+    // Production Ops Room: dark windows, bright screens, and a red light that means somebody is awake.
+    { type: 'box', site: 'ops-room', at: [4.8, 3.3], size: [2.0, 1.6, 1.5], color: '#2a2745', screen: '#ff6b6b' },
+    { type: 'box', site: 'ops-room', at: [5.0, 3.5], z: 1.5, size: [1.2, 1.0, 0.6], color: STEEL_DARK, windows: { rows: 1, cols: 2, color: '#ff8f6b' } },
+    { type: 'dish', site: 'ops-room', at: [6.5, 3.7], z: 1.5, size: 0.7, color: '#e8ecff' },
+    { type: 'beacon', site: 'ops-room', at: [5.6, 4.0], z: 2.3, color: '#ff4f6d' },
+
     // Tanks, sheds and scrap.
     { type: 'cyl', at: [1.3, 1.7], r: 0.45, h: 0.9, color: '#6a5a7c', bands: 2, bandColor: GOLD },
-    { type: 'cyl', at: [2.4, 6.3], r: 0.5, h: 1.0, color: '#6a5a7c', bands: 2, bandColor: AMBER },
-    { type: 'box', at: [5.6, 3.6], size: [1.3, 1.0, 0.7], color: STEEL_DARK, roof: { kind: 'gable', color: '#6c75a6', height: 0.5 } },
+    { type: 'cyl', at: [3.6, 7.0], r: 0.5, h: 1.0, color: '#6a5a7c', bands: 2, bandColor: AMBER },
     { type: 'mast', at: [1.0, 7.2], h: 2.0, color: '#cfd8ff', signal: AMBER },
     { type: 'rock', at: [7.4, 3.2], size: 0.8, color: STEEL },
     { type: 'rock', at: [-7.7, -1.4], size: 0.7, color: STEEL },

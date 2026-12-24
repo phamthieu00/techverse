@@ -10,8 +10,10 @@ export type Word = WordPart[];
 export interface Redirect {
   stream: 'out' | 'err' | 'both' | 'in';
   append: boolean;
-  /** Absent for `2>&1`. */
+  /** Absent for `2>&1` and for text that is given in place. */
   target?: Word;
+  /** What `<<END` or `<<<` hands to the command. */
+  body?: Word;
 }
 
 export interface SimpleCommand {
@@ -27,7 +29,7 @@ export interface Pipeline {
 
 export class ShellSyntaxError extends Error {}
 
-type Token = { kind: 'word'; word: Word } | { kind: 'op'; op: string };
+type Token = { kind: 'word'; word: Word } | { kind: 'op'; op: string; body?: Word };
 
 /** Where the `)` is that closes the `$(` at `start`. */
 function closing(line: string, start: number): number {
@@ -40,7 +42,99 @@ function closing(line: string, start: number): number {
   throw new ShellSyntaxError('unexpected EOF while looking for matching `)\'');
 }
 
-const OPERATORS = ['&&', '||', '2>&1', '&>', '2>>', '2>', '>>', '1>', '|', ';', '>', '<', '&'];
+const OPERATORS = ['&&', '||', '2>&1', '&>', '2>>', '2>', '>>', '1>', '<<<', '<<', '|', ';', '>', '<', '&'];
+
+/** `<<END`, `<<-END` or `<<'END'` at `start`: the word that ends the text, and how to treat the text. */
+function hereMark(line: string, start: number): { end: string; literal: boolean; tabs: boolean; length: number } | null {
+  const match = /^<<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([\w.-]+))/.exec(line.slice(start));
+  return match && { end: match[2] ?? match[3] ?? match[4], literal: match[4] === undefined || match[0].includes('\\'), tabs: match[1] === '-', length: match[0].length };
+}
+
+/** Text in double quotes, or in a here-document: `$(…)` stands apart, a backslash protects. */
+function doubleQuoted(text: string, escapes: string): Word {
+  const word: Word = [];
+  let plain = '';
+  for (let i = 0; i < text.length; ) {
+    if (text.startsWith('$(', i)) {
+      const end = closing(text, i);
+      word.push({ text: plain, quote: 'double' }, { text: '', quote: 'double', command: text.slice(i + 2, end) });
+      plain = '';
+      i = end + 1;
+      continue;
+    }
+    if (text[i] === '\\' && text[i + 1] === '$') {
+      word.push({ text: plain, quote: 'double' }, { text: '$', quote: 'single' });
+      plain = '';
+      i += 2;
+      continue;
+    }
+    if (text[i] === '\\' && escapes.includes(text[i + 1] ?? ' ')) i++;
+    plain += text[i++];
+  }
+  word.push({ text: plain, quote: 'double' });
+  return word;
+}
+
+export interface Loop {
+  name: string;
+  list: string;
+  body: string;
+  /** What follows `done`, and the sign between the two. */
+  rest: string;
+  join: string;
+}
+
+/** `for NAME in WORDS; do …; done`, on one line or on several, with other commands behind it. */
+export function loopOf(line: string): Loop | null {
+  const match = /^\s*for\s+([A-Za-z_]\w*)\s+in\s+([^;\n]*?)\s*[;\n]\s*do\s+([\s\S]+?)[\s;]*[;\n]\s*done(?:\s*(;|\n|&&|\|(?!\|))\s*([\s\S]*?))?\s*$/.exec(line);
+  if (!match) return null;
+  const [, name, words, body, join = '', rest = ''] = match;
+  const list = words.replace(/\{(\d+)\.\.(\d+)\}/g, (_, from: string, to: string) => Array.from({ length: Math.min(200, Math.max(0, Number(to) - Number(from) + 1)) }, (_entry, index) => Number(from) + index).join(' '));
+  return { name, list, body, rest, join };
+}
+
+/** Whether a command goes on in the next line: after a backslash, inside a here-document, or before the `done` of a loop. */
+export function isUnfinished(text: string): boolean {
+  const waiting: { end: string; tabs: boolean }[] = [];
+  const lines = text.split('\n');
+  for (const [index, line] of lines.entries()) {
+    if (waiting.length > 0) {
+      if ((waiting[0].tabs ? line.replace(/^\t+/, '') : line) === waiting[0].end) waiting.shift();
+      continue;
+    }
+    let quote = '';
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      if (quote !== '') {
+        if (char === '\\' && quote === '"') i++;
+        else if (char === quote) quote = '';
+      } else if (char === '\\') {
+        if (i === line.length - 1 && index === lines.length - 1) return true;
+        i++;
+      } else if (char === "'" || char === '"') quote = char;
+      else if (char === '#' && (i === 0 || /\s/.test(line[i - 1]))) break;
+      else if (line.startsWith('<<<', i)) i += 2;
+      else if (line.startsWith('<<', i)) {
+        const mark = hereMark(line, i);
+        if (!mark) break;
+        waiting.push(mark);
+        i += mark.length - 1;
+      }
+    }
+  }
+  return waiting.length > 0 || (/^\s*for\s+\w+\s+in\s/.test(text) && !/\bdone\b/.test(text));
+}
+
+/** The commands of a script, with those that go over several lines in one piece. */
+export function commandsOf(text: string): string[] {
+  const lines: string[] = [];
+  for (const line of text.split('\n')) {
+    const last = lines.at(-1);
+    if (last !== undefined && isUnfinished(last)) lines[lines.length - 1] = `${last}\n${line}`;
+    else lines.push(line);
+  }
+  return lines;
+}
 
 function tokenize(line: string): Token[] {
   const tokens: Token[] = [];
@@ -57,6 +151,8 @@ function tokenize(line: string): Token[] {
     word.push({ text: '', quote, command: line.slice(start + 2, end) });
     return end + 1;
   };
+  /** Here-documents whose text starts on the next line. */
+  const waiting: { token: Token; mark: NonNullable<ReturnType<typeof hereMark>> }[] = [];
   const flush = () => {
     if (word) tokens.push({ kind: 'word', word });
     word = null;
@@ -66,8 +162,23 @@ function tokenize(line: string): Token[] {
     const char = line[i];
     if (/\s/.test(char)) {
       flush();
-      if (char === '\n') tokens.push({ kind: 'op', op: ';' });
       i++;
+      if (char !== '\n') continue;
+      for (const { token, mark } of waiting.splice(0)) {
+        const lines: string[] = [];
+        for (;;) {
+          if (i >= line.length) throw new ShellSyntaxError(`here-document delimited by end-of-file (wanted \`${mark.end}')`);
+          const stop = line.indexOf('\n', i);
+          const raw = line.slice(i, stop < 0 ? line.length : stop);
+          i = stop < 0 ? line.length : stop + 1;
+          const own = mark.tabs ? raw.replace(/^\t+/, '') : raw;
+          if (own === mark.end) break;
+          lines.push(`${own}\n`);
+        }
+        const text = lines.join('');
+        if (token.kind === 'op') token.body = mark.literal ? [{ text, quote: 'single' }] : doubleQuoted(text, '\\`');
+      }
+      tokens.push({ kind: 'op', op: ';' });
       continue;
     }
     if (char === '#' && !word) {
@@ -76,6 +187,10 @@ function tokenize(line: string): Token[] {
     }
     if (char === '\\') {
       if (i + 1 >= line.length) throw new ShellSyntaxError('syntax error: unexpected end of line');
+      if (line[i + 1] === '\n') {
+        i += 2;
+        continue;
+      }
       push(line[i + 1], 'single');
       i += 2;
       continue;
@@ -114,14 +229,22 @@ function tokenize(line: string): Token[] {
     const op = OPERATORS.find((candidate) => line.startsWith(candidate, i) && !(/^\d/.test(candidate) && word));
     if (op) {
       flush();
-      tokens.push({ kind: 'op', op });
+      const token: Token = { kind: 'op', op };
+      tokens.push(token);
       i += op.length;
+      if (op === '<<') {
+        const mark = hereMark(line, i - 2);
+        if (!mark) throw new ShellSyntaxError("syntax error near unexpected token `newline'");
+        waiting.push({ token, mark });
+        i += mark.length - 2;
+      }
       continue;
     }
     push(char, 'none');
     i++;
   }
   flush();
+  if (waiting.length > 0) throw new ShellSyntaxError(`here-document delimited by end-of-file (wanted \`${waiting[0].mark.end}')`);
   return tokens;
 }
 
@@ -156,6 +279,12 @@ export function parseLine(line: string): Pipeline[] {
       join = op === '&' ? ';' : op;
     } else if (op === '2>&1') {
       current.redirects.push({ stream: 'err', append: true });
+    } else if (op === '<<') {
+      current.redirects.push({ stream: 'in', append: false, body: token.body ?? [] });
+    } else if (op === '<<<') {
+      const next = tokens[++i];
+      if (next?.kind !== 'word') throw new ShellSyntaxError("syntax error near unexpected token `newline'");
+      current.redirects.push({ stream: 'in', append: false, body: [...next.word, { text: '\n', quote: 'single' }] });
     } else {
       const next = tokens[++i];
       if (next?.kind !== 'word') throw new ShellSyntaxError("syntax error near unexpected token `newline'");

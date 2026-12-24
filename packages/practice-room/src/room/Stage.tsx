@@ -101,21 +101,33 @@ export function moodOf(run: JobRun): { label: LocalizedText; icon: IconName; col
 /** The whiteboard repeats the open checklist where the learner can glance at it. */
 function BoardScreen({ run }: { run: JobRun }) {
   const t = useT();
+  const ink = useRef<HTMLDivElement>(null);
+  const lines = run.job.objectives.filter((objective) => objective.phase === run.phase).map(({ id, text }) => ({ id, text: plainText(t(text)) }));
+  const written = lines.map((line) => line.text).join('\n');
+
+  // A long list is written smaller, until it fits on the board.
+  useLayoutEffect(() => {
+    const element = ink.current;
+    if (!element) return;
+    for (const size of [1, 0.92, 0.84, 0.76, 0.68, 0.6]) {
+      element.style.setProperty('--hr-ink', String(size));
+      if (element.scrollHeight <= element.clientHeight) break;
+    }
+  }, [written]);
+
   return (
-    <div className="hr-board-ink">
+    <div ref={ink} className="hr-board-ink">
       <strong>{t(moodOf(run).label)}</strong>
       <ul>
-        {run.job.objectives
-          .filter((objective) => objective.phase === run.phase)
-          .map((objective) => (
-            <li key={objective.id} data-done={run.isDone(objective.id) || undefined}>
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M4 5l16-1v16L5 21z" />
-                {run.isDone(objective.id) && <path d="M7 12l4 5L21 3" stroke="#1c9d62" strokeWidth="3" />}
-              </svg>
-              <span>{plainText(t(objective.text))}</span>
-            </li>
-          ))}
+        {lines.map((line) => (
+          <li key={line.id} data-done={run.isDone(line.id) || undefined}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M4 5l16-1v16L5 21z" />
+              {run.isDone(line.id) && <path d="M7 12l4 5L21 3" stroke="#1c9d62" strokeWidth="3" />}
+            </svg>
+            <span>{line.text}</span>
+          </li>
+        ))}
       </ul>
     </div>
   );

@@ -108,7 +108,7 @@ When none of the four shared views fits, a unit can bring its own React componen
 - `reducedMotion`, which it must respect, because the shared player is not there to do it;
 - `onComplete(result?)`, to call once the unit is finished. A challenge passes `{ score, hintsUsed, attempts }`; without a result it counts as a clean first try.
 
-Import the component lazily with the rest of the building, so that the map does not pay for it. The content audit cannot look inside a custom unit, so write its tests yourself, both languages included. The jobs of the Hacker Room (`domains/hacking/src/buildings/hacker-room`) are the worked example.
+Import the component lazily with the rest of the building, so that the map does not pay for it. The content audit cannot look inside a custom unit, so write its tests yourself, both languages included. The jobs of the Hacker Room (`domains/hacking/src/buildings/hacker-room`) and the labs of the Command Deck (`domains/devops/src/buildings/ops-bench`) are the worked examples.
 
 If the unit is work at a terminal, start from `PracticeRoom` in `@techverse/practice-room`. It brings the shell, the 3D room, the checklist with hints and score, and replay after a reload; you write the commands of your subject and the jobs. See [the practice room](architecture.md#the-practice-room) for what goes where.
 

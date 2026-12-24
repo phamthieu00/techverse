@@ -1,6 +1,6 @@
 import { L, type LocalizedText } from '@techverse/i18n';
 import { basename, dirname, FsError, resolvePath, type Identity } from './fs';
-import { globToRegExp, parseLine, ShellSyntaxError, type Redirect, type SimpleCommand, type Word } from './parse';
+import { commandsOf, globToRegExp, isUnfinished, loopOf, parseLine, ShellSyntaxError, type Loop, type Redirect, type SimpleCommand, type Word } from './parse';
 import { accountOf, appendLog, clock, identityOf, programName, type Host, type World } from './world';
 
 /**
@@ -37,6 +37,8 @@ export interface Frame {
   cwd: string;
   via: 'local' | 'ssh' | 'sudo' | 'su' | 'program';
   program?: Interactive;
+  /** Runs when the learner leaves. What it returns is printed. */
+  onLeave?: () => string;
 }
 
 export interface Editor {
@@ -64,6 +66,8 @@ export interface Result {
   out?: string;
   err?: string;
   code?: number;
+  /** How many bytes `out` stands for, when the lab writes less than the real program would. A file made from it shows this size. */
+  weight?: number;
   /** A remark from the lab itself, in the learner's language. */
   note?: LocalizedText;
   effect?: Effect;
@@ -122,6 +126,8 @@ export class Session {
   editor: Editor | null = null;
   history: string[] = [];
   private asking: Extract<Effect, { type: 'ask' }> | null = null;
+  /** The lines so far of a command that goes on. */
+  private started: string | null = null;
   private nextLine = 1;
   private lastCode = 0;
   /** Shell variables, for each account on each host. */
@@ -143,6 +149,7 @@ export class Session {
   get prompt(): { text: string; secret: boolean; asking: boolean } {
     if (this.asking) return { text: this.asking.prompt, secret: this.asking.secret, asking: true };
     const { frame } = this;
+    if (this.started !== null) return { text: '> ', secret: false, asking: false };
     if (frame.program) return { text: frame.program.prompt, secret: false, asking: false };
     const home = accountOf(frame.host, frame.user)?.home;
     const cwd = home && home !== '/' && (frame.cwd === home || frame.cwd.startsWith(`${home}/`)) ? `~${frame.cwd.slice(home.length)}` : frame.cwd;
@@ -156,11 +163,17 @@ export class Session {
     } else if (event.kind === 'cancel') {
       this.print('command', '^C', this.prompt.text);
       this.asking = null;
+      this.started = null;
     } else if (event.kind === 'line') {
       this.submit(event.text);
     }
     this.advance(COMMAND_TIME);
     if (this.lines.length > MAX_LINES) this.lines = this.lines.slice(-MAX_LINES);
+  }
+
+  /** Puts a remark of the lab on the screen, for something that happens without being asked for. */
+  tell(note: LocalizedText): void {
+    this.print('note', note);
   }
 
   private print(kind: Line['kind'], text: string | LocalizedText, prompt?: string): void {
@@ -178,9 +191,16 @@ export class Session {
       this.settle(then(text));
       return;
     }
-    const line = text.trim();
+    const whole = this.started === null ? text : `${this.started}\n${text}`;
+    if (!this.frame.program && isUnfinished(whole)) {
+      this.started = whole;
+      return;
+    }
+    this.started = null;
+    const line = whole.trim();
     if (line === '') return;
-    this.history.push(line);
+    // A here-document does not fit on the one line of the prompt.
+    this.history.push(line.replace(/\\\n\s*/g, '').split('\n')[0]);
     if (this.frame.program) {
       const result = this.frame.program.line(line);
       if (result) this.settle(result);
@@ -230,6 +250,7 @@ export class Session {
     const frame = this.frames.pop();
     if (frame?.via !== 'ssh') {
       this.print('out', 'exit');
+      this.print('out', frame?.onLeave?.() ?? '');
       return;
     }
     const index = frame.host.logins.findIndex((login) => login.user === frame.user && login.from === this.frame.host.ip);
@@ -326,11 +347,32 @@ export class Session {
     }
   }
 
+  private runLoop(ctx: Ctx, { name, list, body, rest, join }: Loop): { chunks: Chunk[]; code: number; effect?: Effect } {
+    const chunks: Chunk[] = [];
+    const key = `${ctx.host.id}:${ctx.user}`;
+    const words = list === '' ? [] : parseLine(list)[0].commands[0].words.flatMap((word) => this.expand(ctx, word, chunks));
+    this.lastCode = 0;
+    for (const value of words) {
+      this.variables.set(key, { ...this.variables.get(key), [name]: value });
+      for (const line of commandsOf(body)) if (line.trim() !== '') chunks.push(...this.runLine({ ...ctx, depth: ctx.depth + 1 }, line).chunks);
+    }
+    if (rest === '' || (join === '&&' && this.lastCode !== 0)) return { chunks, code: this.lastCode };
+    if (join !== '|') {
+      const next = this.runLine(ctx, rest);
+      return { ...next, chunks: [...chunks, ...next.chunks] };
+    }
+    const stdin = chunks.flatMap((chunk) => (chunk.kind === 'out' ? [chunk.text] : [])).join('');
+    const next = this.runLine({ ...ctx, stdin }, rest);
+    return { ...next, chunks: [...chunks.filter((chunk) => chunk.kind !== 'out'), ...next.chunks] };
+  }
+
   /** Runs a whole line: lists, pipes and redirections. */
   runLine(ctx: Ctx, line: string): { chunks: Chunk[]; code: number; effect?: Effect } {
     const chunks: Chunk[] = [];
+    const loop = loopOf(line);
     let pipelines;
     try {
+      if (loop) return this.runLoop(ctx, loop);
       pipelines = parseLine(line);
     } catch (error) {
       if (!(error instanceof ShellSyntaxError)) throw error;
@@ -341,7 +383,7 @@ export class Session {
     const startsWithKeyword = pipelines.some(({ commands: [{ words }] }) => words[0]?.length === 1 && words[0][0].quote === 'none' && KEYWORDS.has(words[0][0].text));
     if (startsWithKeyword) {
       this.lastCode = 2;
-      const note = L('This shell has no loops and no conditions. Type the commands one after the other, or join them with ; and &&.', 'Shell này không có vòng lặp và câu điều kiện. Hãy gõ lần lượt từng lệnh, hoặc nối chúng bằng ; và &&.');
+      const note = L('The only loop this shell knows is `for x in a b; do …; done`, and it has no conditions. Type the commands one after the other, or join them with ; and &&.', 'Shell này chỉ biết một loại vòng lặp là `for x in a b; do …; done`, và không có câu điều kiện. Hãy gõ lần lượt từng lệnh, hoặc nối chúng bằng ; và &&.');
       return { chunks: [{ kind: 'note', text: note }], code: 2 };
     }
     for (const pipeline of pipelines) {
@@ -350,11 +392,12 @@ export class Session {
       for (const [index, command] of pipeline.commands.entries()) {
         const last = index === pipeline.commands.length - 1;
         const child: Ctx = pipeline.commands.length === 1 ? ctx : { ...ctx };
-        const { result, out } = this.runSimple(child, command, index === 0 ? ctx.stdin : stdin, last && ctx.tty, chunks);
+        const { result, out, late } = this.runSimple(child, command, index === 0 ? ctx.stdin : stdin, last, chunks);
         stdin = out;
         this.lastCode = result.code ?? 0;
         if (last) {
           if (out) chunks.push({ kind: 'out', text: out });
+          if (late) chunks.push({ kind: 'err', text: late });
           if (result.note) chunks.push({ kind: 'note', text: result.note });
           if (result.effect) return { chunks, code: this.lastCode, effect: result.effect };
         }
@@ -363,7 +406,7 @@ export class Session {
     return { chunks, code: this.lastCode };
   }
 
-  private runSimple(ctx: Ctx, command: SimpleCommand, stdin: string | null, tty: boolean, chunks: Chunk[]): { result: Result; out: string } {
+  private runSimple(ctx: Ctx, command: SimpleCommand, stdin: string | null, last: boolean, chunks: Chunk[]): { result: Result; out: string; late?: string } {
     const argv = command.words.flatMap((word) => this.expand(ctx, word, chunks));
     const error = (message: string) => chunks.push({ kind: 'err', text: `bash: ${message}` });
     const open = (redirect: Redirect): string | null => {
@@ -384,6 +427,10 @@ export class Session {
     let errFile: string | undefined;
     let mergeErrors = false;
     for (const redirect of command.redirects) {
+      if (redirect.body) {
+        input = redirect.body.map((part) => (part.quote === 'single' ? part.text : this.expand(ctx, [{ ...part, quote: 'double' }], chunks)[0])).join('');
+        continue;
+      }
       if (redirect.stream === 'in') {
         try {
           input = ctx.host.fs.read(resolvePath(ctx.cwd, redirect.target ? this.expand(ctx, redirect.target, chunks)[0] : ''), who(ctx));
@@ -406,7 +453,7 @@ export class Session {
     const savedStdin = ctx.stdin;
     const savedTty = ctx.tty;
     ctx.stdin = input;
-    ctx.tty = tty && outFile === undefined;
+    ctx.tty = last && ctx.tty && outFile === undefined;
     const result = this.exec(ctx, argv);
     ctx.stdin = savedStdin;
     ctx.tty = savedTty;
@@ -421,8 +468,11 @@ export class Session {
     }
     if (outFile !== undefined) {
       store(outFile, out);
+      if (result.weight !== undefined && outFile !== '/dev/null') ctx.host.fs.weigh(outFile, result.weight);
       out = '';
     }
+    // A program that fails says why at the end; remarks of one that works come first.
+    if (err && out && last && result.code) return { result, out, late: err };
     if (err) chunks.push({ kind: 'err', text: err });
     return { result, out };
   }
@@ -470,7 +520,7 @@ export class Session {
     let out = '';
     let err = '';
     let code = 0;
-    for (const line of text.split('\n')) {
+    for (const line of commandsOf(text)) {
       if (line.trim() === '' || line.trim().startsWith('#')) continue;
       if (/^\s*set\s+-/.test(line)) continue;
       const result = this.runLine(ctx, line);
@@ -524,7 +574,7 @@ export class Session {
 
   /** Completes the last word. Returns the new line, and the candidates when there are several. */
   complete(line: string): { line: string; options: string[] } {
-    if (this.asking || this.frame.program) return { line, options: [] };
+    if (this.asking || this.frame.program || this.started !== null) return { line, options: [] };
     const { host, user, cwd } = this.frame;
     const start = Math.max(line.lastIndexOf(' '), line.lastIndexOf('|'), line.lastIndexOf(';')) + 1;
     const word = line.slice(start);
