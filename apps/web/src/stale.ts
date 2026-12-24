@@ -2,7 +2,8 @@
  * The content of a building is a file of its own, fetched when somebody walks
  * in. A page that was opened before a release still asks for the files of the
  * old release, and those are gone. Only loading the page again helps, so that
- * is what happens here, once.
+ * is what happens here, once. When the app cannot even start, the script in
+ * index.html does the same.
  */
 
 const RELOADED_AT = 'techverse.reloaded-at';
@@ -24,12 +25,13 @@ export async function recover(error: unknown, reload: () => void = () => window.
   if (busy) return false;
   busy = true;
   try {
-    if (Date.now() - Number(sessionStorage.getItem(RELOADED_AT) ?? 0) < PAUSE) return false;
     // Without a connection a reload would take away even what is on the screen.
     const page = await fetch(import.meta.env.BASE_URL, { cache: 'no-store', signal: AbortSignal.timeout(PATIENCE) });
     if (!page.ok) return false;
     // `no-cache` asks the server whether the stored copy is right, and replaces it if not.
     await Promise.allSettled(suspects(error).map(async (url) => (await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(PATIENCE) })).arrayBuffer()));
+    // Checked only now: with right copies in place, the button in the message works even when this does not reload.
+    if (Date.now() - Number(sessionStorage.getItem(RELOADED_AT) ?? 0) < PAUSE) return false;
     sessionStorage.setItem(RELOADED_AT, String(Date.now()));
     reload();
     return true;
