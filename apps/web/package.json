@@ -1,0 +1,44 @@
+{
+  "name": "@techverse/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@fontsource/be-vietnam-pro": "^5.3.1",
+    "@techverse/domain-ai": "workspace:*",
+    "@techverse/domain-backend": "workspace:*",
+    "@techverse/domain-cloud": "workspace:*",
+    "@techverse/domain-contracts": "workspace:*",
+    "@techverse/domain-data": "workspace:*",
+    "@techverse/domain-devops": "workspace:*",
+    "@techverse/domain-linux": "workspace:*",
+    "@techverse/domain-networking": "workspace:*",
+    "@techverse/domain-security": "workspace:*",
+    "@techverse/event-system": "workspace:*",
+    "@techverse/i18n": "workspace:*",
+    "@techverse/lab-engine": "workspace:*",
+    "@techverse/learning-engine": "workspace:*",
+    "@techverse/missions": "workspace:*",
+    "@techverse/ui": "workspace:*",
+    "@techverse/world-map": "workspace:*",
+    "@xyflow/react": "catalog:",
+    "motion": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "catalog:",
+    "zustand": "catalog:"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.4.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "catalog:"
+  }
+}

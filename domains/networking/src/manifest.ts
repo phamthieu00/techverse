@@ -1,0 +1,278 @@
+import { DEFAULT_PROGRESS, type DomainManifest, type UnitKind, type UnitMeta } from '@techverse/domain-contracts';
+import { L, type LocalizedText } from '@techverse/i18n';
+import { scene } from './scene';
+
+const DOMAIN = 'networking';
+
+function unit(building: string, slug: string, kind: UnitKind, minutes: number, title: LocalizedText, summary: LocalizedText): UnitMeta {
+  return { id: `${DOMAIN}.${building}.${slug}`, kind, minutes, title, summary };
+}
+
+export const manifest: DomainManifest = {
+  id: DOMAIN,
+  kind: 'island',
+  status: 'live',
+  name: L('Networking Island', 'Đảo Mạng máy tính'),
+  tagline: L('Follow a packet from your keyboard to the other side of the world.', 'Lần theo một gói tin từ bàn phím của bạn đến bên kia thế giới.'),
+  description: L(
+    'Every system you will ever build talks over a network. On this island you watch the conversation happen: names become addresses, connections open and close, packets cross routers, and encryption wraps it all.',
+    'Mọi hệ thống bạn xây dựng đều trò chuyện qua mạng. Trên hòn đảo này bạn tận mắt xem cuộc trò chuyện ấy: tên miền thành địa chỉ, kết nối mở rồi đóng, gói tin băng qua các bộ định tuyến, và mã hoá bao bọc tất cả.',
+  ),
+  palette: { primary: '#4fd1ff', accent: '#7df9c9', glow: '#4fd1ff' },
+  map: { x: 1800, y: 1040 },
+  scene,
+  progress: DEFAULT_PROGRESS,
+  learningPath: ['osi-gatehouse', 'routing-mountain', 'tcp-castle', 'udp-outpost', 'dns-harbor', 'http-exchange', 'tls-lighthouse', 'firewall-bastion', 'linux-networking-workshop', 'load-balancer-plaza'],
+  districts: [
+    {
+      id: 'transport-heights',
+      name: L('Transport Heights', 'Cao nguyên Giao vận'),
+      description: L('Where two programs agree on how to talk: reliably with TCP, or fast and loose with UDP.', 'Nơi hai chương trình thống nhất cách trò chuyện: tin cậy với TCP, hoặc nhanh gọn với UDP.'),
+      buildings: [
+        {
+          id: 'tcp-castle',
+          site: 'tcp-castle',
+          status: 'open',
+          name: L('TCP Castle', 'Lâu đài TCP'),
+          summary: L('How a reliable connection is opened, used and closed.', 'Một kết nối tin cậy được mở, sử dụng và đóng lại như thế nào.'),
+          topics: [L('TCP segments and flags', 'Segment và cờ TCP'), L('Three-way handshake', 'Bắt tay ba bước'), L('Sequence and acknowledgement numbers', 'Số thứ tự và số xác nhận'), L('Connection teardown', 'Đóng kết nối'), L('Refused versus timed out', 'Bị từ chối và hết thời gian chờ')],
+          load: () => import('./buildings/tcp-castle').then((module) => module.content),
+          units: [
+            unit('tcp-castle', 'tcp-fundamentals', 'theory', 8, L('TCP fundamentals', 'Nền tảng TCP'), L('Ports, segments, flags and the promises TCP makes.', 'Cổng, segment, cờ và những cam kết của TCP.')),
+            unit('tcp-castle', 'three-way-handshake', 'visualization', 5, L('Three-way handshake', 'Bắt tay ba bước'), L('Watch SYN, SYN-ACK and ACK set up a connection.', 'Xem SYN, SYN-ACK và ACK thiết lập kết nối.')),
+            unit('tcp-castle', 'connection-teardown', 'visualization', 5, L('Connection teardown', 'Đóng kết nối'), L('Four segments and a waiting period end a connection cleanly.', 'Bốn segment và một khoảng chờ kết thúc kết nối gọn gàng.')),
+            unit('tcp-castle', 'tcp-troubleshooting-lab', 'lab', 10, L('TCP troubleshooting lab', 'Phòng lab xử lý sự cố TCP'), L('Break the connection three different ways and read the symptoms.', 'Làm hỏng kết nối theo ba cách và đọc triệu chứng.')),
+            unit('tcp-castle', 'refused-or-silent', 'challenge', 10, L('Refused or silent?', 'Bị từ chối hay im lặng?'), L('A deployment cannot reach its database. Find out why.', 'Một bản triển khai không kết nối được cơ sở dữ liệu. Hãy tìm nguyên nhân.')),
+          ],
+        },
+        {
+          id: 'udp-outpost',
+          site: 'udp-outpost',
+          status: 'open',
+          name: L('UDP Outpost', 'Tiền đồn UDP'),
+          summary: L('Datagrams without promises, and why that is sometimes exactly right.', 'Datagram không cam kết gì, và vì sao đôi khi đó lại là lựa chọn đúng.'),
+          topics: [
+            L('UDP datagrams', 'Datagram UDP'),
+            L('Timeouts, retries and idempotency', 'Timeout, gửi lại và idempotency'),
+            L('Port unreachable versus silence', 'Port unreachable và sự im lặng'),
+            L('NAT timeouts and keepalives', 'Timeout của NAT và keepalive'),
+            L('Loss, reordering and jitter buffers', 'Mất gói, đảo thứ tự và jitter buffer'),
+            L('TCP versus UDP trade-offs', 'Đánh đổi giữa TCP và UDP'),
+            L('QUIC and HTTP/3', 'QUIC và HTTP/3'),
+          ],
+          load: () => import('./buildings/udp-outpost').then((module) => module.content),
+          units: [
+            unit('udp-outpost', 'udp-datagrams', 'theory', 10, L('UDP datagrams', 'Datagram UDP'), L('The 8-byte header, what it leaves out, and what applications must add.', 'Header 8 byte, những gì nó bỏ qua, và những gì ứng dụng phải tự thêm.')),
+            unit('udp-outpost', 'datagram-journeys', 'visualization', 7, L('Datagram journeys', 'Hành trình của datagram'), L('A UDP port scan, a retried request and a voice stream through a jitter buffer.', 'Một lần quét cổng UDP, một yêu cầu được gửi lại và một luồng thoại qua jitter buffer.')),
+            unit('udp-outpost', 'retry-storm-lab', 'lab', 12, L('Retry storm lab', 'Phòng lab bão gửi lại'), L('Tune timeouts, backoff, jitter and idempotency for 200 clients at once.', 'Chỉnh timeout, backoff, jitter và idempotency cho 200 client cùng lúc.')),
+            unit('udp-outpost', 'the-missed-commands', 'challenge', 12, L('The missed commands', 'Những lệnh thất lạc'), L('Remote commands to EV chargers on LTE work about half the time.', 'Lệnh từ xa tới các trạm sạc dùng LTE chỉ chạy khoảng một nửa số lần.')),
+          ],
+        },
+      ],
+    },
+    {
+      id: 'harbor-quarter',
+      name: L('Harbor Quarter', 'Khu Bến cảng'),
+      description: L('Where requests arrive: names are resolved at the harbour and exchanged for responses in the hall.', 'Nơi các yêu cầu cập bến: tên miền được phân giải ở bến cảng và đổi lấy phản hồi trong sảnh giao dịch.'),
+      buildings: [
+        {
+          id: 'dns-harbor',
+          site: 'dns-harbor',
+          status: 'open',
+          name: L('DNS Harbor', 'Bến cảng DNS'),
+          summary: L('How a name becomes an address, one referral at a time.', 'Tên miền trở thành địa chỉ như thế nào, qua từng lượt chuyển tiếp.'),
+          topics: [L('Record types', 'Các loại bản ghi'), L('Recursive and iterative resolution', 'Phân giải đệ quy và lặp'), L('Caching and TTL', 'Bộ nhớ đệm và TTL'), L('NXDOMAIN and SERVFAIL', 'NXDOMAIN và SERVFAIL')],
+          load: () => import('./buildings/dns-harbor').then((module) => module.content),
+          units: [
+            unit('dns-harbor', 'dns-records', 'theory', 7, L('DNS records', 'Bản ghi DNS'), L('Zones, record types and the hierarchy of name servers.', 'Zone, các loại bản ghi và hệ phân cấp máy chủ tên miền.')),
+            unit('dns-harbor', 'dns-resolution', 'visualization', 6, L('DNS resolution', 'Phân giải DNS'), L('Follow a query from the stub resolver to the authoritative server.', 'Theo một truy vấn từ stub resolver đến máy chủ có thẩm quyền.')),
+            unit('dns-harbor', 'dns-failure-lab', 'lab', 10, L('DNS failure lab', 'Phòng lab sự cố DNS'), L('Edit a zone and see which failure each mistake produces.', 'Sửa một zone và xem mỗi lỗi gây ra sự cố nào.')),
+            unit('dns-harbor', 'the-vanished-domain', 'challenge', 10, L('The domain that vanished', 'Tên miền biến mất'), L('The site is up, yet nobody can find it. Diagnose the delegation.', 'Trang web vẫn chạy nhưng không ai tìm thấy. Hãy chẩn đoán việc uỷ quyền.')),
+          ],
+        },
+        {
+          id: 'http-exchange',
+          site: 'http-exchange',
+          status: 'open',
+          name: L('HTTP Exchange', 'Sàn giao dịch HTTP'),
+          summary: L('The full journey of one web request.', 'Toàn bộ hành trình của một yêu cầu web.'),
+          topics: [L('Requests and responses', 'Yêu cầu và phản hồi'), L('Methods and status codes', 'Phương thức và mã trạng thái'), L('HTTP over TLS', 'HTTP trên TLS'), L('What happens when you open a URL', 'Điều gì xảy ra khi bạn mở một URL')],
+          load: () => import('./buildings/http-exchange').then((module) => module.content),
+          units: [
+            unit('http-exchange', 'http-and-https', 'theory', 7, L('HTTP and HTTPS', 'HTTP và HTTPS'), L('Messages, methods, status codes and what the S adds.', 'Thông điệp, phương thức, mã trạng thái và chữ S thêm vào điều gì.')),
+            unit('http-exchange', 'request-flow', 'visualization', 7, L('HTTP request flow', 'Luồng yêu cầu HTTP'), L('DNS, TCP, TLS and HTTP in the order they really happen.', 'DNS, TCP, TLS và HTTP theo đúng thứ tự chúng diễn ra.')),
+            unit('http-exchange', 'request-builder', 'lab', 8, L('Request builder', 'Dựng yêu cầu'), L('Send different requests and predict the status code.', 'Gửi các yêu cầu khác nhau và đoán mã trạng thái.')),
+          ],
+        },
+      ],
+    },
+    {
+      id: 'routing-range',
+      name: L('Routing Range', 'Dãy núi Định tuyến'),
+      description: L('Where packets find their way: addresses, subnets, routing tables and translation.', 'Nơi gói tin tìm đường: địa chỉ, mạng con, bảng định tuyến và phép chuyển đổi địa chỉ.'),
+      buildings: [
+        {
+          id: 'routing-mountain',
+          site: 'routing-mountain',
+          status: 'open',
+          name: L('Routing Mountain', 'Núi Định tuyến'),
+          summary: L('How a packet is forwarded hop by hop across networks.', 'Gói tin được chuyển tiếp qua từng chặng giữa các mạng như thế nào.'),
+          topics: [L('IP addressing and subnetting', 'Địa chỉ IP và chia mạng con'), L('ARP', 'ARP'), L('Routing tables and longest-prefix match', 'Bảng định tuyến và khớp tiền tố dài nhất'), L('TTL', 'TTL'), L('NAT', 'NAT')],
+          load: () => import('./buildings/routing-mountain').then((module) => module.content),
+          units: [
+            unit('routing-mountain', 'subnetting', 'theory', 9, L('Subnetting', 'Chia mạng con'), L('Addresses, prefixes and how a host decides what is local.', 'Địa chỉ, tiền tố và cách một máy quyết định đâu là mạng cục bộ.')),
+            unit('routing-mountain', 'routing-tables', 'theory', 8, L('Routing tables', 'Bảng định tuyến'), L('Longest-prefix match, default routes and next hops.', 'Khớp tiền tố dài nhất, tuyến mặc định và chặng kế tiếp.')),
+            unit('routing-mountain', 'routed-hop-walk', 'visualization', 7, L('A packet crosses two routers', 'Gói tin băng qua hai bộ định tuyến'), L('ARP, route lookups and TTL on every hop.', 'ARP, tra bảng định tuyến và TTL tại mỗi chặng.')),
+            unit('routing-mountain', 'nat-translation', 'visualization', 6, L('NAT translation', 'Chuyển đổi địa chỉ NAT'), L('How a private address reaches the internet and gets an answer back.', 'Địa chỉ riêng ra Internet và nhận phản hồi trở lại như thế nào.')),
+            unit('routing-mountain', 'subnet-calculator', 'lab', 8, L('Subnet calculator', 'Máy tính mạng con'), L('Change the prefix and watch the on-link decision flip.', 'Đổi tiền tố và xem quyết định cục bộ hay qua gateway thay đổi.')),
+            unit('routing-mountain', 'routing-simulation', 'lab', 12, L('Routing simulation', 'Mô phỏng định tuyến'), L('Edit the routing tables until the packet arrives.', 'Sửa bảng định tuyến cho đến khi gói tin đến nơi.')),
+            unit('routing-mountain', 'black-hole-route', 'challenge', 12, L('The black-hole route', 'Tuyến hố đen'), L('Packets leave and silently vanish. Find the route that swallows them.', 'Gói tin đi rồi lặng lẽ biến mất. Hãy tìm tuyến đã nuốt chúng.')),
+          ],
+        },
+        {
+          id: 'osi-gatehouse',
+          site: 'osi-gatehouse',
+          status: 'open',
+          name: L('OSI Gatehouse', 'Cổng thành OSI'),
+          summary: L('The layered model that every other building on this island assumes.', 'Mô hình phân tầng mà mọi công trình khác trên đảo đều dựa vào.'),
+          topics: [
+            L('OSI and TCP/IP models', 'Mô hình OSI và TCP/IP'),
+            L('Encapsulation', 'Đóng gói dữ liệu'),
+            L('Which device works at which layer', 'Thiết bị nào hoạt động ở tầng nào'),
+            L('MTU, fragmentation and Path MTU Discovery', 'MTU, phân mảnh và Path MTU Discovery'),
+            L('From a symptom to a layer', 'Từ triệu chứng đến tầng'),
+          ],
+          load: () => import('./buildings/osi-gatehouse').then((module) => module.content),
+          units: [
+            unit('osi-gatehouse', 'layers-and-encapsulation', 'theory', 10, L('Layers and encapsulation', 'Các tầng và đóng gói'), L('What each layer adds, what each device reads, and how big a packet may be.', 'Mỗi tầng thêm gì, mỗi thiết bị đọc gì, và một gói được phép lớn đến đâu.')),
+            unit('osi-gatehouse', 'encapsulation-walk', 'visualization', 7, L('Through the layers', 'Đi qua các tầng'), L('Encapsulation, fragmentation and Path MTU Discovery, header by header.', 'Đóng gói, phân mảnh và Path MTU Discovery, từng header một.')),
+            unit('osi-gatehouse', 'tunnel-mtu-lab', 'lab', 10, L('Tunnel MTU lab', 'Phòng lab MTU của tunnel'), L('Size a site-to-site tunnel so that big downloads get through.', 'Đặt kích thước một tunnel site-to-site để các lần tải lớn đi qua được.')),
+            unit('osi-gatehouse', 'the-stalled-clone', 'challenge', 12, L('The stalled clone', 'Lệnh clone bị treo'), L('SSH works, the health check works, git clone hangs at 0 bytes.', 'SSH chạy, health check chạy, git clone treo ở 0 byte.')),
+          ],
+        },
+      ],
+    },
+    {
+      id: 'secure-shore',
+      name: L('Secure Shore', 'Bờ biển An toàn'),
+      description: L('Where traffic is protected: encrypted in transit and filtered at the edge.', 'Nơi lưu lượng được bảo vệ: mã hoá trên đường truyền và lọc tại biên.'),
+      buildings: [
+        {
+          id: 'tls-lighthouse',
+          site: 'tls-lighthouse',
+          status: 'open',
+          name: L('TLS Lighthouse', 'Hải đăng TLS'),
+          summary: L('How two strangers agree on keys and prove who they are.', 'Hai bên xa lạ thống nhất khoá và chứng minh danh tính như thế nào.'),
+          topics: [L('TLS 1.3 handshake', 'Bắt tay TLS 1.3'), L('Certificates and chains of trust', 'Chứng chỉ và chuỗi tin cậy'), L('SNI and hostname validation', 'SNI và kiểm tra tên máy chủ'), L('Common TLS failures', 'Các lỗi TLS thường gặp')],
+          load: () => import('./buildings/tls-lighthouse').then((module) => module.content),
+          units: [
+            unit('tls-lighthouse', 'certificates', 'theory', 8, L('Certificates', 'Chứng chỉ số'), L('What a certificate proves and how a chain is validated.', 'Chứng chỉ chứng minh điều gì và chuỗi chứng chỉ được kiểm tra ra sao.')),
+            unit('tls-lighthouse', 'tls-handshake', 'visualization', 6, L('TLS 1.3 handshake', 'Bắt tay TLS 1.3'), L('One round trip to shared keys and an authenticated server.', 'Một lượt đi về để có khoá chung và máy chủ đã được xác thực.')),
+            unit('tls-lighthouse', 'https-lab', 'lab', 10, L('HTTPS lab', 'Phòng lab HTTPS'), L('Configure a certificate and see which mistakes clients reject.', 'Cấu hình chứng chỉ và xem trình khách từ chối những lỗi nào.')),
+            unit('tls-lighthouse', 'certificate-trouble', 'challenge', 10, L('Certificate trouble', 'Rắc rối chứng chỉ'), L('Desktop browsers are fine, but the app and curl reject the new server.', 'Trình duyệt máy tính vẫn ổn, nhưng app và curl từ chối máy chủ mới.')),
+          ],
+        },
+        {
+          id: 'firewall-bastion',
+          site: 'firewall-bastion',
+          status: 'open',
+          name: L('Firewall Bastion', 'Pháo đài Tường lửa'),
+          summary: L('How ordered rules decide which packets pass.', 'Các luật có thứ tự quyết định gói tin nào được đi qua như thế nào.'),
+          topics: [L('Rule order and first match', 'Thứ tự luật và khớp đầu tiên'), L('Default deny', 'Mặc định từ chối'), L('Stateful filtering', 'Lọc theo trạng thái'), L('Drop versus reject', 'Drop và reject')],
+          load: () => import('./buildings/firewall-bastion').then((module) => module.content),
+          units: [
+            unit('firewall-bastion', 'firewall-rules', 'theory', 7, L('Firewall rules', 'Luật tường lửa'), L('First match wins, default policies and connection tracking.', 'Luật khớp đầu tiên thắng, chính sách mặc định và theo dõi kết nối.')),
+            unit('firewall-bastion', 'allow-vs-drop', 'visualization', 5, L('Allow versus drop', 'Cho qua và chặn'), L('The same packet against two rule sets.', 'Cùng một gói tin trước hai bộ luật.')),
+            unit('firewall-bastion', 'rule-editor', 'lab', 10, L('Rule editor', 'Soạn bộ luật'), L('Write the smallest rule set that lets the web through and nothing else.', 'Viết bộ luật nhỏ nhất chỉ cho web đi qua.')),
+            unit('firewall-bastion', 'who-blocked-443', 'challenge', 10, L('Who blocked 443?', 'Ai đã chặn cổng 443?'), L('A new rule broke production. Read the counters and find it.', 'Một luật mới làm hỏng production. Đọc bộ đếm và tìm ra nó.')),
+          ],
+        },
+      ],
+    },
+    {
+      id: 'operations-flats',
+      name: L('Operations Flats', 'Bãi Vận hành'),
+      description: L('Where networks are run day to day: spreading load and working with real interfaces.', 'Nơi mạng được vận hành hằng ngày: phân tải và làm việc với giao diện mạng thật.'),
+      buildings: [
+        {
+          id: 'load-balancer-plaza',
+          site: 'load-balancer-plaza',
+          status: 'open',
+          name: L('Load Balancer Plaza', 'Quảng trường Cân bằng tải'),
+          summary: L('One address in front, many servers behind.', 'Một địa chỉ phía trước, nhiều máy chủ phía sau.'),
+          topics: [
+            L('Layer 4 and layer 7 load balancing', 'Cân bằng tải tầng 4 và tầng 7'),
+            L('Balancing algorithms', 'Thuật toán phân tải'),
+            L('Consistent hashing', 'Consistent hashing'),
+            L('Long-lived connections and HTTP/2', 'Kết nối sống lâu và HTTP/2'),
+            L('Health checks', 'Kiểm tra sức khoẻ'),
+            L('Session affinity', 'Gắn phiên'),
+            L('Connection draining', 'Drain kết nối'),
+            L('Proxy, NAT and DSR modes', 'Các chế độ proxy, NAT và DSR'),
+          ],
+          load: () => import('./buildings/load-balancer-plaza').then((module) => module.content),
+          units: [
+            unit('load-balancer-plaza', 'balancing-fundamentals', 'theory', 12, L('Balancing fundamentals', 'Nền tảng cân bằng tải'), L('L4 versus L7, the algorithms, health checks, affinity, draining and DSR.', 'L4 và L7, các thuật toán, health check, affinity, drain và DSR.')),
+            unit('load-balancer-plaza', 'request-paths', 'visualization', 7, L('Request paths', 'Đường đi của yêu cầu'), L('The same HTTP/2 connection through L4 and L7, then a health check and a drain.', 'Cùng một kết nối HTTP/2 qua L4 và L7, rồi một health check và một lần drain.')),
+            unit('load-balancer-plaza', 'hash-ring-lab', 'lab', 10, L('Cache tier lab', 'Phòng lab tầng cache'), L('Pick a balancing method so a fifth cache node does not wipe out the hit ratio.', 'Chọn phương thức phân tải để node cache thứ năm không xoá sạch tỷ lệ hit.')),
+            unit('load-balancer-plaza', 'the-idle-backends', 'challenge', 12, L('The idle backends', 'Những backend ngồi không'), L('Six payment servers are UP, three are on fire and three do nothing.', 'Sáu máy chủ thanh toán đều UP, ba máy quá tải còn ba máy không làm gì.')),
+          ],
+        },
+        {
+          id: 'linux-networking-workshop',
+          site: 'linux-networking-workshop',
+          status: 'open',
+          name: L('Linux Networking Workshop', 'Xưởng Mạng Linux'),
+          summary: L('Build a switch, a router and a NAT out of Linux parts, then find where a packet disappears.', 'Dựng switch, router và NAT từ các bộ phận của Linux, rồi tìm nơi một gói biến mất.'),
+          topics: [
+            L('Network namespaces and veth pairs', 'Network namespace và cặp veth'),
+            L('Linux bridges and the forwarding table', 'Bridge Linux và bảng chuyển tiếp'),
+            L('IP forwarding, MASQUERADE and DNAT', 'IP forwarding, MASQUERADE và DNAT'),
+            L('Netfilter hook order in iptables and nftables', 'Thứ tự hook của netfilter trong iptables và nftables'),
+            L('Following a packet with tcpdump', 'Lần theo một gói bằng tcpdump'),
+            L('How container bridge networking works', 'Mạng bridge của container hoạt động ra sao'),
+          ],
+          load: () => import('./buildings/linux-networking-workshop').then((module) => module.content),
+          units: [
+            unit('linux-networking-workshop', 'namespaces-bridges-and-hooks', 'theory', 14, L('Namespaces, bridges and hooks', 'Namespace, bridge và hook'), L('Build a small network inside one kernel, by hand, and see that it is a container network.', 'Tự tay dựng một mạng nhỏ bên trong một kernel, và nhận ra đó chính là mạng của container.')),
+            unit('linux-networking-workshop', 'inside-the-host', 'visualization', 8, L('Inside the host', 'Bên trong host'), L('A switched ping, a masqueraded connection and a published port, interface by interface.', 'Một lần ping được chuyển mạch, một kết nối được masquerade và một cổng được publish, qua từng interface.')),
+            unit('linux-networking-workshop', 'wiring-lab', 'lab', 12, L('Wiring lab', 'Phòng lab đấu dây mạng'), L('Connect two namespaces to each other and to the internet, but not the LAN to them.', 'Nối hai namespace với nhau và ra Internet, nhưng không cho LAN vào chúng.')),
+            unit('linux-networking-workshop', 'the-silent-sandboxes', 'challenge', 14, L('The silent sandboxes', 'Những sandbox câm lặng'), L('After a reboot, CI jobs lose the internet and each other. Nobody touched their network.', 'Sau một lần khởi động lại, các CI job mất Internet và mất cả nhau. Không ai động vào mạng của chúng.')),
+          ],
+        },
+      ],
+    },
+  ],
+  links: [
+    {
+      to: 'linux',
+      title: L('Sockets and interfaces', 'Socket và giao diện mạng'),
+      relation: L('Every packet on this island is sent by a Linux kernel: sockets, interfaces, routing tables and netfilter are where networking theory becomes commands.', 'Mọi gói tin trên đảo này đều do nhân Linux gửi đi: socket, giao diện mạng, bảng định tuyến và netfilter là nơi lý thuyết mạng trở thành câu lệnh.'),
+      concepts: [L('Sockets', 'Socket'), L('Network namespaces', 'Network namespace'), L('iptables', 'iptables')],
+    },
+    {
+      to: 'cloud',
+      title: L('Virtual networks', 'Mạng ảo'),
+      relation: L('A VPC is this island rebuilt in software: subnets, route tables, NAT gateways and load balancers follow exactly the rules you learn here.', 'VPC chính là hòn đảo này dựng lại bằng phần mềm: subnet, bảng định tuyến, NAT gateway và load balancer tuân theo đúng những quy tắc bạn học ở đây.'),
+      concepts: [L('Subnets and CIDR', 'Subnet và CIDR'), L('Route tables', 'Bảng định tuyến'), L('NAT gateways', 'NAT gateway')],
+    },
+    {
+      to: 'backend',
+      title: L('Requests on the wire', 'Yêu cầu trên đường truyền'),
+      relation: L('Every API call is a DNS lookup, a TCP connection, a TLS handshake and an HTTP exchange. Latency, timeouts and retries only make sense once you can see them.', 'Mỗi lời gọi API là một lần tra DNS, một kết nối TCP, một lần bắt tay TLS và một trao đổi HTTP. Độ trễ, timeout và retry chỉ dễ hiểu khi bạn nhìn thấy chúng.'),
+      concepts: [L('HTTP', 'HTTP'), L('Timeouts and retries', 'Timeout và retry'), L('Connection pooling', 'Gộp kết nối')],
+    },
+    {
+      to: 'security',
+      title: L('Defending the wire', 'Bảo vệ đường truyền'),
+      relation: L('Firewalls, TLS and network segmentation are security controls built from networking primitives. You cannot defend traffic you cannot read.', 'Tường lửa, TLS và phân vùng mạng là các biện pháp bảo mật xây từ những thành phần mạng cơ bản. Bạn không thể bảo vệ lưu lượng mà bạn không đọc hiểu được.'),
+      concepts: [L('TLS', 'TLS'), L('Firewalls', 'Tường lửa'), L('Network segmentation', 'Phân vùng mạng')],
+    },
+    {
+      to: 'ai',
+      title: L('Tools over HTTP', 'Công cụ qua HTTP'),
+      relation: L('Model APIs, tool calls and MCP servers are HTTP and streaming connections. Agents fail in the same ways any networked client fails.', 'API mô hình, tool call và máy chủ MCP đều là kết nối HTTP và streaming. Agent gặp sự cố theo đúng cách mọi trình khách trên mạng gặp phải.'),
+      concepts: [L('Streaming responses', 'Phản hồi dạng luồng'), L('MCP transports', 'Giao vận MCP'), L('Rate limits', 'Giới hạn tần suất')],
+    },
+  ],
+};

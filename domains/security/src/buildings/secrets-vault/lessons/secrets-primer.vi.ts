@@ -1,0 +1,223 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'Secret là cấu hình có bán kính sát thương' },
+    {
+      type: 'p',
+      text: 'Host và port trong URL của database là cấu hình: ai đọc cũng được, và chúng nằm trong Git cạnh mã nguồn. Mật khẩu trong chính URL đó là **secret**: ai đọc được nó thì có thể hành động dưới danh nghĩa dịch vụ của bạn. Quản lý secret là toàn bộ những việc giữ hai thứ đó tách biệt: secret được lưu ở đâu, đến được đoạn mã cần nó bằng cách nào, mỗi secret dùng được trong bao lâu, và phải làm gì khi một secret thoát ra ngoài. Phòng Mã hoá TLS nói về private key của chứng chỉ, còn Kho vũ khí IAM nói về workload identity cho API của cloud. Toà nhà này nói về những gì còn lại: mật khẩu, API key và token.',
+    },
+    {
+      type: 'terms',
+      items: [
+        { term: 'Secrets manager', definition: 'Dịch vụ lưu secret ở dạng mã hoá, chỉ trao chúng cho bên gọi đã xác thực và được policy cho phép, quản lý phiên bản và ghi log mọi lần đọc: HashiCorp Vault hoặc OpenBao, AWS Secrets Manager, Google Secret Manager, Azure Key Vault.' },
+        { term: 'Secret zero', definition: 'Thông tin xác thực đầu tiên mà workload cần để lấy mọi thông tin xác thực khác. Cách giải không phải là thêm một secret nữa, mà là một danh tính nền tảng đã chứng minh sẵn: token service account của Kubernetes, danh tính instance trên cloud.' },
+        { term: 'Lease', definition: 'Bản ghi của Vault về một secret nó đã trao ra, kèm TTL. Bên giữ có thể gia hạn tới `max_ttl`; khi hết hạn hoặc bị thu hồi, Vault huỷ thông tin xác thực đó.' },
+        { term: 'Dynamic secret', definition: 'Thông tin xác thực được tạo theo yêu cầu cho một bên gọi, chẳng hạn một user database tạo bằng `CREATE ROLE` và bị xoá khi hết lease. Không có mật khẩu dài hạn nào để lộ hay phải xoay vòng.' },
+        { term: 'Envelope encryption', definition: 'Mã hoá dữ liệu bằng một data key (DEK), rồi mã hoá DEK bằng một key-encryption key (KEK) nằm trong KMS hoặc HSM. Chỉ có DEK nhỏ bé từng được gửi tới KMS.' },
+        { term: 'Xoay vòng (rotation)', definition: 'Thay một thông tin xác thực bằng cái mới và ngừng cái cũ. Làm theo lịch thì nó giới hạn thời gian mọi bản sao còn hữu dụng; làm sau khi bị lộ thì đó là cách duy nhất khiến bản sao bị lộ trở nên vô dụng.' },
+      ],
+    },
+    { type: 'heading', text: 'Secret bị lộ ở đâu' },
+    {
+      type: 'table',
+      head: ['Nơi', 'Lộ ra thế nào', 'Cách ngăn'],
+      rows: [
+        ['Lịch sử Git', 'Một file `.env` đã commit nằm lại trong mọi bản clone, fork và mirror, kể cả khi commit sau đã xoá nó', 'Không bao giờ commit secret; quét trước khi push và trong CI; coi secret đã push là công khai'],
+        ['Container image', '`COPY` hay `ARG` đưa giá trị vào một layer; `rm` ở layer sau chỉ che nó đi, còn `docker history` hiện ra các build argument', 'Nạp lúc chạy; dùng `RUN --mount=type=secret` của BuildKit khi lúc build cần; quét image'],
+        ['Biến môi trường', 'Đọc được trong `/proc/<pid>/environ` bởi cùng user hoặc root, được mọi tiến trình con kế thừa, bị `docker inspect` và các công cụ báo lỗi crash in ra', 'Ưu tiên file trên volume nằm trong bộ nhớ; không bao giờ dump môi trường'],
+        ['Log và output của CI', '`set -x`, một lệnh in cấu hình để debug, một HTTP client ghi log header; masking của CI chỉ bắt đúng chuỗi gốc, không bắt bản base64 hay bản đã URL-encode', 'Che ngay ở logger; tránh `set -x` trong job có giữ secret'],
+        ['Kubernetes Secret', 'base64 chỉ là cách mã hoá ký tự; mặc định etcd và các bản sao lưu của nó lưu giá trị ở dạng rõ; `list` trên Secret trả về cả giá trị', 'Mã hoá khi lưu trữ bằng provider KMS; RBAC chặt; không cấp `list` cho workload'],
+        ['Ticket, chat, wiki', 'Một mật khẩu được dán vào để gỡ việc cho ai đó, tìm kiếm được suốt nhiều năm', 'Chia sẻ qua secrets manager; xoay vòng mọi thứ đã bị dán ra'],
+      ],
+    },
+    {
+      type: 'code',
+      title: 'Vì sao biến môi trường là chỗ yếu để giữ secret',
+      code: [
+        '$ cat /proc/1/environ | tr \'\\0\' \'\\n\' | grep DB_',
+        'DB_PASSWORD=EXAMPLE-v1-xxxxxxxx',
+        '$ docker inspect orders --format \'{{json .Config.Env}}\'',
+        '["DB_PASSWORD=EXAMPLE-v1-xxxxxxxx","PATH=/usr/local/sbin:…"]',
+        '$ docker history --no-trunc shop/app:1.2 | grep ARG',
+        '|1 NPM_TOKEN=EXAMPLE-npm-xxxxxxxx /bin/sh -c npm ci   # build arg được ghi lại',
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Xoá secret không phải là thu hồi nó',
+      text: 'Một khi secret đã được push lên remote, in ra trong một log dùng chung hay nhúng vào một image đã phát hành, hãy giả định rằng nó đã bị sao chép. Bot quét các repository và registry công khai chỉ vài phút sau mỗi lần push. Viết lại lịch sử bằng `git filter-repo`, chuyển repository sang private hay xoá một tag image chỉ thay đổi ai có thể **tìm thấy** nó từ giờ trở đi, chứ không thay đổi ai đã **có** nó. Cách sửa duy nhất cho một secret bị lộ là xoay vòng nó: cấp cái mới, triển khai, rồi thu hồi cái cũ ở phía nhà cung cấp.',
+    },
+    { type: 'heading', text: 'Xử lý khi secret bị lộ' },
+    {
+      type: 'list',
+      ordered: true,
+      items: [
+        '**Xoay vòng trước tiên.** Cấp thông tin xác thực mới, triển khai nó, rồi mới thu hồi cái cũ. Thu hồi trước thì chặn cả kẻ tấn công lẫn dịch vụ của bạn cùng một lúc.',
+        '**Kiểm tra xem nó đã bị dùng chưa.** Audit log của nhà cung cấp, CloudTrail, log database: tìm các lời gọi từ địa chỉ hay user agent không phải của bạn, kể từ lúc bị lộ.',
+        '**Tìm ra nó lộ bằng cách nào, và mọi bản sao khác.** Quét toàn bộ lịch sử Git, mọi tag image, log CI. Nhóm nào xoay vòng mà không bịt chỗ rò sẽ công bố khoá mới theo đúng con đường cũ.',
+        '**Sau đó mới dọn dẹp.** Xoá nó khỏi lịch sử và xoá image cũ nếu muốn, nhưng đó là vệ sinh, không phải cách sửa.',
+        '**Thêm bước kiểm tra lẽ ra đã bắt được nó**, trong CI và trước khi push.',
+      ],
+    },
+    { type: 'heading', text: 'Một secrets manager tập trung' },
+    {
+      type: 'p',
+      text: 'Secrets manager biến secret từ những file người ta sao chép cho nhau thành một API có **xác thực, policy và audit**. Workload đăng nhập bằng danh tính mà nền tảng đã chứng minh sẵn, nên không có secret zero nào phải trao tay. Với Vault trên Kubernetes, pod gửi token service account của nó tới `auth/kubernetes/login`, Vault kiểm tra token bằng một `TokenReview`, và một Vault role ánh xạ namespace cùng service account đó sang các policy. Từ đó trở đi, mọi lần đọc đều được kiểm tra với policy theo path và ghi vào audit log.',
+    },
+    {
+      type: 'sequence',
+      title: 'Một pod nhận thông tin xác thực database động',
+      actors: ['pod (Vault Agent)', 'Vault', 'kube-apiserver', 'Postgres'],
+      messages: [
+        { from: 0, to: 1, label: 'login role=orders, jwt=<token service account>' },
+        { from: 1, to: 2, label: 'TokenReview', note: 'token này có thật không?' },
+        { from: 1, to: 0, label: 'Vault token, policies [orders-db], ttl 1h' },
+        { from: 0, to: 1, label: 'read database/creds/orders' },
+        { from: 1, to: 3, label: 'CREATE ROLE "v-kubernet-orders-…" VALID UNTIL …' },
+        { from: 1, to: 0, label: 'username, password, lease_id, lease_duration 1h' },
+      ],
+    },
+    {
+      type: 'code',
+      title: 'Vault: một database role có lease',
+      code: [
+        'vault write database/roles/orders \\',
+        '    db_name=orders \\',
+        '    creation_statements="CREATE ROLE \\"{{name}}\\" WITH LOGIN PASSWORD \'{{password}}\' VALID UNTIL \'{{expiration}}\'; \\',
+        '        GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO \\"{{name}}\\";" \\',
+        '    default_ttl=1h max_ttl=24h',
+        '',
+        'vault read database/creds/orders              # mỗi lần một user mới',
+        'vault lease renew database/creds/orders/<id>  # gia hạn, không bao giờ quá max_ttl',
+        'vault lease revoke -prefix database/creds/orders   # sự cố: huỷ tất cả',
+      ].join('\n'),
+    },
+    {
+      type: 'p',
+      text: 'Lease là thứ làm nên giá trị của dynamic secret. Mỗi pod có user database riêng, nên log cho biết pod nào chạy truy vấn nào và có thể thu hồi riêng thông tin xác thực của một pod. Thông tin xác thực tự chết khi hết lease: một mật khẩu lỡ lọt vào heap dump thì một ngày sau đã vô giá trị, và không ai phải lên lịch xoay vòng. Cái giá là ứng dụng phải chịu được việc thông tin xác thực thay đổi. Vault Agent gia hạn lease, lấy thông tin xác thực mới khi chạm `max_ttl` và render lại file; ứng dụng phải đọc lại file và kết nối lại, nếu không nó sẽ hỏng sau một ngày kể từ lúc khởi động.',
+    },
+    { type: 'heading', text: 'Envelope encryption với KMS' },
+    {
+      type: 'stack',
+      title: 'Hai khoá, hai nhiệm vụ',
+      layers: [
+        { label: 'Khoá mã hoá khoá (KEK)', detail: 'Nằm trong KMS hoặc HSM và không bao giờ rời khỏi đó. Bên gọi nhờ nó Encrypt hoặc Decrypt các khối dữ liệu nhỏ; IAM quyết định ai được phép, và mọi lời gọi đều được ghi log', tone: 'primary' },
+        { label: 'Data key đã bọc', detail: 'DEK đã được KEK mã hoá. Lưu ngay cạnh dữ liệu, vì nó vô dụng nếu không có một lời gọi Decrypt', tone: 'accent' },
+        { label: 'Dữ liệu được mã hoá bằng DEK', detail: 'AES-256-GCM, chạy tại chỗ với tốc độ tối đa. Mỗi object hoặc mỗi lô dùng một DEK mới', tone: 'good' },
+      ],
+    },
+    {
+      type: 'p',
+      text: 'Sao không gửi thẳng dữ liệu tới KMS? `Encrypt` của AWS KMS nhận tối đa 4 KB, mỗi lời gọi tốn thêm độ trễ và tiền, và bạn sẽ phải chuyển dữ liệu của mình cho nó. Với envelope, KMS chỉ nhìn thấy khoá. Ứng dụng gọi `GenerateDataKey`, nhận về DEK ở cả dạng rõ lẫn dạng đã bọc, mã hoá tại chỗ, lưu bản đã bọc và quên bản rõ đi. Xoay vòng KEK không có nghĩa là mã hoá lại hàng terabyte: DEK mới được bọc bằng phiên bản khoá mới, còn DEK cũ có thể được bọc lại. Và huỷ một KEK khiến mọi thứ bên dưới nó không đọc được nữa, đôi khi đó lại đúng là điều bạn muốn, chẳng hạn để xoá sạch dữ liệu của một tenant.',
+    },
+    { type: 'heading', text: 'Kubernetes Secret' },
+    {
+      type: 'p',
+      text: 'Kubernetes Secret ở dạng base64 trong API chỉ vì JSON không chở được byte thô; `base64 -d` là đảo ngược được. Không có `EncryptionConfiguration`, API server lưu Secret vào etcd **ở dạng rõ**, nên ai có một snapshot etcd hay đĩa của một node control plane là có tất cả. Hãy bật mã hoá khi lưu trữ bằng provider `kms` v2, chính là envelope encryption: API server mã hoá từng Secret tại chỗ bằng một DEK, còn KMS bọc seed của DEK. Cấu hình này chỉ áp dụng cho các lần ghi mới; hãy ghi lại các Secret hiện có bằng `kubectl get secrets -A -o json | kubectl replace -f -`. Mã hoá khi lưu trữ bảo vệ đĩa và bản sao lưu, không bảo vệ API: RBAC vẫn quyết định ai được `get`, và một role được `list` Secret thì đọc được mọi Secret trong namespace. Cách Secret đến pod cũng quan trọng: biến môi trường bị cố định khi container khởi động, mount `subPath` không bao giờ được cập nhật, và chỉ có cả một volume Secret mới được kubelet làm mới, sau độ trễ chừng một phút.',
+    },
+    {
+      type: 'code',
+      title: 'EncryptionConfiguration với KMS v2',
+      code: [
+        'apiVersion: apiserver.config.k8s.io/v1',
+        'kind: EncryptionConfiguration',
+        'resources:',
+        '  - resources: [secrets]',
+        '    providers:',
+        '      - kms:                       # provider đầu tiên mã hoá các lần ghi mới',
+        '          apiVersion: v2',
+        '          name: cloud-kms',
+        '          endpoint: unix:///var/run/kms-plugin/socket.sock',
+        '      - identity: {}               # vẫn đọc được các Secret đã ghi ở dạng rõ',
+      ].join('\n'),
+    },
+    { type: 'heading', text: 'Xoay vòng mà không gây sự cố' },
+    {
+      type: 'table',
+      head: ['Chiến lược', 'Cách làm', 'Khoảng chồng lấn khi chuyển đổi', 'Phù hợp với'],
+      rows: [
+        ['Một user', 'Đổi mật khẩu của tài khoản duy nhất', 'Không có: mọi bản sao cũ thất bại ngay khi mật khẩu đổi', 'Chỉ khi mọi client chuyển được cùng một lúc, điều gần như không bao giờ xảy ra'],
+        ['Hai thông tin xác thực cùng hợp lệ', 'Tạo cái mới bên cạnh cái cũ; chuyển client sang; thu hồi cái cũ. Postgres: một role thứ hai (`orders_app_clone`). MySQL 8: `RETAIN CURRENT PASSWORD`. API key: hai khoá cùng hoạt động', 'Dài bao lâu tuỳ bạn chọn, bị giới hạn bởi việc cái cũ phải chết nhanh tới đâu', 'Secret tĩnh, API key của bên thứ ba, xoay vòng theo lịch và khẩn cấp'],
+        ['Thông tin xác thực động', 'Mỗi client nhận thông tin xác thực riêng kèm lease', 'Có sẵn: mỗi thông tin xác thực có vòng đời riêng', 'Database và cloud mà secrets manager điều khiển được'],
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'tip',
+      title: 'Thứ tự của một lần xoay vòng an toàn',
+      text: 'Tạo thông tin xác thực mới khi cái cũ vẫn còn chạy. Đưa nó tới theo cách chạm được tới tiến trình đang chạy: một volume mount mà ứng dụng đọc lại, hoặc một lần rolling restart. Kiểm chứng rằng mọi instance đã chuyển sang, ví dụ trong `pg_stat_activity` hoặc log usage của nhà cung cấp. Chỉ khi đó mới thu hồi cái cũ, và ngắt các session đang mở của nó. Thời gian ân hạn phải dài hơn thời gian đưa secret tới nơi, và ngắn hơn khoảng thời gian bạn chấp nhận được cho một bản sao bị lộ còn sống.',
+    },
+    { type: 'heading', text: 'Quét secret trong CI' },
+    {
+      type: 'list',
+      items: [
+        '**Trước khi push.** Một pre-commit hook như `gitleaks git --pre-commit --staged` bắt được phần lớn lỗi ngay trên laptop. Developer có thể bỏ qua nó, nên nó không thể là lớp kiểm soát duy nhất.',
+        '**Lúc push.** Các Git host có thể từ chối một lần push chứa secret nhận dạng được: GitHub gọi là push protection, GitLab gọi là secret push protection.',
+        '**Trong CI, trên toàn bộ lịch sử.** `gitleaks detect --log-opts="--all"` quét mọi commit trên mọi nhánh, không chỉ cây thư mục mới nhất, và làm job thất bại.',
+        '**Trong image.** `trivy image --scanners secret` nhìn vào từng layer, đúng nơi `COPY . /app` giấu đồ.',
+        '**Dạy nó định dạng của bạn.** Công cụ quét biết các nhà cung cấp phổ biến và gắn cờ các chuỗi có entropy cao nằm gần những từ như `key` hay `token`. Hãy thêm rule cho định dạng khoá nội bộ, và ghi lại các false positive đã chấp nhận theo fingerprint trong `.gitleaksignore` thay vì tắt rule.',
+      ],
+    },
+    {
+      type: 'code',
+      title: 'Một CI job thất bại khi có secret',
+      code: [
+        'secret-scan:',
+        '  stage: test',
+        '  script:',
+        '    - gitleaks detect --source . --log-opts="--all" --redact --exit-code 1',
+        '    - trivy image --scanners secret --exit-code 1 "$IMAGE:$CI_COMMIT_SHA"',
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'Các mô phỏng đã đơn giản hoá những gì',
+      text: 'Bài lab tính thời gian theo phút tròn, cho mọi pod mở kết nối theo nhịp cố định bốn phút, và giả định job xoay vòng cập nhật secrets manager và Kubernetes Secret cùng một thời điểm; với External Secrets Operator, `refreshInterval` của nó còn cộng thêm vào độ trễ. Việc kubelet làm mới được mô hình hoá là một hoặc hai phút, trong khi độ trễ thật thì dao động. Trong phần trực quan hoá, thời điểm gia hạn của Vault Agent chỉ là xấp xỉ, và KMS v2 được thể hiện như một seed đã bọc duy nhất; thực tế API server dẫn xuất một DEK cho mỗi lần ghi từ seed đó. Mọi khoá, mật khẩu và token trong toà nhà này đều là giả, xây quanh chữ `EXAMPLE`. Các lệnh, thông báo lỗi, path của Vault và trường của Kubernetes là thật; hãy đối chiếu flag với phiên bản bạn đang chạy.',
+    },
+  ],
+  check: [
+    {
+      question: 'Một API key đã bị commit vào repository public cách đây một giờ. Có người đã xoá file trong một commit mới và force-push một lịch sử đã viết lại. Còn việc gì phải làm?',
+      options: ['Không còn gì: khoá đã không còn trong repository', 'Chuyển repository sang private', 'Cấp khoá mới, triển khai nó, và thu hồi khoá cũ ở phía nhà cung cấp', 'Thêm file vào .gitignore'],
+      answer: 2,
+      explanation: 'Các lần push công khai bị quét trong vài phút, và các bản clone cùng fork vẫn giữ lịch sử cũ. Chỉ có thu hồi khoá ở phía nhà cung cấp mới khiến mọi bản sao trở nên vô dụng; hãy triển khai khoá mới trước để dịch vụ tiếp tục chạy.',
+    },
+    {
+      question: 'Một Dockerfile chạy `COPY . /app` và sau đó `RUN npm run build && rm -f /app/.env`. File .env có nằm trong image đã phát hành không?',
+      options: ['Không, rm đã xoá nó', 'Có, trong layer COPY; layer sau chỉ che nó đi', 'Chỉ khi image chạy dưới quyền root', 'Chỉ khi image được build không dùng BuildKit'],
+      answer: 1,
+      explanation: 'Một image là một chồng layer, mỗi layer là một tarball. Xoá một file chỉ thêm một whiteout ở layer mới; ai pull image về cũng có thể giải nén layer trước đó và đọc file.',
+    },
+    {
+      question: 'Cluster của bạn không có EncryptionConfiguration. Giá trị của một Kubernetes Secret đọc được ở dạng rõ ở đâu?',
+      options: ['Không ở đâu cả: Secret đã được mã hoá base64', 'Chỉ qua kubectl khi có quyền RBAC', 'Qua API khi có quyền RBAC, và cả trực tiếp trong etcd lẫn trong mọi bản sao lưu etcd', 'Chỉ trên node đang chạy pod'],
+      answer: 2,
+      explanation: 'base64 là cách mã hoá ký tự, không phải mã hoá bảo mật. Không có mã hoá khi lưu trữ, provider identity lưu object y nguyên, nên etcd, các snapshot của nó và đĩa control plane đều chứa văn bản rõ.',
+    },
+    {
+      question: 'Vì sao envelope encryption chỉ gửi data key tới KMS, chứ không gửi chính dữ liệu?',
+      options: [
+        'Khoá KMS quá yếu cho dữ liệu lớn',
+        'Lời gọi KMS bị giới hạn kích thước, tốn độ trễ và tiền, và dữ liệu không cần rời khỏi hệ thống của bạn; khi đó xoay vòng KEK chỉ là bọc lại các khoá nhỏ, không phải mã hoá lại toàn bộ dữ liệu',
+        'Data key mạnh hơn khoá KMS',
+        'Để data key có thể được lưu ở dạng rõ cạnh dữ liệu',
+      ],
+      answer: 1,
+      explanation: 'KMS giữ khoá mã hoá khoá và làm các thao tác nhỏ trên các khối nhỏ. Việc mã hoá khối lượng lớn diễn ra tại chỗ bằng DEK, và chỉ DEK đã bọc được lưu lại; DEK dạng rõ bị bỏ đi.',
+    },
+    {
+      question: 'Mười hai pod đọc mật khẩu Postgres từ biến môi trường. Bạn đổi mật khẩu của role bằng ALTER ROLE. Chuyện gì xảy ra?',
+      options: [
+        'Kubelet cập nhật biến trong vòng một phút, nên không có gì hỏng',
+        'Các kết nối đang mở vẫn chạy, nhưng mọi lần đăng nhập mới từ mọi pod đều thất bại cho tới khi từng pod được khởi động lại với giá trị mới',
+        'Mọi kết nối đang mở bị ngắt ngay lập tức',
+        'Postgres chấp nhận cả hai mật khẩu trong một giờ',
+      ],
+      answer: 1,
+      explanation: 'Postgres chỉ kiểm tra mật khẩu lúc đăng nhập, và một role chỉ có một mật khẩu. Biến môi trường bị cố định khi container khởi động. Muốn xoay vòng mà không có lỗi, hãy tạo thông tin xác thực thứ hai, chuyển các pod sang, rồi ngừng cái cũ.',
+    },
+  ],
+};

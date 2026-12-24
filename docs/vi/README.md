@@ -1,0 +1,35 @@
+# Tài liệu TECHVERSE
+
+TECHVERSE là một vũ trụ học kỹ thuật có tương tác: **Khám phá. Thấu hiểu. Xây dựng.** Mỗi lĩnh vực kỹ thuật là một hòn đảo trên cùng một bản đồ thế giới được vẽ minh hoạ. Bạn bay tới một hòn đảo, bước vào một toà nhà và học chủ đề của nó qua bốn chế độ: lý thuyết, trực quan hoá từng bước, phòng lab thực hành và thử thách xử lý sự cố.
+
+Thư mục này có bản tiếng Anh tương ứng ở [`../en`](../en/README.md). Hai cây tài liệu phải có cùng các file và cùng cấu trúc mục; một bài test kiểm tra điều này (xem [phát triển](development.md#tài-liệu)).
+
+## Mục lục
+
+| Tài liệu | Nội dung |
+|---|---|
+| [Kiến trúc](architecture.md) | Các package, hợp đồng domain, trace, khung học tập, tiến độ và đồng bộ, API |
+| [Bộ mô phỏng mạng](networking-simulator.md) | Engine gói tin hoạt động ra sao, phần nào mô phỏng trung thực và phần nào được giản lược |
+| [Viết nội dung cho một domain](domain-authoring.md) | Thêm một hòn đảo, toà nhà, bài học, lab hay thử thách |
+| [Các quyết định thiết kế](decisions.md) | Sáu bản ghi quyết định kiến trúc ngắn gọn |
+| [Phát triển](development.md) | Cài đặt, lệnh, môi trường chạy cục bộ, kiểm thử, quy ước |
+| [Giới hạn](limitations.md) | Những gì bản phát hành này chưa làm, và các điểm còn thô |
+
+## Sản phẩm trong một trang
+
+**Thế giới → đảo → khu vực → toà nhà → bài học.** Trang chủ là bản đồ thế giới. Mỗi hòn đảo thuộc về một domain và được chia thành các khu vực; mỗi khu vực có các toà nhà; mỗi toà nhà đã mở chứa các bài học. Một bài học thuộc một trong bốn loại:
+
+| Loại | Người học làm gì |
+|---|---|
+| Lý thuyết | Đọc một bài có cấu trúc (văn bản, sơ đồ, bảng, ghi chú) và vượt qua phần kiểm tra kiến thức ngắn |
+| Trực quan | Phát một kịch bản mô phỏng từng bước: sơ đồ mạng, sơ đồ bậc thang, dòng thời gian và phần soi gói tin |
+| Thực hành | Thay đổi tham số (công tắc, bảng route hay rule, con số), chạy mô phỏng và được chấm theo kết quả mong đợi |
+| Thử thách | Nhận một hệ thống đang hỏng, chạy lệnh chẩn đoán có đầu ra được tính từ chính hệ thống đó, áp dụng cách sửa và được chấm điểm |
+
+**Tám vùng lãnh thổ.** Cả tám đảo đều đã mở, với tổng cộng 59 toà nhà và 239 bài. Đảo Mạng máy tính có mười toà nhà (Cổng thành OSI, Lâu đài TCP, Tiền đồn UDP, Bến cảng DNS, Sàn giao dịch HTTP, Núi Định tuyến, Hải đăng TLS, Pháo đài Tường lửa, Quảng trường Cân bằng tải, Xưởng Mạng Linux) và 43 bài, chạy trên một bộ mô phỏng gói tin tất định. DevOps, Linux, Cloud, Bảo mật, Backend, Dữ liệu và AI mỗi đảo có bảy toà nhà. Toà nào trong số đó cũng có bài lý thuyết, trực quan, lab và thử thách, tức 28 bài mỗi đảo và 196 bài trên cả bảy đảo. Chúng chạy trên các mô hình nhỏ viết riêng cho từng toà nhà.
+
+**Cầu nối và nhiệm vụ.** Các hòn đảo được nối bằng những cây cầu giải thích hai domain liên quan với nhau thế nào (ví dụ Mạng ↔ Bảo mật: tường lửa, TLS). Nhiệm vụ chủ lực, *Triển khai một backend API sẵn sàng cho production*, là một lộ trình sáu bước (15 bài) đi qua sáu hòn đảo; tiến độ của nó được vẽ ngay trên bản đồ.
+
+**Song ngữ.** Mọi thứ người học đọc đều có bản tiếng Anh và tiếng Việt. Ngôn ngữ theo trình duyệt cho tới khi người học tự chọn.
+
+**Ưu tiên ngoại tuyến.** Ứng dụng hoạt động đầy đủ khi không có API: tiến độ được lưu trong trình duyệt. Khi API được cấu hình, tiến độ được đồng bộ vào Postgres và tới các phiên khác đang mở của người học theo thời gian thực.

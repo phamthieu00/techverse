@@ -1,0 +1,35 @@
+# TECHVERSE documentation
+
+TECHVERSE is an interactive engineering learning universe: **Explore. Understand. Build.** Every engineering domain is an island on one illustrated world map. You fly to an island, open a building, and learn its topic through four modes: theory, a step-by-step visualization, a hands-on lab, and a troubleshooting challenge.
+
+This folder is mirrored in Vietnamese under [`../vi`](../vi/README.md). The two trees must have the same files and the same section structure; a test enforces it (see [development](development.md#documentation)).
+
+## Contents
+
+| Document | What it covers |
+|---|---|
+| [Architecture](architecture.md) | Packages, the domain contract, traces, the learning shell, progress and sync, the API |
+| [Networking simulator](networking-simulator.md) | How the packet engine works, what it models faithfully and what it simplifies |
+| [Authoring a domain](domain-authoring.md) | Adding an island, a building, a unit, a lab or a challenge |
+| [Design decisions](decisions.md) | Six short architecture decision records |
+| [Development](development.md) | Setup, commands, the local stack, testing, conventions |
+| [Limitations](limitations.md) | What this release does not do, and known rough edges |
+
+## The product in one page
+
+**World → island → district → building → unit.** The homepage is the world map. Each island belongs to one domain and is split into districts; each district holds buildings; each open building holds units. A unit is one of four kinds:
+
+| Kind | What the learner does |
+|---|---|
+| Theory | Reads a structured lesson (prose, diagrams, tables, callouts) and passes a short knowledge check |
+| Visualization | Plays a simulated scenario step by step: topology, ladder diagram, timeline and a packet inspector |
+| Lab | Changes parameters (toggles, tables of routes or rules, numbers), runs the simulation and is checked against expected results |
+| Challenge | Gets a broken system, runs diagnostic commands whose output is computed from it, applies fixes and is scored |
+
+**Eight territories.** All eight islands are open, with 59 buildings and 239 units between them. Networking Island has ten buildings (OSI Gatehouse, TCP Castle, UDP Outpost, DNS Harbor, HTTP Exchange, Routing Mountain, TLS Lighthouse, Firewall Bastion, Load Balancer Plaza, Linux Networking Workshop) and 43 units, backed by a deterministic packet simulator. DevOps, Linux, Cloud, Security, Backend, Data and AI have seven buildings each. Every one of those buildings has a theory lesson, a visualization, a lab and a challenge, which makes 28 units per island and 196 across the seven. They run on small models written for each building.
+
+**Bridges and missions.** Islands are joined by bridges that explain how two domains relate (for example, Networking ↔ Security: firewalls, TLS). The flagship mission, *Deploy a Production-ready Backend API*, is a route of six steps (15 units) across six islands; its progress is drawn on the map.
+
+**Bilingual.** Everything the learner reads exists in English and Vietnamese. The language follows the browser until the learner picks one.
+
+**Offline first.** The app works fully without the API: progress lives in the browser. When the API is configured, progress syncs to Postgres and to the learner's other open sessions in real time.

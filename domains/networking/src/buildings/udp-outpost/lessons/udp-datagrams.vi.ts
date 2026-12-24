@@ -1,0 +1,215 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'Tám byte và không một lời hứa' },
+    {
+      type: 'p',
+      text: 'UDP (RFC 768) gần như không thêm gì vào IP: **port**, để kernel giao datagram cho đúng socket, một trường **length** và một **checksum**. Không có kết nối nào phải mở, nên ngay datagram đầu tiên đã mang dữ liệu. Không có số thứ tự, nên chẳng có gì xếp datagram lại đúng thứ tự, phát hiện một gói bị thiếu hay gửi lại nó. Không có kiểm soát luồng hay kiểm soát tắc nghẽn, nên chẳng có gì kìm bên gửi lại. Thứ UDP giữ lại là **ranh giới thông điệp**: một lần `sendto()` là một datagram, và bên nhận nhận trọn nó bằng một lần `recvfrom()`, hoặc không nhận được gì. Payload lớn nhất trên IPv4 là 65.507 byte (65.535 trừ 20 byte IP và 8 byte UDP), nhưng hễ vượt path MTU là bị phân mảnh, và mất một mảnh là mất cả datagram.',
+    },
+    {
+      type: 'bitfield',
+      title: 'Toàn bộ header UDP',
+      width: 32,
+      fields: [
+        { label: 'Source port', bits: 16, tone: 'primary' },
+        { label: 'Destination port', bits: 16, tone: 'primary' },
+        { label: 'Length (header + dữ liệu)', bits: 16, tone: 'accent' },
+        { label: 'Checksum', bits: 16, tone: 'warn' },
+      ],
+    },
+    {
+      type: 'table',
+      head: ['', 'TCP', 'UDP'],
+      rows: [
+        ['Kết nối', 'Bắt tay ba bước; có trạng thái ở cả hai đầu', 'Không có: mỗi datagram đứng một mình'],
+        ['Chuyển giao', 'Gửi lại cho tới khi được xác nhận hoặc kết nối hỏng', 'Best effort: datagram mất là mất luôn'],
+        ['Thứ tự', 'Các byte tới đúng thứ tự đã gửi', 'Datagram có thể tới lộn thứ tự hoặc bị nhân đôi'],
+        ['Ranh giới thông điệp', 'Một dòng byte: ứng dụng phải tự đóng khung thông điệp', 'Được giữ nguyên: một `sendto()` là một `recvfrom()`'],
+        ['Kiểm soát luồng và tắc nghẽn', 'Có sẵn', 'Không có: ứng dụng phải tự điều tốc'],
+        ['Header', '20 tới 60 byte', '8 byte'],
+        ['Khi không ai lắng nghe', '`RST`: `Connection refused`', 'Tốt nhất là ICMP port unreachable, thường là im lặng'],
+      ],
+    },
+    {
+      type: 'code',
+      title: 'Socket UDP không có trạng thái LISTEN: `ss` hiện chúng là UNCONN, hoặc ESTAB khi `connect()` đã cố định bên kia',
+      code: [
+        '$ ss -ulnp',
+        'State   Recv-Q  Send-Q   Local Address:Port   Peer Address:Port  Process',
+        'UNCONN  0       0              0.0.0.0:123         0.0.0.0:*      users:(("chronyd",pid=612,fd=5))',
+        'UNCONN  0       0              0.0.0.0:514         0.0.0.0:*      users:(("rsyslogd",pid=701,fd=6))',
+        '',
+        '$ nc -u -w1 198.51.100.80 514 <<< "<13>test from the laptop"',
+        '$ echo $?',
+        '0',
+      ].join('\n'),
+    },
+    { type: 'heading', text: 'Độ tin cậy là việc của ứng dụng' },
+    {
+      type: 'p',
+      text: 'Mã thoát 0 của `nc` ở trên chỉ chứng minh datagram đã rời khỏi socket. Nếu ứng dụng cần biết thông điệp đã tới nơi, nó phải tự xây lấy: bên nhận gửi phản hồi, còn bên gửi chạy một **bộ hẹn giờ** và **gửi lại** khi hết giờ. DNS là ví dụ hằng ngày: resolver của glibc mặc định chờ 5 s và thử hai lần với mỗi máy chủ (`options timeout:5 attempts:2` trong `resolv.conf`), và ghép mỗi câu trả lời với câu hỏi của nó bằng một query ID 16 bit. Cái khó là timeout không phân biệt được yêu cầu bị mất với phản hồi bị mất. Gửi lại một thao tác đọc thì vô hại; gửi lại “ghi nhận giao dịch này” sẽ tính tiền khách hai lần, trừ khi yêu cầu là **idempotent**: mọi lần thử mang cùng một request ID, và máy chủ lưu các ID đã áp dụng cùng kết quả của chúng, trong cùng transaction với thay đổi.',
+    },
+    {
+      type: 'sequence',
+      title: 'Mất yêu cầu, rồi mất phản hồi: ledger vẫn chỉ có một dòng',
+      actors: ['Kiosk', 'Ledger'],
+      messages: [
+        { from: 0, to: 1, label: 'sale id=7f3a, lần 1', note: 'mất trên đường' },
+        { from: 0, to: 1, label: 'sale id=7f3a, lần 2', note: 'ghi một dòng, lưu ID' },
+        { from: 1, to: 0, label: 'RECORDED', note: 'mất trên đường' },
+        { from: 0, to: 1, label: 'sale id=7f3a, lần 3', note: 'ID đã biết: không ghi gì' },
+        { from: 1, to: 0, label: 'RECORDED (gửi lại)' },
+      ],
+    },
+    {
+      type: 'list',
+      ordered: true,
+      items: [
+        '**Đặt timeout từ số đo**, đừng đoán: thời gian phản hồi lúc tải cao gồm cả thời gian xếp hàng, nên timeout ngắn hơn mức đó sẽ gửi lại những yêu cầu chỉ đơn giản là chậm.',
+        '**Backoff theo cấp số nhân** có giới hạn trên: 200 ms, 400 ms, 800 ms … tới vài giây, để máy chủ đang chật vật nhận ít lưu lượng hơn chứ không phải nhiều hơn.',
+        '**Thêm jitter**: chọn ngẫu nhiên mỗi khoảng chờ, ví dụ trong khoảng từ một nửa tới toàn bộ, để các client cùng thất bại một lúc không cùng gửi lại một lúc.',
+        '**Giới hạn công sức**: số lần thử tối đa hoặc một deadline tổng, sau đó bên gọi nhận một lỗi mà nó xử lý được.',
+        '**Làm cho việc gửi lại idempotent**: mỗi thao tác một request ID, dùng lại ở mọi lần thử, và máy chủ trả lời yêu cầu lặp từ bộ nhớ.',
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Bão gửi lại',
+      text: 'Khi máy chủ khởi động lại, mọi client thất bại cùng một lúc. Với khoảng chờ cố định và không có jitter, chúng cũng gửi lại cùng một lúc, hàng đợi nhận của socket đầy trong một mili giây, và kernel bỏ phần còn lại: `nstat` đếm chúng là `UdpRcvbufErrors` (trong `netstat -su` là “receive buffer errors”). Các client đó lại thất bại, cùng nhau, và máy chủ không bao giờ đuổi kịp. Tăng `SO_RCVBUF` (bị chặn trên bởi `net.core.rmem_max`) chỉ mua thêm chút chỗ; trải các client ra bằng backoff và jitter mới thật sự giải quyết vấn đề.',
+    },
+    { type: 'heading', text: 'Mở, đóng hay bị lọc' },
+    {
+      type: 'p',
+      text: 'Khi một datagram UDP tới một máy mà không có socket nào bind vào cổng của nó, kernel trả lời bằng **ICMP destination unreachable, port unreachable** (type 3, code 3), có trích phần đầu của datagram. Một socket UDP **đã connect** thấy lỗi này dưới dạng `ECONNREFUSED` ở lần gọi kế tiếp; socket chưa connect thì không bao giờ biết. Tường lửa bỏ datagram thì không gửi gì cả, và một chương trình đọc datagram mà không có gì để nói, như một bộ nhận syslog, cũng vậy. Vì thế chỉ có hai câu trả lời dứt khoát cho một gói dò UDP: một phản hồi (mở) và một port unreachable (đóng); im lặng nghĩa là “mở hoặc bị lọc”. Thêm hai cái bẫy: `-j REJECT` của iptables mặc định trả lời bằng port unreachable, nên một cổng bị lọc có thể trông như đóng; và Linux giới hạn tần suất lỗi ICMP theo từng đích (`net.ipv4.icmp_ratelimit`), nên quét nhiều cổng UDP đóng rất chậm.',
+    },
+    {
+      type: 'table',
+      head: ['Thứ quay lại', 'nmap -sU báo', 'Ý nghĩa thực sự'],
+      rows: [
+        ['Bất kỳ phản hồi UDP nào', '`open`', 'Có chương trình bind vào cổng và đã trả lời'],
+        ['ICMP type 3 code 3', '`closed`', 'Không có gì bind vào cổng, hoặc một luật `REJECT` giả vờ như vậy'],
+        ['ICMP type 3 code 1, 2, 9, 10 hoặc 13', '`filtered`', 'Một router hoặc tường lửa báo rằng nó đã từ chối datagram'],
+        ['Không có gì, kể cả sau khi gửi lại', '`open|filtered`', 'Tường lửa im lặng, chương trình im lặng, hay gói dò bị mất: không thể phân biệt'],
+      ],
+    },
+    {
+      type: 'code',
+      title: 'Bốn cổng trong phần trực quan hoá, bốn thực tế, ba câu trả lời',
+      code: [
+        '$ sudo nmap -sU -p 123,161,514,8125 198.51.100.80',
+        'PORT     STATE         SERVICE',
+        '123/udp  open          ntp',
+        '161/udp  open|filtered snmp',
+        '514/udp  open|filtered syslog',
+        '8125/udp closed        unknown',
+      ].join('\n'),
+    },
+    { type: 'heading', text: 'NAT và bộ đếm thời gian rảnh' },
+    {
+      type: 'p',
+      text: 'Một NAT hay một tường lửa có trạng thái phải nhớ mọi luồng UDP để cho phản hồi đi vào, nhưng UDP không có FIN để báo luồng đã kết thúc. Vì thế mỗi mục sống theo một **bộ đếm thời gian**, được làm mới bởi lưu lượng, và khi nó hết hạn thì datagram đi vào của luồng đó không khớp gì nữa và bị bỏ. conntrack của Linux giữ một mục trong `nf_conntrack_udp_timeout` giây (30), hoặc `nf_conntrack_udp_timeout_stream` giây (120 trên kernel mới, 180 trên kernel cũ) khi nó đã thấy lưu lượng hai chiều trong hơn 2 s, và bất kỳ gói nào theo chiều nào cũng làm mới nó. RFC 4787 yêu cầu NAT giữ ánh xạ UDP ít nhất 2 phút và làm mới nó bằng lưu lượng đi ra, nhưng NAT cấp nhà mạng trên mạng di động thường quên sau 30 tới 60 s, và lưu lượng đi vào có thể hoàn toàn không làm mới chúng. Thiết bị cần được liên lạc tới phải gửi **keepalive** thường xuyên hơn timeout ngắn nhất trên đường đi. Sau khi một ánh xạ hết hạn, gói đi ra kế tiếp thường nhận một cổng công khai mới, nên máy chủ cũng phải đi theo địa chỉ mà gói gần nhất xuất phát.',
+    },
+    {
+      type: 'table',
+      head: ['Ai', 'Idle timeout cho UDP', 'Ghi chú'],
+      rows: [
+        ['conntrack Linux, một chiều hoặc một lượt hỏi đáp', '30 s', '`net.netfilter.nf_conntrack_udp_timeout`'],
+        ['conntrack Linux, một luồng (ASSURED)', '120 s', '`net.netfilter.nf_conntrack_udp_timeout_stream`; 180 s trên kernel cũ'],
+        ['Mức tối thiểu RFC 4787 cho NAT', '120 s', 'Khuyến nghị từ 300 s; lưu lượng đi ra phải làm mới ánh xạ'],
+        ['CGNAT của nhà mạng di động (100.64.0.0/10)', 'thường 30 tới 60 s', 'Ngoài tầm kiểm soát của bạn; hãy đo'],
+        ['`PersistentKeepalive` của WireGuard', 'mỗi 25 s', 'Chu kỳ wg(8) gợi ý để chạy được sau hầu hết các NAT'],
+      ],
+    },
+    {
+      type: 'code',
+      title: 'Một luồng UDP trong conntrack của router NAT: còn 81 giây, đã thấy hai chiều',
+      code: [
+        '$ sudo conntrack -L -p udp --dport 7400',
+        'udp      17 81 src=192.168.8.20 dst=198.51.100.40 sport=40001 dport=7400 src=198.51.100.40 dst=100.64.37.14 sport=7400 dport=40001 [ASSURED] mark=0 use=1',
+        'conntrack v1.4.7 (conntrack-tools): 1 flow entries have been shown.',
+        '',
+        '$ sysctl net.netfilter.nf_conntrack_udp_timeout net.netfilter.nf_conntrack_udp_timeout_stream',
+        'net.netfilter.nf_conntrack_udp_timeout = 30',
+        'net.netfilter.nf_conntrack_udp_timeout_stream = 120',
+      ].join('\n'),
+    },
+    { type: 'heading', text: 'Luồng thời gian thực: mất gói, đảo thứ tự và jitter' },
+    {
+      type: 'p',
+      text: 'Thoại và video qua RTP (RFC 3550) gửi một datagram khoảng mỗi 20 ms. Mỗi gói mang một **số thứ tự**, để lộ ra mất gói và đảo thứ tự, và một **timestamp** tính bằng số mẫu (160 mẫu cho 20 ms âm thanh 8 kHz), cho biết khi nào phát nó. Độ trễ mạng thay đổi theo từng gói, nên bên nhận giữ các frame trong một **jitter buffer** và phát chúng trễ hơn một khoảng cố định so với lúc đến hạn, thường từ 20 tới 100 ms; buffer thích ứng sẽ co giãn theo jitter đo được. Một frame tới sau thời điểm phát của nó cũng vô dụng như một frame bị mất: bộ giải mã che lấp khoảng trống (kéo dãn frame trước, hoặc dùng sửa lỗi chuyển tiếp như in-band FEC của Opus) rồi đi tiếp. Đó là lý do gửi lại không giúp được gì: ITU-T G.114 đặt ngưỡng dễ chịu cho độ trễ một chiều khoảng 150 ms, và trên TCP một segment bị mất sẽ giữ chân mọi frame phía sau trong lúc nó được gửi lại.',
+    },
+    { type: 'heading', text: 'Khi nào nên chọn UDP' },
+    {
+      type: 'table',
+      head: ['Ứng dụng', 'Vì sao là UDP', 'Độ tin cậy ứng dụng tự thêm'],
+      rows: [
+        ['DNS', 'Một câu hỏi nhỏ, một câu trả lời: bắt tay sẽ làm độ trễ tăng gấp đôi', 'Query ID, timeout và gửi lại; dùng TCP khi câu trả lời quá lớn (cờ `TC`)'],
+        ['NTP, PTP', 'Một timestamp được gửi lại thì đằng nào cũng sai', 'Bỏ các mẫu có độ trễ xấu, hỏi lại'],
+        ['Thoại, video, game (RTP, WebRTC)', 'Dữ liệu muộn là vô giá trị; không bao giờ được làm khựng luồng', 'Số thứ tự, jitter buffer, FEC, che lấp'],
+        ['Metric và log (statsd, syslog)', 'Mất một mẫu là chấp nhận được; bên gửi không bao giờ được bị chặn', 'Thường không có gì, theo thiết kế'],
+        ['Tunnel (WireGuard, VXLAN)', 'TCP bên trong đã tự gửi lại; TCP lồng trong TCP sẽ tự đánh nhau', 'Để cho giao thức bên trong lo'],
+        ['QUIC (HTTP/3)', 'Một giao thức giao vận mới chỉ vượt qua được các middlebox ngày nay nếu chạy trên UDP', 'Mọi thứ, bên trong QUIC'],
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'QUIC: một giao thức giao vận tin cậy xây trên UDP',
+      text: 'QUIC (RFC 9000) hiện thực trong user space những gì TCP và TLS làm trong kernel: bắt tay, xác nhận, gửi lại, kiểm soát tắc nghẽn, và mã hoá TLS 1.3 gần như mọi header. Nó mang nhiều **stream** độc lập trong một kết nối, nên một gói bị mất chỉ làm khựng stream của chính nó, không phải mọi yêu cầu như HTTP/2 trên TCP. Kết nối được định danh bằng **connection ID** thay vì địa chỉ và cổng, nên nó sống sót qua một lần NAT đổi ánh xạ hay một chiếc điện thoại chuyển từ Wi-Fi sang LTE. HTTP/3 (RFC 9114) chạy trên QUIC qua cổng UDP 443; máy chủ quảng bá nó bằng `Alt-Svc: h3=":443"`, và trình duyệt quay về TCP ở nơi UDP 443 bị chặn. QUIC vẫn sống sau những NAT ấy, nên nó có idle timeout riêng và gửi frame PING để giữ đường đi mở.',
+    },
+    {
+      type: 'callout',
+      tone: 'tip',
+      title: 'Những gì công trình này đơn giản hoá',
+      text: 'Phòng lab đếm bộ đệm nhận bằng số datagram, dù kernel đếm bằng byte kèm chi phí cho mỗi gói, và quyết định mất gói bằng một hàm băm có seed để mọi lần chạy đều giống nhau. Thử thách mô hình hoá NAT của nhà mạng là lặng lẽ bỏ gói không khớp và chỉ làm mới bằng lưu lượng đi ra, điều phổ biến nhưng không phải ở đâu cũng vậy. Jitter buffer trong phần trực quan hoá có độ trễ cố định. Timeout thật của nhà mạng khác nhau theo từng mạng, thậm chí theo từng cổng, nên hãy coi 30 s là một số đo chứ không phải hằng số.',
+    },
+  ],
+  check: [
+    {
+      question: '`sudo nmap -sU -p 161 10.0.0.5` báo `161/udp open|filtered`. Điều đó cho bạn biết gì?',
+      options: [
+        'Một tường lửa đang chặn SNMP',
+        'Không có câu trả lời nào quay lại: có thể tường lửa bỏ gói dò, hoặc có chương trình đang lắng nghe nhưng chọn không trả lời, và quét UDP không phân biệt được',
+        'Không có gì lắng nghe trên cổng 161',
+        'Máy đích đang tắt',
+      ],
+      answer: 1,
+      explanation: 'Chỉ có phản hồi UDP mới chứng minh cổng mở, và chỉ có ICMP port unreachable mới chứng minh cổng đóng. Im lặng phù hợp với một tường lửa im lặng, một chương trình bỏ qua gói dò (ví dụ SNMP với community sai), hoặc gói dò bị mất trên đường. Muốn kết luận, hãy xem ngay trên máy đó (`ss -ulnp`, bộ đếm tường lửa) hoặc gửi một yêu cầu mà dịch vụ buộc phải trả lời.',
+    },
+    {
+      question: 'Một kiosk gửi “ghi nhận giao dịch” qua UDP, hết timeout và gửi lại. Ledger đã áp dụng lần đầu, nhưng phản hồi bị mất. Điều gì giúp khách không bị tính tiền hai lần?',
+      options: [
+        'Chuyển sang TCP, vì TCP không bao giờ giao thứ gì hai lần',
+        'Một timeout dài hơn',
+        'Một request ID dùng lại ở mọi lần thử, và một ledger lưu các ID đã áp dụng cùng kết quả rồi trả lời yêu cầu lặp từ bảng đó',
+        'Gửi mỗi yêu cầu hai lần để chắc chắn có một lần tới nơi',
+      ],
+      answer: 2,
+      explanation: 'Bên gửi không phân biệt được yêu cầu bị mất với phản hồi bị mất, nên lần gửi lại nào cũng có thể là bản trùng. TCP chỉ loại bỏ bản trùng bên trong một kết nối; một ứng dụng kết nối lại và gửi lại sau timeout vẫn gặp đúng vấn đề này. Idempotency là thuộc tính của ứng dụng: cùng ID, cùng kết quả, một tác động.',
+    },
+    {
+      question: 'Sau khi một dịch vụ UDP khởi động lại mất 400 ms, 200 client cùng gửi lại mỗi 50 ms vẫn liên tục thất bại, và `UdpRcvbufErrors` trên máy chủ tăng dần. Thay đổi nào xử lý đúng nguyên nhân?',
+      options: [
+        'Khoảng chờ ngắn hơn, để client qua được sớm hơn',
+        'Nhiều lần thử hơn',
+        'Exponential backoff có jitter, để các client thôi kéo đến theo từng đợt đồng loạt',
+        'Khởi động lại dịch vụ thêm lần nữa',
+      ],
+      answer: 2,
+      explanation: 'Các client thất bại cùng nhau và gửi lại cùng nhau, nên đợt nào cũng làm tràn hàng đợi nhận và lại thất bại. Backoff hạ tổng tốc độ gửi trong lúc máy chủ hồi phục; jitter trải mỗi đợt ra theo thời gian. Khoảng chờ ngắn hơn hay thêm lần thử chỉ đổ thêm lưu lượng.',
+    },
+    {
+      question: 'Các thiết bị dùng LTE nằm sau một NAT nhà mạng quên ánh xạ UDP rảnh sau khoảng 30 s và chỉ làm mới bằng lưu lượng đi ra. Máy chủ đẩy lệnh xuống chúng. Keepalive nên hoạt động thế nào?',
+      options: [
+        'Mỗi 60 s: RFC 4787 bắt NAT phải giữ ánh xạ 2 phút',
+        'Thiết bị gửi khoảng mỗi 25 s, ngắn hơn timeout ngắn nhất trên đường đi, và máy chủ gửi tới địa chỉ mà gói gần nhất xuất phát',
+        'Máy chủ gửi một gói tới mỗi thiết bị mỗi 10 s',
+        'Không cần keepalive nếu router của thiết bị forward cổng',
+      ],
+      answer: 1,
+      explanation: 'Điều RFC yêu cầu và điều nhà mạng làm là hai chuyện khác nhau; hãy đo và giữ dưới timeout thật. Keepalive phải xuất phát từ bên trong, vì chỉ lưu lượng đi ra mới chắc chắn làm mới ánh xạ, và một khi nó đã hết hạn thì gói của máy chủ bị bỏ trước khi tới được đâu. Port forward trên router của bạn không làm được gì với một NAT đứng trước nó.',
+    },
+  ],
+};

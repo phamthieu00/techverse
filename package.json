@@ -1,0 +1,39 @@
+{
+  "name": "techverse",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TECHVERSE — an interactive engineering learning universe. Explore. Understand. Build.",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @techverse/web dev",
+    "build": "pnpm --filter @techverse/web build",
+    "preview": "pnpm --filter @techverse/web preview",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "new:domain": "node scripts/new-domain.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.19.5",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "jsdom": "^31.3.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "catalog:",
+    "vitest": "^5.1.2"
+  }
+}

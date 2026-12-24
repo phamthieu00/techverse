@@ -1,0 +1,75 @@
+@import 'tailwindcss';
+
+/* Workspace packages live outside this app, so Tailwind has to be told to scan them. */
+@source '../../../packages';
+@source '../../../domains';
+
+@theme {
+  --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', monospace;
+
+  /* Twilight sky-sea. */
+  --color-night-950: #060918;
+  --color-night-900: #0b1030;
+  --color-night-850: #0f1540;
+  --color-night-800: #141a4a;
+  --color-night-700: #1d2463;
+  --color-night-600: #2a3280;
+  --color-ink: #eef0ff;
+  --color-ink-dim: #b9c0ee;
+  --color-ink-mute: #8089c4;
+  --color-line: rgb(160 172 255 / 0.18);
+  --color-fiber: #4fd1ff;
+  --color-mint: #7df9c9;
+  --color-good: #3ddc97;
+  --color-warn: #ffd166;
+  --color-bad: #ff6b6b;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-night-950);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* In the base layer, so that utilities on a button still win. Unlayered rules beat every utility. */
+@layer base {
+  button {
+    cursor: pointer;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-fiber);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgb(79 209 255 / 0.35);
+}
+
+/* Thin scrollbars that suit the dark panels. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(160 172 255 / 0.3) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

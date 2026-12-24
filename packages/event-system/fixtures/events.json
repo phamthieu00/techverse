@@ -1,0 +1,82 @@
+[
+  {
+    "id": "0b6f4c7e-2a51-4a0f-9a3e-0d5f6f1c1a01",
+    "type": "lesson.completed",
+    "occurredAt": "2026-01-15T09:30:00.000Z",
+    "payload": {
+      "unitId": "networking.tcp-castle.tcp-fundamentals",
+      "domainId": "networking",
+      "kind": "theory",
+      "score": 100
+    }
+  },
+  {
+    "id": "0b6f4c7e-2a51-4a0f-9a3e-0d5f6f1c1a02",
+    "type": "lesson.completed",
+    "occurredAt": "2026-01-15T09:42:10.000Z",
+    "payload": {
+      "unitId": "networking.tcp-castle.three-way-handshake",
+      "domainId": "networking",
+      "kind": "visualization"
+    }
+  },
+  {
+    "id": "0b6f4c7e-2a51-4a0f-9a3e-0d5f6f1c1a03",
+    "type": "lab.configured",
+    "occurredAt": "2026-01-15T09:50:00.000Z",
+    "payload": {
+      "unitId": "networking.tcp-castle.tcp-troubleshooting-lab",
+      "domainId": "networking",
+      "configuration": {
+        "serverListening": true,
+        "firewall": "allow",
+        "rules": [{ "action": "allow", "port": "443" }]
+      }
+    }
+  },
+  {
+    "id": "0b6f4c7e-2a51-4a0f-9a3e-0d5f6f1c1a04",
+    "type": "scenario.failed",
+    "occurredAt": "2026-01-15T09:51:30.000Z",
+    "payload": {
+      "unitId": "networking.tcp-castle.tcp-troubleshooting-lab",
+      "domainId": "networking",
+      "kind": "lab",
+      "reason": "connection-timeout"
+    }
+  },
+  {
+    "id": "0b6f4c7e-2a51-4a0f-9a3e-0d5f6f1c1a05",
+    "type": "lab.completed",
+    "occurredAt": "2026-01-15T09:55:00.000Z",
+    "payload": {
+      "unitId": "networking.tcp-castle.tcp-troubleshooting-lab",
+      "domainId": "networking",
+      "attempts": 2
+    }
+  },
+  {
+    "id": "0b6f4c7e-2a51-4a0f-9a3e-0d5f6f1c1a06",
+    "type": "challenge.completed",
+    "occurredAt": "2026-01-15T10:05:00.000Z",
+    "payload": {
+      "unitId": "networking.tcp-castle.refused-or-silent",
+      "domainId": "networking",
+      "score": 85,
+      "hintsUsed": 1,
+      "attempts": 1
+    }
+  },
+  {
+    "id": "0b6f4c7e-2a51-4a0f-9a3e-0d5f6f1c1a07",
+    "type": "mission.started",
+    "occurredAt": "2026-01-15T10:06:00.000Z",
+    "payload": { "missionId": "production-ready-api" }
+  },
+  {
+    "id": "0b6f4c7e-2a51-4a0f-9a3e-0d5f6f1c1a08",
+    "type": "mission.completed",
+    "occurredAt": "2026-01-16T18:20:00.000Z",
+    "payload": { "missionId": "production-ready-api" }
+  }
+]

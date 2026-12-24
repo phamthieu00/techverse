@@ -1,0 +1,188 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'What the shell does' },
+    {
+      type: 'p',
+      text: 'A **shell** such as `bash` is an ordinary program that reads a line, splits it into words, expands variables (`$HOME`) and wildcards (`*.log`), and then asks the kernel to run the programs you named, using the `fork()` and `execve()` calls from the Process Hall. Builtins such as `cd`, `export` and `echo` run inside the shell itself; everything else is a separate process. Linux distributions (Ubuntu, Debian, Fedora, Alpine) differ in packages and defaults, but this mechanism is the same everywhere.',
+    },
+    {
+      type: 'terms',
+      items: [
+        { term: 'PATH', definition: 'An environment variable listing directories, separated by `:`, where the shell looks for a command whose name has no slash in it.' },
+        { term: 'Environment variable', definition: 'A `NAME=value` pair handed to every child process. `export` marks a shell variable to be passed on; `env` prints the current environment.' },
+        { term: 'File descriptor', definition: 'A small integer that a process uses to refer to an open file, pipe, socket or terminal. Every process starts with 0 (stdin), 1 (stdout) and 2 (stderr).' },
+        { term: 'Redirection', definition: 'Telling the shell to connect a file descriptor to a file before the program starts: `> out.txt`, `2> err.txt`, `< in.txt`.' },
+        { term: 'Pipe', definition: 'A one-way kernel buffer that connects the stdout of one process to the stdin of the next: `cmd1 | cmd2`.' },
+        { term: 'Exit status', definition: 'A number from 0 to 255 that a process leaves behind when it ends. 0 means success; the shell stores the last one in `$?`.' },
+      ],
+    },
+    { type: 'heading', text: 'Finding the program: PATH' },
+    {
+      type: 'p',
+      text: 'If the command contains a slash (`./build.sh`, `/usr/bin/ls`), the shell runs exactly that file. Otherwise it tries each directory in `PATH` **from left to right** and runs the first file it is allowed to execute. A matching file without the execute bit is skipped and the search goes on; only if nothing executable is found does bash report `Permission denied` (status 126) or `command not found` (status 127). `type -a` shows every match in order, and bash caches results, which `hash -r` clears.',
+    },
+    {
+      type: 'code',
+      title: 'Which deploy runs?',
+      code: [
+        '$ echo $PATH',
+        '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+        '$ type -a deploy',
+        'deploy is /usr/local/bin/deploy',
+        '',
+        '$ export PATH=/opt/tools/bin:$PATH     # put the new directory first',
+        '$ ls -l /opt/tools/bin/deploy',
+        '-rw-r--r-- 1 root root 21904 Dec 22 09:41 /opt/tools/bin/deploy',
+        '$ deploy --version',
+        'deploy 1.4.2      # still the old one: the new file is not executable',
+        '$ sudo chmod 755 /opt/tools/bin/deploy',
+        '$ deploy --version',
+        'deploy 2.0.1',
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Never put "." in PATH',
+      text: 'An entry of `.`, any relative directory, or an **empty** entry (a leading or trailing `:`, or `::`) means "the current directory". Then whoever can write to the directory you are standing in decides what `ls` or `git` runs. Run local scripts with an explicit `./script.sh` instead.',
+    },
+    { type: 'heading', text: 'Standard streams and redirection' },
+    {
+      type: 'table',
+      head: ['fd', 'Name', 'Used for', 'In a terminal'],
+      rows: [
+        ['0', 'stdin', 'Input the program reads', 'The keyboard'],
+        ['1', 'stdout', 'Normal output', 'The screen'],
+        ['2', 'stderr', 'Errors and diagnostics', 'The screen, too'],
+      ],
+    },
+    {
+      type: 'table',
+      head: ['Syntax', 'What the shell does before the program starts'],
+      rows: [
+        ['cmd > file', 'Opens `file` for writing, truncating it (creating it with mode 0666 minus the umask), as fd 1'],
+        ['cmd >> file', 'The same, but appends instead of truncating'],
+        ['cmd 2> file', 'Sends stderr (fd 2) to `file`'],
+        ['cmd > file 2>&1', 'stdout to `file`, then stderr to wherever stdout now points: both go to `file`'],
+        ['cmd < file', 'Opens `file` for reading as fd 0'],
+        ['cmd1 | cmd2', 'Creates a pipe: stdout of cmd1 becomes the write end, stdin of cmd2 the read end'],
+        ['cmd 2>/dev/null', 'Throws stderr away'],
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'tip',
+      title: 'Redirections are applied left to right',
+      text: '`2>&1` means "make fd 2 a copy of what fd 1 is **right now**". So `cmd > out.log 2>&1` sends both streams to the file, while `cmd 2>&1 > out.log` sends stderr to the terminal (where stdout pointed at that moment) and only stdout to the file.',
+    },
+    {
+      type: 'stack',
+      title: 'grep ERROR app.log | sort | uniq -c > errors.txt',
+      layers: [
+        { label: 'bash', detail: 'Creates 2 pipes, forks 3 children, then waits for all of them', tone: 'muted' },
+        { label: 'grep ERROR app.log', detail: 'stdout → pipe 1', tone: 'primary' },
+        { label: 'sort', detail: 'stdin ← pipe 1, stdout → pipe 2. Must read everything before printing', tone: 'accent' },
+        { label: 'uniq -c', detail: 'stdin ← pipe 2, stdout → errors.txt (opened by the child before exec)', tone: 'good' },
+      ],
+    },
+    { type: 'heading', text: 'Exit status' },
+    {
+      type: 'p',
+      text: 'Every command ends with a status, and the shell keeps the last one in `$?`. `&&` runs the next command only on 0, `||` only on non-zero, and `if` tests a status rather than a boolean. For a **pipeline**, the status is that of the **last** command; the status of each part is in the array `PIPESTATUS`.',
+    },
+    {
+      type: 'table',
+      head: ['Status', 'Meaning'],
+      rows: [
+        ['0', 'Success'],
+        ['1', 'General failure; for grep, "no line matched"'],
+        ['2', 'Misuse: bad option or argument (grep uses it for real errors)'],
+        ['126', 'Found, but could not be executed (no x bit, or not a program)'],
+        ['127', 'Command not found'],
+        ['128 + N', 'Killed by signal N'],
+        ['130', 'Ctrl+C: SIGINT is signal 2'],
+        ['137', 'SIGKILL (signal 9), often the OOM killer or a timed-out stop'],
+      ],
+    },
+    {
+      type: 'code',
+      title: 'The status of a pipeline',
+      code: [
+        '$ grep FATAL app.log | wc -l',
+        '0',
+        '$ echo "$? ${PIPESTATUS[@]}"   # read both at once: any command resets them',
+        '0 1 0',
+        '',
+        '$ set -o pipefail',
+        '$ grep FATAL app.log | wc -l; echo $?',
+        '0',
+        '1           # now the pipeline fails if any part fails',
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'What set -e does not catch',
+      text: '`set -e` exits the script when a command fails, but it looks only at the status of a whole pipeline, so without `pipefail` a failure before the last `|` goes unnoticed. It is also ignored inside `if` and `while` conditions and on the left of `&&` or `||`. That is why many scripts start with `set -euo pipefail`: stop on errors, on unset variables and on failures anywhere in a pipeline.',
+    },
+  ],
+  check: [
+    {
+      question: '`PATH=/opt/tools/bin:/usr/local/bin:/usr/bin`. Both `/opt/tools/bin/deploy` (mode 644) and `/usr/local/bin/deploy` (mode 755) exist. What does `deploy` run?',
+      options: [
+        '`/opt/tools/bin/deploy`, because it comes first in PATH.',
+        'Nothing: bash stops at the first match and reports Permission denied.',
+        '`/usr/local/bin/deploy`: the non-executable match is skipped and the search continues.',
+        'bash asks which one you meant.',
+      ],
+      answer: 2,
+      explanation: 'bash takes the first file it may execute. A match without the x bit is skipped silently; Permission denied (126) is reported only when no executable match exists at all.',
+    },
+    {
+      question: 'Which PATH makes the shell look in the current directory?',
+      options: [
+        '`/usr/local/bin:/usr/bin:`',
+        '`/usr/local/bin:/usr/bin`',
+        '`/usr/bin:/bin`',
+        '`/opt/tools/bin:/usr/bin`',
+      ],
+      answer: 0,
+      explanation: 'The trailing colon creates an empty entry, and an empty entry means the current directory, exactly like `.`.',
+    },
+    {
+      question: 'You want both stdout and stderr of `make` in `build.log`. Which command does that?',
+      options: [
+        '`make 2>&1 > build.log`',
+        '`make > build.log 2>&1`',
+        '`make 2> build.log 1>&2 > build.log`',
+        '`make | build.log`',
+      ],
+      answer: 1,
+      explanation: 'Redirections apply from left to right. First fd 1 goes to the file, then fd 2 becomes a copy of fd 1. In the other order, fd 2 copies the terminal before fd 1 is moved.',
+    },
+    {
+      question: '`pg_dump shop | gzip > shop.sql.gz` fails because pg_dump cannot connect. What is `$?` without pipefail?',
+      options: [
+        '1, the status of pg_dump.',
+        '127, because the pipeline was interrupted.',
+        '141, because gzip got SIGPIPE.',
+        '0, the status of gzip, the last command.',
+      ],
+      answer: 3,
+      explanation: 'A pipeline returns the status of its last command. gzip compressed its empty input and exited 0. `set -o pipefail` or `${PIPESTATUS[0]}` reveals the failure.',
+    },
+    {
+      question: 'A script exits with status 127. What is the most likely cause?',
+      options: [
+        'It was killed by signal 127.',
+        'A command it ran was not found in PATH.',
+        'A file it needed was not executable.',
+        'It ran out of memory.',
+      ],
+      answer: 1,
+      explanation: '127 is the shell\'s "command not found". 126 means found but not executable, and 128 + N means killed by signal N.',
+    },
+  ],
+};

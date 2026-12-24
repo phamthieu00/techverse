@@ -1,0 +1,51 @@
+# Design decisions
+
+Short architecture decision records. Each one gives the context, the decision and its consequences.
+
+## ADR 1: Stack and repository shape
+
+**Context.** The product needs a rich, animated frontend, a small backend for progress, and room for many domains written by different people.
+
+**Decision.** React 19, TypeScript (strict), Vite, Tailwind CSS 4, Motion, React Flow and Zustand on the frontend; Go with the standard library HTTP mux, pgx and PostgreSQL on the backend. One pnpm workspace, with internal packages consumed as TypeScript source and one root config each for TypeScript, ESLint and Vitest. The API is a single modular monolith, not a set of services.
+
+**Consequences.** No build step between packages, and one `pnpm check` covers everything. TypeScript is held at 5.9 because `typescript-eslint` does not support newer major versions yet. A second service (a lab runner for Docker or Kubernetes labs) can be added later behind the existing `LabDriver` interface, when there is a real reason to.
+
+## ADR 2: An SVG world drawn from data
+
+**Context.** The world map is the homepage and has to look like a place, not a grid of cards or emoji. Bitmap illustrations would be hard to keep consistent across eight islands and could not react to progress or hover.
+
+**Decision.** One SVG scene. Each island is described as data in its manifest and composed from a small isometric kit of parts, depth-sorted with a painter's algorithm. Camera movement uses motion values, not React state.
+
+**Consequences.** New islands are written as data, with no drawing tools. Buildings can be highlighted, labelled and entered because they are real elements, and the whole map scales without blurring. The art is only as rich as the kit, so new kinds of parts take code. Panning and zooming do not re-render React.
+
+## ADR 3: The domain contract
+
+**Context.** Eight domains now and more later. Shared code must not depend on any particular domain, and a domain author should not need to touch the platform.
+
+**Decision.** Each domain exports one `DomainManifest`. Content sits behind lazy loaders, and the registry validates everything at start-up. Lint rules forbid platform packages from importing a domain, and domains from importing each other or the platform UI. Only `apps/web/src/registry.ts` names domains.
+
+**Consequences.** Adding an island is a package plus one line in the registry (`pnpm new:domain` writes the package). The map ships only manifests and scenes; content loads on entry. Contract violations fail tests instead of reaching learners.
+
+## ADR 4: Simulations produce traces
+
+**Context.** Visualizations, labs and challenges all show "something moving through a system". Animations written by hand drift from the truth, and the spec asks for packet paths that are actually computed.
+
+**Decision.** Every simulation produces a `Trace`: topology, ordered steps with simulated time, packets, state tables and an outcome. The UI only plays traces. Simulators are pure and deterministic (no clock, no randomness). A `TraceSource` keeps `simulation` apart from a future `live-capture`.
+
+**Consequences.** What the learner sees is what was computed, and it can be tested without a browser. Labs and challenges evaluate the trace, not the configuration. Live packet capture can later feed the same player. Simulated time and screen time are separate, so step durations on screen are clamped.
+
+## ADR 5: Offline-first progress with commutative merges
+
+**Context.** Learners should be able to use the app without an account or a server, and their progress should still sync across devices when a server exists.
+
+**Decision.** The browser store is the working copy. Learning events are applied locally and queued in an outbox. The API applies the same events in one transaction, idempotent by event id, and pushes changes to the profile's other sessions over WebSocket. Merges are commutative and idempotent: completed stays completed, best score wins. Identity is an anonymous device profile with a bearer token whose hash is stored.
+
+**Consequences.** `pnpm dev` alone gives a fully working app, and replays and concurrent devices are safe. There is no login, so moving progress to a new browser needs the same profile token. Lab configurations use last-write-wins.
+
+## ADR 6: Bilingual by type
+
+**Context.** The product is for English and Vietnamese learners, and every text, lesson and doc must exist in both languages.
+
+**Decision.** Short text is a `LocalizedText` record (`{ en, vi }`), built with `L(en, vi)`, so a missing language is a compile error. Long lessons are one file per language, loaded on demand, and a test checks that both have the same structure. Docs are mirrored in `docs/en` and `docs/vi`, and a test checks that the two trees match. Fonts are self-hosted with Vietnamese subsets.
+
+**Consequences.** Translation can never be forgotten silently. The type system cannot judge translation quality; a native speaker still needs to review the Vietnamese text. Adding a third language means adding a key to `Locale` and fixing every compile error, which is deliberate.

@@ -1,0 +1,121 @@
+# Kiến trúc
+
+TECHVERSE là một pnpm workspace gồm một ứng dụng web, một API viết bằng Go, một nhóm package nền tảng dùng chung và mỗi domain một package. Không có microservice nào: API là một tiến trình duy nhất (modular monolith), và mọi thao tác của người học đều chạy trong trình duyệt.
+
+## Cấu trúc repository
+
+```
+apps/
+  web/                 Ứng dụng Vite + React: route, HUD, tìm kiếm, nhiệm vụ, cài đặt
+  api/                 Modular monolith viết bằng Go: REST, WebSocket, Postgres
+packages/
+  i18n/                Locale, LocalizedText, L(en, vi), useT()
+  domain-contracts/    Kiểu DomainManifest và Mission, registry và kiểm tra hợp lệ
+  event-system/        Union sự kiện có kiểu, event bus, fixture JSON dùng chung với Go
+  lab-engine/          Mô hình trace, trace builder, reducer của trình phát, lab, thử thách
+  learning-engine/     Khung toà nhà với bốn chế độ bài học, kho tiến độ, client đồng bộ
+  ui/                  Design token, thành phần cơ bản, sơ đồ mạng, sơ đồ bậc thang, dòng thời gian, phần soi gói tin
+  world-map/           Camera, bộ chi tiết isometric, cảnh đảo, cầu nối, nhãn toà nhà
+domains/
+  networking/          Mười toà nhà trên một bộ mô phỏng gói tin tổng quát
+  devops linux cloud security backend data ai/   Mỗi đảo bảy toà nhà, trên các mô hình nhỏ viết riêng
+missions/              Nhiệm vụ liên domain
+infrastructure/docker/ Dockerfile cho API
+scripts/new-domain.mjs Tạo khung cho một package domain
+```
+
+Các package nội bộ được dùng trực tiếp dưới dạng mã nguồn TypeScript, không có bước build riêng cho từng package. Một `tsconfig.json`, một cấu hình ESLint và một cấu hình Vitest ở gốc áp dụng cho toàn bộ workspace.
+
+## Quy tắc phụ thuộc
+
+Các mũi tên chỉ đi một chiều, và ESLint bắt buộc điều đó (`no-restricted-imports` trong `eslint.config.js`):
+
+```
+apps/web ──► domains/*, missions, packages/*
+domains/* ──► domain-contracts, i18n, lab-engine, ui (không domain nào khác, không world-map, không learning-engine)
+packages/* ──► các package khác (không bao giờ một domain cụ thể, ứng dụng hay missions)
+```
+
+`apps/web/src/registry.ts` là file duy nhất trong nền tảng gọi tên các domain cụ thể. Thêm một vùng lãnh thổ nghĩa là thêm manifest của nó vào đó.
+
+## Hợp đồng domain
+
+Một domain export đúng một `DomainManifest` (`packages/domain-contracts/src/types.ts`):
+
+- định danh: `id`, `kind`, `name`, `tagline`, `description` đã bản địa hoá, `palette`, `status` (`live` hoặc `foundation`);
+- vị trí trên thế giới: `map` (toạ độ và tỉ lệ) và một `scene` dạng khai báo, được vẽ bằng bộ chi tiết isometric;
+- cấu trúc: `districts → buildings → units`, kèm một `learningPath` gợi ý;
+- `links` tới các domain khác, trở thành cầu nối trên bản đồ;
+- trọng số `progress` theo loại bài học, dùng để tính mức thành thạo.
+
+Một toà nhà ở trạng thái `open` hoặc `planned`. Toà nhà dự kiến hiện trên bản đồ cùng danh mục chủ đề. Toà nhà đã mở có metadata của các bài học và một hàm `load()` lười trả về nội dung, nhờ vậy bản đồ chỉ tải manifest và cảnh; nội dung là một chunk riêng, chỉ tải khi bước vào.
+
+`createRegistry()` kiểm tra mọi thứ ngay khi khởi động (`validateRegistry`): slug, id không trùng, đủ cả hai bản dịch, `site` của mỗi toà nhà có trong cảnh, toà nhà mở có hàm tải và có bài học, id bài học có dạng `domain.building.slug`, các link và bước nhiệm vụ trỏ tới domain và bài học có thật. Manifest hỏng sẽ làm hỏng một bài test, chứ không làm khổ người học.
+
+## Trace: một hình dạng cho mọi bài trực quan
+
+Mọi bài trực quan, mỗi lần chạy lab và mỗi lần thử sửa trong thử thách đều tạo ra một `Trace` (`packages/lab-engine/src/trace.ts`):
+
+- `nodes` và `links`: sơ đồ cần vẽ;
+- `steps`: các bước `hop` có thứ tự (có thứ đi qua một đường nối) và các bước `local` (có điều xảy ra bên trong một nút). Mỗi bước có thời điểm và độ dài theo thời gian mô phỏng, một trạng thái (`delivered`, `dropped`, `info`, `success`, `error`), tiêu đề và lời giải thích đã bản địa hoá, có thể kèm một `packet` nhiều tầng cho phần soi gói tin và các bảng `state` (trạng thái TCP, bảng NAT, conntrack, cache…);
+- `outcome`: `ok`, một câu tóm tắt đã bản địa hoá và một `code` cho máy đọc (`established`, `refused`, `timeout`…), cùng `facts` tuỳ chọn để lab kiểm tra.
+
+Domain tạo trace bằng `traceBuilder()`. Builder giữ đồng hồ mô phỏng và ném lỗi ngay khi có sai sót lúc soạn, chẳng hạn một hop giữa hai nút không có đường nối. Giao diện chỉ đọc trace. `TraceSource` có `kind` là `simulation` hoặc `live-capture`; hiện chỉ có mô phỏng, và Live Capture có thể thêm sau mà không phải sửa trình phát.
+
+Việc phát lại là một reducer thuần (`playerReducer`): phát, tạm dừng, bước, tua, tốc độ và nhịp đồng hồ. Thời gian mô phỏng có thể từ vài micro giây tới vài phút, nên mỗi bước được hiển thị trong một khoảng thời gian bị chặn (0,9–1,8 giây ở tốc độ 1×), còn dòng thời gian vẫn ghi đúng mốc thời gian mô phỏng.
+
+## Khung học tập
+
+`learning-engine` hiển thị mọi toà nhà theo cùng một cách: phần đầu có mức thành thạo, danh sách bài học nhóm theo loại, và mỗi loại một màn hình.
+
+- **Lý thuyết** (`LessonView`): các khối bài học có kiểu (văn bản, tiêu đề, sơ đồ, bảng, ghi chú, sơ đồ trường bit) và phần kiểm tra kiến thức. Bài hoàn thành khi mọi câu trả lời đều đúng.
+- **Trực quan** (`VisualizationView`): các tab kịch bản, sơ đồ mạng (React Flow) hoặc sơ đồ bậc thang, nút điều khiển phát, dòng thời gian và phần soi gói tin. Bài hoàn thành khi một kịch bản được phát tới cuối.
+- **Thực hành** (`LabView`): một biểu mẫu tham số sinh từ schema của lab (công tắc, lựa chọn, số, văn bản, bảng chỉnh sửa được), nút Chạy, danh sách kết quả được kiểm tra theo kết quả thực tế, nút Đặt lại. Các pha theo `labTransition` (idle → ready → running → succeeded / failed). Cấu hình được làm sạch theo schema trước khi dùng, nên giá trị cũ còn lưu không thể làm hỏng một lần chạy.
+- **Thử thách** (`ChallengeView`): bối cảnh, triệu chứng dưới dạng trace phát lại được, lệnh chẩn đoán có đầu ra tính từ kịch bản đang hỏng, gợi ý theo từng mức, các cách sửa được áp dụng rồi mô phỏng lại, và điểm số (`scoreChallenge`: 100, trừ 15 cho mỗi gợi ý và 20 cho mỗi lần sửa sai, không thấp hơn 20).
+
+Một bài học cũng có thể tự cung cấp component React riêng khi các màn hình dùng chung không phù hợp.
+
+## Sự kiện
+
+`event-system` định nghĩa một union sự kiện có kiểu cùng một event bus nhỏ. Sự kiện ở mức gói tin (`packet.sent`, `packet.received`, `packet.dropped`, `simulation.started`) chỉ ở trong trình duyệt. Sự kiện học tập (`lesson.completed`, `lab.configured`, `lab.completed`, `challenge.completed`, `scenario.failed`, `mission.started`, `mission.completed`) được lưu lại. `simulation.started` mang `source: 'simulation' | 'live-capture'`.
+
+`packages/event-system/fixtures/events.json` được cả test TypeScript lẫn test Go giải mã, nên hai phía không thể lệch nhau.
+
+## Tiến độ và đồng bộ
+
+Tiến độ ưu tiên ngoại tuyến. Một store zustand lưu trong `localStorage` (`techverse:v1`) là bản làm việc. Mỗi sự kiện học tập được áp dụng vào các projection cục bộ (bài học, cấu hình lab, nhiệm vụ) và được thêm vào hàng đợi gửi (outbox). Từ 500 sự kiện chưa gửi trở lên, `trimOutbox` bỏ các lần thử thất bại cũ nhất và những cấu hình lab đã có bản mới hơn; sự kiện hoàn thành và nhiệm vụ không bao giờ bị bỏ.
+
+Quy tắc gộp có tính giao hoán và luỹ đẳng, nên phát lại sự kiện hay dùng nhiều thiết bị đều an toàn: đã hoàn thành thì vẫn là hoàn thành, điểm cao nhất và số lần thử lớn nhất được giữ, thời điểm hoàn thành sớm nhất được giữ. Cấu hình lab theo nguyên tắc ghi sau cùng thắng.
+
+Khi `VITE_API_URL` được đặt, client đồng bộ (`learning-engine/src/sync.ts`):
+
+1. tạo một profile ẩn danh ở lần dùng đầu tiên và gửi các tuỳ chọn của người học;
+2. đẩy outbox theo lô tối đa 100 sự kiện; nếu máy chủ từ chối một sự kiện, sự kiện đó bị bỏ và phần còn lại được gửi lại;
+3. kéo snapshot từ máy chủ và gộp vào;
+4. mở một WebSocket bằng một ticket dùng một lần mới; khi một phiên khác ghi nhận tiến độ, máy chủ đẩy một sự kiện và client kéo dữ liệu lại. Khi một phiên khác lưu tuỳ chọn, máy chủ đẩy các tuỳ chọn đó tới, và client áp dụng mà không gửi ngược lại.
+
+Khi lỗi, thời gian chờ tăng dần từ 1 tới 30 giây, và client thử lại khi trình duyệt có mạng trở lại. Nếu máy chủ không còn biết profile (ví dụ cơ sở dữ liệu đã bị đặt lại), client giữ nguyên tiến độ cục bộ, tạo profile mới, rồi gửi các sự kiện còn trong outbox cùng các sự kiện dựng lại từ tiến độ cục bộ mà profile cũ đã xác nhận (`restoreEvents`, giữ nguyên mốc thời gian gốc). Những lần thử thất bại của các bài chưa từng hoàn thành không được dựng lại.
+
+## API
+
+`apps/api` là một file thực thi Go duy nhất (`api serve`, `api migrate up|down|status`), xây trên HTTP mux của thư viện chuẩn, `pgx`, migration `goose` nhúng sẵn, `coder/websocket` và `log/slog`.
+
+| Package | Trách nhiệm |
+|---|---|
+| `platform/config`, `platform/httpx`, `platform/postgres` | Cấu hình từ biến môi trường, middleware (CORS, giới hạn kích thước body, lỗi dạng JSON), connection pool và migration |
+| `profile` | Profile ẩn danh. Bearer token ngẫu nhiên chỉ được trả về một lần; máy chủ chỉ lưu giá trị băm SHA-256 của nó |
+| `events` | Giải mã và kiểm tra các lô sự kiện học tập (1–100 sự kiện mỗi request) |
+| `progress` | Áp dụng sự kiện vào projection trong một transaction, luỹ đẳng theo id sự kiện; snapshot, lịch sử và đặt lại |
+| `realtime` | Ticket dùng một lần có hạn 30 giây, endpoint WebSocket có kiểm tra origin, phát tới mọi phiên của một profile |
+
+Các endpoint (xem `apps/api/openapi.yaml`): `POST /api/v1/profiles`, `GET /api/v1/me`, `PUT /api/v1/me/preferences`, `GET|DELETE /api/v1/me/progress`, `POST /api/v1/me/events`, `GET /api/v1/me/history`, `POST /api/v1/realtime/tickets`, `GET /api/v1/realtime?ticket=…`, cùng `/healthz` và `/readyz`.
+
+Các bảng: `profiles`, `user_preferences`, `unit_progress`, `lab_configurations`, `mission_progress`, `learning_events`. Nội dung nằm ở frontend; máy chủ chỉ lưu các id mờ đã được kiểm tra, ví dụ `networking.tcp-castle.three-way-handshake`.
+
+## Bản đồ thế giới
+
+Bản đồ là một cảnh SVG duy nhất (`world-map`). Mỗi hòn đảo được vẽ từ cảnh khai báo trong manifest: một khối đất lơ lửng cùng các chi tiết từ một bộ isometric nhỏ (khối hộp, trụ, cột ăng-ten, chảo, chồng container, cần cẩu, mái vòm, lưới, mây, cáp…), sắp xếp theo chiều sâu bằng thuật toán của hoạ sĩ (painter's algorithm). Các chi tiết có chung `site` tạo thành một toà nhà, được làm nổi bật và bước vào cùng nhau.
+
+Camera là một tập motion value: kéo để di chuyển, cuộn chuột và chụm hai ngón để thu phóng quanh con trỏ, điều khiển bằng bàn phím, và bay tới có hiệu ứng khi chọn một hòn đảo. Tiêu điểm do URL quyết định (`/`, `/d/:domain`, `/d/:domain/b/:building`, `/d/:domain/b/:building/u/:unit`), nên nút quay lại và link trực tiếp đều hoạt động. Khi một hòn đảo được chọn, nhãn các toà nhà được xếp thành hai cột hai bên, nối bằng đường dẫn (`layoutCallouts`), nên không bao giờ chồng lên nhau.
+
+Chuyển động nền (mây, nước, đảo nhấp nhô) chỉ dùng CSS và tạm dừng khi tab bị ẩn. Chế độ giảm chuyển động, từ hệ điều hành hoặc từ Cài đặt, tắt các vòng lặp và khiến camera di chuyển tức thì.

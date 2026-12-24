@@ -1,0 +1,121 @@
+# Architecture
+
+TECHVERSE is a pnpm workspace with one web app, one Go API, a set of shared platform packages and one package per domain. There are no microservices: the API is a single process (a modular monolith), and everything a learner does runs in the browser.
+
+## Repository layout
+
+```
+apps/
+  web/                 Vite + React app: routes, HUD, search, missions, settings
+  api/                 Go modular monolith: REST, WebSocket, Postgres
+packages/
+  i18n/                Locale, LocalizedText, L(en, vi), useT()
+  domain-contracts/    DomainManifest and Mission types, registry and validation
+  event-system/        Typed event union, event bus, JSON fixtures shared with Go
+  lab-engine/          Trace model, trace builder, player reducer, labs, challenges
+  learning-engine/     Building shell with the four unit modes, progress store, sync client
+  ui/                  Design tokens, primitives, topology canvas, ladder, timeline, inspector
+  world-map/           Camera, isometric kit, island scenes, bridges, building callouts
+domains/
+  networking/          Ten buildings on a general packet simulator
+  devops linux cloud security backend data ai/   Seven buildings each, on small purpose-built models
+missions/              Cross-domain missions
+infrastructure/docker/ Dockerfile for the API
+scripts/new-domain.mjs Scaffolds a domain package
+```
+
+Internal packages are consumed as TypeScript source; there is no per-package build step. One root `tsconfig.json`, one ESLint config and one Vitest config cover the whole workspace.
+
+## Dependency rules
+
+The arrows only point one way, and ESLint enforces it (`no-restricted-imports` in `eslint.config.js`):
+
+```
+apps/web ──► domains/*, missions, packages/*
+domains/* ──► domain-contracts, i18n, lab-engine, ui (no other domain, no world-map, no learning-engine)
+packages/* ──► other packages (never a specific domain, the app or missions)
+```
+
+`apps/web/src/registry.ts` is the only file in the platform that names specific domains. Adding a territory means adding its manifest there.
+
+## The domain contract
+
+A domain exports one `DomainManifest` (`packages/domain-contracts/src/types.ts`):
+
+- identity: `id`, `kind`, localized `name`, `tagline`, `description`, `palette`, `status` (`live` or `foundation`);
+- world placement: `map` (position and scale) and a declarative `scene` drawn with the isometric kit;
+- structure: `districts → buildings → units`, plus a suggested `learningPath`;
+- `links` to other domains, which become bridges on the map;
+- `progress` weights per unit kind, used for mastery.
+
+A building is `open` or `planned`. A planned building shows on the map with its topic catalog. An open one has unit metadata and a lazy `load()` that returns its content, so the map only ships manifests and scenes; content is a separate chunk loaded on entry.
+
+`createRegistry()` validates everything at start-up (`validateRegistry`): slugs, unique ids, both translations present, every building's `site` exists in the scene, open buildings have a loader and units, unit ids look like `domain.building.slug`, links and mission steps point at real domains and units. A broken manifest fails a test, not a learner.
+
+## Traces: one shape for every visualization
+
+Every visualization, lab run and challenge attempt produces a `Trace` (`packages/lab-engine/src/trace.ts`):
+
+- `nodes` and `links`: the topology to draw;
+- `steps`: ordered `hop` steps (something crosses a link) and `local` steps (something happens inside a node). Each has a simulated timestamp and duration, a status (`delivered`, `dropped`, `info`, `success`, `error`), a localized title and explanation, an optional layered `packet` for the inspector and optional `state` tables (TCP state, NAT table, conntrack, cache…);
+- `outcome`: `ok`, a localized summary and a machine-readable `code` (`established`, `refused`, `timeout`…), plus optional `facts` for lab checks.
+
+Domains build traces with `traceBuilder()`, which keeps the simulated clock and throws on authoring mistakes such as a hop between nodes that share no link. The UI only ever reads traces. A `TraceSource` has a `kind` of `simulation` or `live-capture`; only simulation exists today, and Live Capture can be added later without changing the player.
+
+Playback is a pure reducer (`playerReducer`): play, pause, step, seek, speed, and clock ticks. Simulated time can range from microseconds to minutes, so each step gets a clamped screen time (0.9–1.8 s at 1×) while the timeline shows the real simulated timestamps.
+
+## The learning shell
+
+`learning-engine` renders every building the same way: a header with mastery, a unit list grouped by kind, and one view per kind.
+
+- **Theory** (`LessonView`): typed lesson blocks (prose, headings, diagrams, tables, callouts, field layouts) and a knowledge check. The unit completes when every answer is correct.
+- **Visualization** (`VisualizationView`): scenario tabs, a topology canvas (React Flow) or a ladder diagram, player controls, a timeline and a packet inspector. The unit completes when a scenario has been played to the end.
+- **Lab** (`LabView`): a parameter form generated from the lab's schema (toggles, selects, numbers, text, editable tables), Run, a checklist evaluated against the result, Reset. Phases follow `labTransition` (idle → ready → running → succeeded / failed). Configurations are sanitized against the schema before use, so stale stored values cannot break a run.
+- **Challenge** (`ChallengeView`): a brief, the symptom as a replayable trace, diagnostic commands whose output is computed from the broken scenario, progressive hints, candidate fixes that are applied and re-simulated, and a score (`scoreChallenge`: 100, minus 15 per hint and 20 per wrong fix, never below 20).
+
+A unit may also supply its own React component when the shared views do not fit.
+
+## Events
+
+`event-system` defines one typed union of events with a small bus. Packet-level events (`packet.sent`, `packet.received`, `packet.dropped`, `simulation.started`) stay in the browser. Learning events (`lesson.completed`, `lab.configured`, `lab.completed`, `challenge.completed`, `scenario.failed`, `mission.started`, `mission.completed`) are persisted. `simulation.started` carries `source: 'simulation' | 'live-capture'`.
+
+`packages/event-system/fixtures/events.json` is decoded by both the TypeScript and the Go tests, so the two sides cannot drift apart.
+
+## Progress and sync
+
+Progress is offline first. A zustand store persisted in `localStorage` (`techverse:v1`) is the working copy. Every learning event is applied to local projections (units, lab configurations, missions) and appended to an outbox. From 500 unsent events on, `trimOutbox` drops the oldest failed attempts and the lab configurations that a later one replaces; completions and missions are never dropped.
+
+Merge rules are commutative and idempotent, so replays and several devices are safe: completed stays completed, the best score and the highest attempt count win, the earliest completion time wins. Lab configurations are last-write-wins.
+
+When `VITE_API_URL` is set, the sync client (`learning-engine/src/sync.ts`):
+
+1. creates an anonymous profile on first use and sends the learner's preferences;
+2. pushes the outbox in batches of up to 100 events; if the server rejects one event, that event is dropped and the rest are retried;
+3. pulls the server snapshot and merges it;
+4. opens a WebSocket with a fresh one-time ticket; when another session records progress, the server pushes an event and the client pulls again. When another session saves preferences, the server pushes them and the client applies them without sending them back.
+
+Failures back off from 1 to 30 seconds and retry when the browser comes back online. If the server no longer knows the profile (its database was reset, for example), the client keeps local progress, creates a new profile, and sends the events still in the outbox plus events rebuilt from local progress the old profile had already acknowledged (`restoreEvents`, with the original timestamps). Failed attempts of units never completed are not rebuilt.
+
+## The API
+
+`apps/api` is one Go binary (`api serve`, `api migrate up|down|status`) built on the standard library HTTP mux, `pgx`, embedded `goose` migrations, `coder/websocket` and `log/slog`.
+
+| Package | Responsibility |
+|---|---|
+| `platform/config`, `platform/httpx`, `platform/postgres` | Configuration from the environment, middleware (CORS, body limit, JSON errors), connection pool and migrations |
+| `profile` | Anonymous profiles. A random bearer token is returned once; only its SHA-256 hash is stored |
+| `events` | Decoding and validating batches of learning events (1–100 per request) |
+| `progress` | Applying events to projections in one transaction, idempotent by event id; snapshot, history and reset |
+| `realtime` | One-time 30-second tickets, the WebSocket endpoint with an origin check, fan-out to a profile's sessions |
+
+Endpoints (see `apps/api/openapi.yaml`): `POST /api/v1/profiles`, `GET /api/v1/me`, `PUT /api/v1/me/preferences`, `GET|DELETE /api/v1/me/progress`, `POST /api/v1/me/events`, `GET /api/v1/me/history`, `POST /api/v1/realtime/tickets`, `GET /api/v1/realtime?ticket=…`, plus `/healthz` and `/readyz`.
+
+Tables: `profiles`, `user_preferences`, `unit_progress`, `lab_configurations`, `mission_progress`, `learning_events`. Content stays in the frontend; the server stores opaque, validated ids such as `networking.tcp-castle.three-way-handshake`.
+
+## The world map
+
+The map is one SVG scene (`world-map`). Each island is drawn from its manifest's declarative scene: a floating landmass plus parts from a small isometric kit (boxes, cylinders, masts, dishes, stacks, cranes, domes, lattices, clouds, cables…), depth-sorted with a painter's algorithm. Parts that share a `site` form one building and are highlighted and entered together.
+
+The camera is a set of motion values: drag to pan, wheel and pinch to zoom around the cursor, keyboard control, and an animated fly-to when an island is selected. Focus is URL-driven (`/`, `/d/:domain`, `/d/:domain/b/:building`, `/d/:domain/b/:building/u/:unit`), so the back button and deep links work. When an island is focused, its building labels are laid out in two columns beside it with leader lines (`layoutCallouts`) so they never overlap.
+
+Ambient motion (clouds, water, bobbing) is CSS only and pauses when the tab is hidden. Reduced motion, from the operating system or from Settings, turns the loops off and makes camera moves immediate.

@@ -1,0 +1,7 @@
+# Build context filter for api.Dockerfile (the context is the repository root).
+# Only the Go module is needed.
+*
+!go.mod
+!go.sum
+!apps/api
+apps/api/**/*_test.go

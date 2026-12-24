@@ -1,0 +1,217 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'Một cây thư mục, nhiều filesystem' },
+    {
+      type: 'p',
+      text: 'Linux chỉ có một cây thư mục duy nhất, bắt đầu từ `/`. Bên dưới, cây đó được ghép lại từ nhiều **filesystem**: phân vùng gốc, có thể thêm một `/home` hay `/var` riêng, một ổ dữ liệu ở `/data`, cùng các filesystem ảo như `/proc` và `/sys` do kernel sinh ra ngay khi được đọc. **Filesystem Hierarchy Standard** quy định thứ gì nằm ở đâu, nhờ vậy bạn có thể định hướng trên gần như mọi bản phân phối.',
+    },
+    {
+      type: 'table',
+      head: ['Đường dẫn', 'Chứa gì'],
+      rows: [
+        ['/etc', 'Cấu hình riêng của máy, dưới dạng file văn bản'],
+        ['/usr', 'Chương trình và thư viện đã cài, chỉ đọc khi dùng bình thường; trên các bản phân phối hiện đại `/bin` và `/lib` là symlink trỏ vào đây'],
+        ['/var', 'Dữ liệu thay đổi trong lúc hệ thống chạy: log, cache, hàng đợi, cơ sở dữ liệu'],
+        ['/home', 'Thư mục home của người dùng'],
+        ['/tmp', 'File tạm cho mọi người, thường là tmpfs nằm trong RAM, và có sticky bit'],
+        ['/dev', 'File thiết bị như `/dev/nvme0n1` và `/dev/null`'],
+        ['/proc, /sys', 'Filesystem ảo: cửa sổ nhìn vào tiến trình và trạng thái kernel, không có gì trên đĩa'],
+        ['/mnt, /media', 'Điểm mount cho filesystem bạn tự gắn vào, hoặc tự xuất hiện khi cắm thiết bị'],
+      ],
+    },
+    {
+      type: 'terms',
+      items: [
+        { term: 'Inode', definition: 'Bản ghi trên đĩa của một file: loại, mode, chủ sở hữu, group, kích thước, mốc thời gian, số link và vị trí các block dữ liệu. Mọi thứ trừ cái tên.' },
+        { term: 'Directory entry (mục thư mục)', definition: 'Một cái tên kèm một số inode. Thư mục là một bảng gồm các mục như vậy, không hơn.' },
+        { term: 'Hard link', definition: 'Một mục thư mục thứ hai cho cùng một inode. Mọi tên đều ngang hàng; dữ liệu chỉ được giải phóng khi tên cuối cùng bị gỡ và không tiến trình nào còn mở file.' },
+        { term: 'Symbolic link (symlink)', definition: 'Một file nhỏ có nội dung là một đường dẫn. Kernel đi theo đường dẫn đó ở mỗi lần tra, nên nó vượt qua được filesystem và cũng có thể trỏ vào hư không.' },
+        { term: 'Mode bit', definition: 'Mười hai bit trên mỗi inode: đọc, ghi và thực thi cho owner, group và other, cộng thêm setuid, setgid và sticky.' },
+        { term: 'Mount', definition: 'Gắn một filesystem vào một thư mục của cây. Từ đó, các lượt tra đường dẫn đi tới thư mục ấy sẽ tiếp tục bên trong filesystem được gắn.' },
+      ],
+    },
+    { type: 'heading', text: 'Tên, inode và link' },
+    {
+      type: 'p',
+      text: 'Khi bạn mở `/srv/reports/final.txt`, kernel tra `srv` trong thư mục gốc, rồi `reports`, rồi `final.txt`, mỗi lần nhận về một số inode, và cuối cùng đọc inode. `ls -i` cho thấy các số đó, còn cột thứ hai của `ls -l` là **số link**. `rm` gọi `unlink()`: nó gỡ một cái tên và giảm số link đi một. Đó là lý do `rm` cần quyền ghi trên **thư mục**, chứ không phải trên file.',
+    },
+    {
+      type: 'code',
+      title: 'Hai loại link',
+      code: [
+        '$ ln report.txt final.txt        # hard link: cùng inode',
+        '$ ln -s report.txt latest        # symlink: một inode mới chứa đường dẫn',
+        '$ ls -li',
+        '1835012 -rw-r--r-- 2 dev dev   11 Dec 23 10:02 final.txt',
+        '1835019 lrwxrwxrwx 1 dev dev   10 Dec 23 10:02 latest -> report.txt',
+        '1835012 -rw-r--r-- 2 dev dev   11 Dec 23 10:02 report.txt',
+        '$ rm report.txt',
+        '$ cat final.txt',
+        'Q4 revenue',
+        '$ cat latest',
+        'cat: latest: No such file or directory',
+        '$ ln final.txt /home/dev/final.txt',
+        "ln: failed to create hard link '/home/dev/final.txt' => 'final.txt': Invalid cross-device link",
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'tip',
+      title: 'Khi nào dùng loại nào',
+      text: 'Hard link không vượt qua được filesystem (`EXDEV`), vì số inode chỉ duy nhất trong một filesystem, và không trỏ được tới thư mục. Hãy dùng symlink cho các con trỏ "phiên bản hiện tại" như `/opt/app/current -> releases/2.0.1`, nơi việc chuyển link chỉ là một lời gọi `rename()` nguyên tử. Với `fs.protected_hardlinks=1`, mặc định trên hầu hết bản phân phối, bạn cũng không thể tạo hard link tới file mà bạn không sở hữu và không có quyền đọc lẫn ghi.',
+    },
+    { type: 'heading', text: 'Các bit quyền' },
+    {
+      type: 'p',
+      text: 'Với mỗi lần truy cập, kernel chọn **một** nhóm duy nhất: owner nếu bạn sở hữu inode, nếu không thì group nếu một trong các group của bạn khớp, nếu không nữa thì other. Chỉ ba bit của nhóm đó được tính, nên một owner có `r--` sẽ không ghi được ngay cả khi "other" có `rw-`. Trên **thư mục**, các bit mang nghĩa khác, và phần lớn bất ngờ đến từ việc quên điều này.',
+    },
+    {
+      type: 'table',
+      head: ['Bit', 'Trên file', 'Trên thư mục'],
+      rows: [
+        ['r (4)', 'Đọc nội dung', 'Liệt kê các tên bên trong (`ls`)'],
+        ['w (2)', 'Thay đổi nội dung', 'Tạo, xoá và đổi tên các mục, khi đi cùng x'],
+        ['x (1)', 'Chạy nó như một chương trình', 'Đi vào và chạm tới mọi thứ bên trong qua tên (`cd`, mở một đường dẫn đi xuyên qua nó)'],
+      ],
+    },
+    {
+      type: 'table',
+      head: ['Bit đặc biệt', 'Bát phân', 'Trên file', 'Trên thư mục'],
+      rows: [
+        ['setuid', '4000', 'Chạy với danh tính của owner (`/usr/bin/passwd`); `ls` hiện `s` ở vị trí x của owner', 'Linux bỏ qua'],
+        ['setgid', '2000', 'Chạy với group của file', 'File mới lấy group của thư mục, và thư mục con mới thừa hưởng setgid; `ls` hiện `s` ở vị trí x của group'],
+        ['sticky', '1000', 'Linux bỏ qua', 'Chỉ owner của file, owner của thư mục hoặc root mới được xoá hay đổi tên một mục, như ở `/tmp` (`drwxrwxrwt`)'],
+      ],
+    },
+    {
+      type: 'p',
+      text: 'File mới bắt đầu từ mode `0666` và thư mục mới từ `0777`, rồi bị bỏ đi các bit có trong **umask** của tiến trình. Với umask phổ biến `022`, file thành `644` và thư mục thành `755`. Debian và Ubuntu cho người dùng thường umask `002` khi họ có group riêng của mình, còn các service của systemd dùng `0022` trừ khi unit đặt `UMask=`. umask chỉ bỏ bit đi: không umask nào khiến file mới có quyền thực thi.',
+    },
+    {
+      type: 'code',
+      title: 'Một thư mục dùng chung cho nhóm',
+      code: [
+        '$ sudo chgrp web /srv/shared',
+        '$ sudo chmod 3770 /srv/shared    # setgid + sticky + rwxrwx---',
+        '$ ls -ld /srv/shared',
+        'drwxrws--T 2 root web 4096 Dec 23 09:12 /srv/shared',
+        '$ umask 002; touch /srv/shared/plan.md; ls -l /srv/shared/plan.md',
+        '-rw-rw-r-- 1 alice web 0 Dec 23 09:14 /srv/shared/plan.md',
+        "bob$ rm -f /srv/shared/plan.md",
+        "rm: cannot remove '/srv/shared/plan.md': Operation not permitted",
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Chữ in hoa nghĩa là thiếu x',
+      text: '`S` hoặc `T` trong `ls -l` nghĩa là bit đặc biệt đã bật nhưng bit thực thi bên dưới thì không. Trên thư mục, `T` là bình thường (`3770` ở trên: có sticky, nhưng other không có x). Trên file, `S` thường có nghĩa ai đó đã bật setuid nhầm. Linux bỏ qua setuid trên các script bắt đầu bằng `#!`, và trên mọi filesystem được mount với `nosuid`.',
+    },
+    { type: 'heading', text: 'Mount, block và inode' },
+    {
+      type: 'p',
+      text: 'Một ổ đĩa xuất hiện dưới dạng **block device** (`lsblk` liệt kê chúng). `mkfs.ext4` ghi một filesystem lên đó, `mount` gắn nó vào một thư mục, và `/etc/fstab` khiến việc đó diễn ra lúc khởi động; `findmnt` cho biết cái gì đang được mount ở đâu. Một file mới cần **hai** tài nguyên: các block dữ liệu và một inode. ext4 tạo toàn bộ inode lúc chạy mkfs, mặc định cứ 16 KiB dung lượng một inode, nên một filesystem toàn file tí hon có thể cạn inode trong khi vẫn còn nhiều block. ext4 cũng mặc định giữ lại 5% số block cho root (`tune2fs -m`). XFS và Btrfs thì cấp phát inode khi cần.',
+    },
+    {
+      type: 'code',
+      title: 'Hai cách bị đầy',
+      code: [
+        '$ touch /var/tmp/probe',
+        "touch: cannot touch '/var/tmp/probe': No space left on device",
+        '$ df -h /var',
+        'Filesystem      Size  Used Avail Use% Mounted on',
+        '/dev/nvme1n1     20G   13G  6.6G  66% /var',
+        '$ df -i /var',
+        'Filesystem       Inodes   IUsed   IFree IUse% Mounted on',
+        '/dev/nvme1n1    1310720 1310720       0  100% /var',
+      ].join('\n'),
+    },
+    {
+      type: 'stack',
+      title: 'Từ đường dẫn tới từng byte',
+      layers: [
+        { label: 'Đường dẫn', detail: '/srv/reports/final.txt, được phân giải từng thành phần một', tone: 'muted' },
+        { label: 'Bảng mount', detail: 'Ở mỗi thư mục: có filesystem nào khác được mount ở đây không?', tone: 'accent' },
+        { label: 'Mục thư mục', detail: 'final.txt → inode 1835012', tone: 'primary' },
+        { label: 'Inode', detail: 'Mode, owner, kích thước, số link, bản đồ block', tone: 'primary' },
+        { label: 'Block dữ liệu', detail: 'Mỗi block 4 KiB trên một filesystem ext4 thông thường', tone: 'good' },
+      ],
+    },
+    { type: 'heading', text: 'Đã xoá, nhưng vẫn đang mở' },
+    {
+      type: 'p',
+      text: 'Kernel chỉ giải phóng một inode và các block của nó khi số link bằng 0 **và** không tiến trình nào còn mở file. Nếu bạn `rm` một file log mà service vẫn đang ghi, cái tên biến mất và `du` giảm, nhưng `df` thì đứng yên, còn file vẫn tiếp tục lớn lên. `lsof +L1` liệt kê các file đang mở không còn link nào. Hãy khởi động lại tiến trình, hoặc cắt ngắn file qua descriptor của nó bằng `: > /proc/PID/fd/N`. Khoảng chênh `du` và `df` y hệt cũng xuất hiện khi file nằm trong một thư mục mà về sau bị một filesystem khác mount đè lên.',
+    },
+    {
+      type: 'code',
+      title: 'Tìm phần dung lượng mà rm không giải phóng',
+      code: [
+        '$ sudo lsof +L1',
+        'COMMAND  PID USER   FD   TYPE DEVICE   SIZE/OFF NLINK   NODE NAME',
+        'java    2481  app    4w   REG  259,1 8442347520     0 524301 /var/log/app/app.log (deleted)',
+        '$ sudo sh -c \': > /proc/2481/fd/4\'',
+        '$ df -h /',
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'Toà nhà này đơn giản hoá những gì',
+      text: 'Các bài lab chỉ mô hình hoá các bit quyền cổ điển: không có root, không có ACL (`getfacl`), không có capability, và không có SELinux hay AppArmor, những thứ có thể cho phép hoặc từ chối chồng thêm lên trên. Kích thước được làm tròn theo cách GNU `df -h` làm tròn, nhưng phần chi phí của filesystem như journal được bỏ qua. Lab thư mục dùng chung giả định `fs.protected_regular=1`, mặc định của systemd; với giá trị `2`, việc mở file có sẵn của người khác bằng `O_CREAT` trong một thư mục sticky mà group ghi được cũng bị từ chối.',
+    },
+  ],
+  check: [
+    {
+      question: '`report.txt` có số link là 2 vì đã chạy `ln report.txt final.txt`. `rm report.txt` làm gì với dữ liệu?',
+      options: [
+        'Xoá nó; `final.txt` giờ trỏ vào hư không.',
+        'Không gì cả: nó gỡ một cái tên, số link giảm còn 1, và `final.txt` vẫn đọc được.',
+        'Chuyển nó sang `final.txt`.',
+        'Thất bại, vì file có nhiều hơn một link.',
+      ],
+      answer: 1,
+      explanation: 'Hard link là một cái tên ngang hàng cho cùng một inode. unlink() gỡ một cái tên; dữ liệu chỉ mất khi số link về 0 và không còn ai mở nó. Ngược lại, một symlink lúc này sẽ bị treo.',
+    },
+    {
+      question: 'bob xoá được file của alice trong `/srv/shared` (mode `2770`, group `web`) dù mỗi file đều là `-rw-r-----`. Vì sao?',
+      options: [
+        'Xoá cần quyền ghi trên thư mục, không phải trên file, và thư mục không có sticky bit.',
+        'setgid trao cho group toàn quyền trên mọi file.',
+        'umask của bob quá thoáng.',
+        'Thành viên cùng group luôn được xoá file của nhau.',
+      ],
+      answer: 0,
+      explanation: 'Gỡ một cái tên là thay đổi thư mục. Chỉ sticky bit (mode `3770`) mới thêm quy tắc rằng bạn còn phải sở hữu file hoặc thư mục.',
+    },
+    {
+      question: 'Với `umask 027`, file mới có mode gì, còn thư mục mới thì sao?',
+      options: ['`750` và `750`', '`640` và `750`', '`027` và `027`', '`644` và `755`'],
+      answer: 1,
+      explanation: 'File bắt đầu từ `0666` và thư mục từ `0777`; umask bỏ quyền ghi của group và mọi quyền của other: `0666 & ~027 = 640`, `0777 & ~027 = 750`.',
+    },
+    {
+      question: '`touch` thất bại với "No space left on device" nhưng `df -h` vẫn báo còn 6.6G. Bạn kiểm tra gì tiếp theo?',
+      options: [
+        '`free -h`, vì page cache đã đầy.',
+        '`df -i`, vì filesystem có thể đã cạn inode.',
+        'Không cần: df sai rồi, khởi động lại máy.',
+        '`ulimit -f`, vì đã chạm giới hạn kích thước file.',
+      ],
+      answer: 1,
+      explanation: 'Mỗi file cần một inode, và ext4 có một số lượng inode cố định. ENOSPC được trả về cho cả block lẫn inode; `df -i` phân biệt hai trường hợp. (Một file đã xoá mà vẫn mở thì hiện ra trong `df -h`, chứ không thành dung lượng trống.)',
+    },
+    {
+      question: 'Bạn đã xoá một file log 7.8 GiB, `du` cũng xác nhận nó đã mất, nhưng `df` không đổi. Nguyên nhân khả dĩ nhất là gì?',
+      options: [
+        'Filesystem cần chạy `fsck`.',
+        'Journal chưa được ghi xuống.',
+        'Một tiến trình vẫn đang mở file, nên các block của nó chưa thể giải phóng; `lsof +L1` sẽ cho thấy.',
+        'Phần dự trữ 5% cho root đang che mất dung lượng.',
+      ],
+      answer: 2,
+      explanation: 'Inode vẫn sống cho tới khi file descriptor cuối cùng được đóng. Hãy khởi động lại tiến trình đang ghi hoặc cắt ngắn file qua `/proc/PID/fd/N`; lần sau, hãy xoay vòng log sao cho tiến trình mở lại file.',
+    },
+  ],
+};

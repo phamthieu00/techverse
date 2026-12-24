@@ -1,0 +1,747 @@
+openapi: 3.1.0
+info:
+  title: TECHVERSE API
+  version: 1.0.0
+  summary: Anonymous profiles, learning progress and realtime updates for TECHVERSE.
+  description: |
+    One process serves the REST API and the realtime WebSocket.
+
+    Conventions shared by every route:
+
+    - Every response is JSON except `204 No Content` and the WebSocket upgrade.
+    - Every error has the body `{"error":{"code","message"}}`; `code` is a stable
+      snake_case identifier, `message` is for humans.
+    - Every timestamp is RFC 3339 in UTC with exactly three fractional digits
+      (`2026-01-15T09:30:00.000Z`), the format of JavaScript's `toISOString`.
+      Timestamps sent by clients may use any offset and precision; they are
+      normalised to UTC milliseconds.
+    - Every response carries `X-Request-Id` (a valid caller-supplied id of at most
+      64 characters `[A-Za-z0-9._-]` is echoed, otherwise a UUID is generated) and
+      `Cache-Control: no-store`.
+    - Request bodies above 262144 bytes (256 KiB) are rejected with 413.
+    - Unknown fields in request bodies are ignored.
+    - CORS headers are only added for the origins listed in `ALLOWED_ORIGINS`;
+      preflight requests from those origins are answered with 204.
+    - Unknown paths answer 404 `not_found`; a known path with the wrong method
+      answers 405 `method_not_allowed` with an `Allow` header.
+    - Any unexpected failure answers 500 `internal_error`; a request the client
+      cancelled while it was being processed answers 503 `request_cancelled`.
+servers:
+  - url: http://localhost:8088
+    description: Local development (API_ADDR=:8088)
+
+tags:
+  - name: health
+  - name: profile
+  - name: progress
+  - name: realtime
+
+paths:
+  /healthz:
+    get:
+      tags: [health]
+      operationId: healthz
+      summary: Liveness probe. Does not touch the database.
+      responses:
+        "200":
+          description: The process is up.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { const: ok }
+        default: { $ref: "#/components/responses/CommonError" }
+
+  /readyz:
+    get:
+      tags: [health]
+      operationId: readyz
+      summary: Readiness probe. Pings the database with a 2 second timeout.
+      responses:
+        "200":
+          description: The database is reachable.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { const: ready }
+        "503":
+          description: "`not_ready`: the database is not reachable."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        default: { $ref: "#/components/responses/CommonError" }
+
+  /api/v1/profiles:
+    post:
+      tags: [profile]
+      operationId: createProfile
+      summary: Create an anonymous profile and its bearer token.
+      description: |
+        No request body is needed (any body is ignored). The token is returned
+        only here; the server stores only its SHA-256 hash. Creation is limited
+        to 10 requests per minute per client address (IPv6 addresses are
+        grouped by /64; forwarding headers are ignored).
+      responses:
+        "201":
+          description: The profile was created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreateProfileResponse" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "429":
+          description: "`rate_limited`: too many profiles created from this address."
+          headers:
+            Retry-After:
+              description: Seconds until the next request is allowed (at least 1).
+              schema: { type: integer, minimum: 1 }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        default: { $ref: "#/components/responses/CommonError" }
+
+  /api/v1/me:
+    get:
+      tags: [profile]
+      operationId: getMe
+      summary: The authenticated profile and its preferences.
+      description: Preferences that were never saved are reported as the defaults (`en`, `system`).
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: The profile.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/ProfileNotFound" }
+        default: { $ref: "#/components/responses/CommonError" }
+
+  /api/v1/me/preferences:
+    put:
+      tags: [profile]
+      operationId: putPreferences
+      summary: Replace the preferences of the authenticated profile.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Preferences" }
+      responses:
+        "200":
+          description: The saved preferences.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Preferences" }
+        "400":
+          description: |
+            `invalid_json`: the body is empty, malformed, more than one JSON
+            value, or a field has the wrong JSON type.
+            `invalid_preferences`: a field is missing or holds an unknown value.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/ProfileNotFound" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        default: { $ref: "#/components/responses/CommonError" }
+
+  /api/v1/me/progress:
+    get:
+      tags: [progress]
+      operationId: getProgress
+      summary: The progress snapshot of the authenticated profile.
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: The snapshot.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Snapshot" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/ProfileNotFound" }
+        default: { $ref: "#/components/responses/CommonError" }
+    delete:
+      tags: [progress]
+      operationId: resetProgress
+      summary: Delete all progress and all stored learning events of the profile.
+      description: The profile and its preferences are kept.
+      security: [{ bearer: [] }]
+      responses:
+        "204":
+          description: The progress was deleted.
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/ProfileNotFound" }
+        default: { $ref: "#/components/responses/CommonError" }
+
+  /api/v1/me/events:
+    post:
+      tags: [progress]
+      operationId: postEvents
+      summary: Ingest a batch of learning events.
+      description: |
+        The batch is validated as a whole: the first invalid event rejects it
+        and nothing is stored. Event ids are idempotency keys: an event whose id
+        is already stored (for any profile) or repeated within the batch counts
+        as a duplicate and changes nothing. New events are stored and folded into
+        the projections in one transaction.
+
+        After the commit, the profile's live WebSocket sessions receive one
+        `progress.updated` event per unit whose stored state changed, followed by
+        the new `mission.started` / `mission.completed` events in batch order.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [events]
+              properties:
+                events:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: { $ref: "#/components/schemas/LearningEvent" }
+      responses:
+        "200":
+          description: The batch was processed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IngestResult" }
+        "400":
+          description: |
+            `invalid_json`: the body is empty, malformed, more than one JSON
+            value, or `events` is not an array.
+            `invalid_batch`: `events` is missing or null, or holds fewer than 1
+            or more than 100 events.
+            `invalid_event`: an event breaks a rule; the message names its index
+            and field, e.g. `events[2]: payload.score must be an integer between 0 and 100`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/ProfileNotFound" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        default: { $ref: "#/components/responses/CommonError" }
+
+  /api/v1/me/history:
+    get:
+      tags: [progress]
+      operationId: getHistory
+      summary: Stored learning events, newest first, paged by timestamp.
+      description: |
+        A page holds `limit` events plus any further events that share the
+        timestamp of the last one, so paging never skips events. Server-derived
+        `progress.updated` events are not stored and never appear here.
+      security: [{ bearer: [] }]
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - name: before
+          in: query
+          description: Only events that occurred strictly before this RFC 3339 timestamp.
+          schema: { type: string, format: date-time }
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HistoryPage" }
+        "400":
+          description: "`invalid_query`: `limit` is not an integer in [1, 200], or `before` is not an RFC 3339 timestamp."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        default: { $ref: "#/components/responses/CommonError" }
+
+  /api/v1/realtime/tickets:
+    post:
+      tags: [realtime]
+      operationId: createRealtimeTicket
+      summary: Trade the bearer token for a one-time WebSocket ticket.
+      description: |
+        Browsers cannot send an Authorization header on a WebSocket handshake,
+        so the session presents a ticket in the query string instead. A ticket
+        is valid for 30 seconds and can be redeemed once. Tickets live in the
+        memory of one API process. No request body is needed.
+      security: [{ bearer: [] }]
+      responses:
+        "201":
+          description: The ticket.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ticket" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429":
+          description: "`too_many_tickets`: the profile already holds 16 unredeemed, unexpired tickets."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        default: { $ref: "#/components/responses/CommonError" }
+
+  /api/v1/realtime:
+    get:
+      tags: [realtime]
+      operationId: openRealtime
+      summary: Open the realtime WebSocket of a profile.
+      description: |
+        The ticket is consumed by the request whatever its outcome. A request
+        with a browser `Origin` header is accepted only when that origin is the
+        API's own host or is listed in `ALLOWED_ORIGINS`; requests without
+        `Origin` are accepted.
+
+        After the upgrade the server sends text frames, each one JSON object
+        (see `RealtimeFrame`): first `{"type":"hello","profileId":...}`, then
+        `{"type":"event","event":<EventEnvelope>}` for every event pushed to the
+        profile, and `{"type":"preferences","preferences":<Preferences>}` after
+        any session saves new preferences. Client frames are read and discarded; a client frame over
+        4096 bytes closes the connection. The server pings every 25 seconds and
+        drops a peer that does not answer within 10 seconds. Close codes:
+        1000 normal, 1001 server shutting down, 1008 client too slow to keep up
+        (its 256-frame send buffer filled). A profile may hold 8 connections at
+        once.
+
+        If the request is not a valid WebSocket handshake after the checks
+        below, the WebSocket library answers with a plain-text 400, 405 or 426.
+      parameters:
+        - name: ticket
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "101":
+          description: Switching Protocols; the WebSocket is open.
+        "401":
+          description: "`invalid_ticket`: the ticket is missing, unknown, expired or already used."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`origin_not_allowed`: the Origin header names an origin that may not connect."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: "`too_many_connections`: the profile already has 8 open connections."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: "`shutting_down`: the server is shutting down."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: |
+        The token returned by `POST /api/v1/profiles`: 43 characters of unpadded
+        base64url. A missing, malformed or unknown token answers 401
+        `unauthorized` with `WWW-Authenticate: Bearer realm="techverse"`.
+
+  responses:
+    Unauthorized:
+      description: "`unauthorized`: the bearer token is missing or not valid."
+      headers:
+        WWW-Authenticate:
+          schema: { type: string, const: 'Bearer realm="techverse"' }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ProfileNotFound:
+      description: "`profile_not_found`: the token was valid but the profile has just been removed."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    PayloadTooLarge:
+      description: "`payload_too_large`: the request body exceeds 262144 bytes."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    CommonError:
+      description: |
+        Errors any route can return: 404 `not_found`, 405 `method_not_allowed`,
+        413 `payload_too_large`, 500 `internal_error`, 503 `request_cancelled`.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code:
+              type: string
+              enum:
+                - not_found
+                - method_not_allowed
+                - payload_too_large
+                - internal_error
+                - request_cancelled
+                - not_ready
+                - rate_limited
+                - unauthorized
+                - profile_not_found
+                - invalid_json
+                - invalid_preferences
+                - invalid_batch
+                - invalid_event
+                - invalid_query
+                - too_many_tickets
+                - invalid_ticket
+                - origin_not_allowed
+                - too_many_connections
+                - shutting_down
+            message: { type: string }
+
+    Timestamp:
+      type: string
+      format: date-time
+      description: RFC 3339, UTC, millisecond precision, e.g. 2026-01-15T09:30:00.000Z.
+      pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
+
+    UnitId:
+      type: string
+      maxLength: 200
+      pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*){2}$'
+      description: '"domain.building.unit"; must start with the domainId followed by a dot.'
+    Slug:
+      type: string
+      maxLength: 64
+      pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+
+    Profile:
+      type: object
+      required: [id, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        createdAt: { $ref: "#/components/schemas/Timestamp" }
+
+    CreateProfileResponse:
+      type: object
+      required: [profile, token]
+      properties:
+        profile: { $ref: "#/components/schemas/Profile" }
+        token:
+          type: string
+          minLength: 43
+          maxLength: 43
+          pattern: '^[A-Za-z0-9_-]{43}$'
+
+    Preferences:
+      type: object
+      required: [locale, reducedMotion]
+      properties:
+        locale: { type: string, enum: [en, vi] }
+        reducedMotion: { type: string, enum: [system, "on", "off"] }
+
+    MeResponse:
+      type: object
+      required: [profile, preferences]
+      properties:
+        profile: { $ref: "#/components/schemas/Profile" }
+        preferences: { $ref: "#/components/schemas/Preferences" }
+
+    UnitKind:
+      type: string
+      enum: [theory, visualization, lab, challenge]
+    UnitStatus:
+      type: string
+      enum: [in_progress, completed]
+
+    UnitProgress:
+      type: object
+      required: [unitId, domainId, kind, status, attempts, updatedAt]
+      properties:
+        unitId: { $ref: "#/components/schemas/UnitId" }
+        domainId: { $ref: "#/components/schemas/Slug" }
+        kind: { $ref: "#/components/schemas/UnitKind" }
+        status: { $ref: "#/components/schemas/UnitStatus" }
+        score: { type: integer, minimum: 0, maximum: 100, description: Omitted when unknown. }
+        attempts: { type: integer, minimum: 0 }
+        hintsUsed: { type: integer, minimum: 0, description: Omitted when unknown. }
+        completedAt: { $ref: "#/components/schemas/Timestamp" }
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+          description: Server time at which the row last changed.
+
+    LabConfiguration:
+      type: object
+      required: [unitId, configuration, updatedAt]
+      properties:
+        unitId: { $ref: "#/components/schemas/UnitId" }
+        configuration:
+          type: object
+          description: The last configuration, in canonical form (compact, keys sorted).
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+          description: occurredAt of the event that set the configuration.
+
+    MissionProgress:
+      type: object
+      required: [missionId, status, startedAt]
+      properties:
+        missionId: { $ref: "#/components/schemas/Slug" }
+        status: { type: string, enum: [active, completed] }
+        startedAt: { $ref: "#/components/schemas/Timestamp" }
+        completedAt: { $ref: "#/components/schemas/Timestamp" }
+
+    Snapshot:
+      type: object
+      required: [units, labs, missions, updatedAt]
+      properties:
+        units:
+          type: array
+          description: Ordered by unitId; never null.
+          items: { $ref: "#/components/schemas/UnitProgress" }
+        labs:
+          type: array
+          description: Ordered by unitId; never null.
+          items: { $ref: "#/components/schemas/LabConfiguration" }
+        missions:
+          type: array
+          description: Ordered by missionId; never null.
+          items: { $ref: "#/components/schemas/MissionProgress" }
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+          description: The latest timestamp in the snapshot, or the profile's creation time when it is empty.
+
+    IngestResult:
+      type: object
+      required: [accepted, duplicates, snapshot]
+      properties:
+        accepted: { type: integer, minimum: 0, description: Events stored by this request. }
+        duplicates: { type: integer, minimum: 0, description: Events already known or repeated in the batch. }
+        snapshot: { $ref: "#/components/schemas/Snapshot" }
+
+    HistoryPage:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          items: { $ref: "#/components/schemas/EventEnvelope" }
+        nextBefore:
+          $ref: "#/components/schemas/Timestamp"
+          description: Present when older events exist; pass it as `before` for the next page.
+
+    Ticket:
+      type: object
+      required: [ticket, expiresAt]
+      properties:
+        ticket: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+        expiresAt: { $ref: "#/components/schemas/Timestamp" }
+
+    EventEnvelope:
+      type: object
+      description: |
+        The wire form of any event. Events the server returns carry the payload
+        re-encoded from its validated form (unknown payload fields dropped).
+      required: [id, type, occurredAt, payload]
+      properties:
+        id: { type: string, format: uuid }
+        type:
+          type: string
+          enum:
+            - lesson.completed
+            - lab.configured
+            - lab.completed
+            - challenge.completed
+            - scenario.failed
+            - mission.started
+            - mission.completed
+            - progress.updated
+        occurredAt: { $ref: "#/components/schemas/Timestamp" }
+        payload: { type: object }
+
+    LearningEvent:
+      description: |
+        An event accepted by POST /api/v1/me/events. `occurredAt` may be any RFC
+        3339 timestamp no more than 24 hours ahead of the server clock.
+        `progress.updated` is never accepted from clients.
+      oneOf:
+        - $ref: "#/components/schemas/LessonCompletedEvent"
+        - $ref: "#/components/schemas/LabConfiguredEvent"
+        - $ref: "#/components/schemas/LabCompletedEvent"
+        - $ref: "#/components/schemas/ChallengeCompletedEvent"
+        - $ref: "#/components/schemas/ScenarioFailedEvent"
+        - $ref: "#/components/schemas/MissionStartedEvent"
+        - $ref: "#/components/schemas/MissionCompletedEvent"
+      discriminator:
+        propertyName: type
+        mapping:
+          lesson.completed: "#/components/schemas/LessonCompletedEvent"
+          lab.configured: "#/components/schemas/LabConfiguredEvent"
+          lab.completed: "#/components/schemas/LabCompletedEvent"
+          challenge.completed: "#/components/schemas/ChallengeCompletedEvent"
+          scenario.failed: "#/components/schemas/ScenarioFailedEvent"
+          mission.started: "#/components/schemas/MissionStartedEvent"
+          mission.completed: "#/components/schemas/MissionCompletedEvent"
+
+    EventBase:
+      type: object
+      required: [id, type, occurredAt, payload]
+      properties:
+        id: { type: string, format: uuid }
+        occurredAt: { type: string, format: date-time }
+
+    UnitRef:
+      type: object
+      required: [unitId, domainId]
+      properties:
+        unitId: { $ref: "#/components/schemas/UnitId" }
+        domainId: { $ref: "#/components/schemas/Slug" }
+
+    LessonCompletedEvent:
+      allOf:
+        - $ref: "#/components/schemas/EventBase"
+        - type: object
+          properties:
+            type: { const: lesson.completed }
+            payload:
+              allOf:
+                - $ref: "#/components/schemas/UnitRef"
+                - type: object
+                  required: [kind]
+                  properties:
+                    kind: { type: string, enum: [theory, visualization] }
+                    score: { type: integer, minimum: 0, maximum: 100 }
+
+    LabConfiguredEvent:
+      allOf:
+        - $ref: "#/components/schemas/EventBase"
+        - type: object
+          properties:
+            type: { const: lab.configured }
+            payload:
+              allOf:
+                - $ref: "#/components/schemas/UnitRef"
+                - type: object
+                  required: [configuration]
+                  properties:
+                    configuration:
+                      type: object
+                      description: |
+                        Any JSON object nested at most 32 levels, without NUL
+                        characters, at most 16384 bytes once re-encoded compactly
+                        with sorted keys.
+
+    LabCompletedEvent:
+      allOf:
+        - $ref: "#/components/schemas/EventBase"
+        - type: object
+          properties:
+            type: { const: lab.completed }
+            payload:
+              allOf:
+                - $ref: "#/components/schemas/UnitRef"
+                - type: object
+                  required: [attempts]
+                  properties:
+                    attempts: { type: integer, minimum: 0, maximum: 10000 }
+
+    ChallengeCompletedEvent:
+      allOf:
+        - $ref: "#/components/schemas/EventBase"
+        - type: object
+          properties:
+            type: { const: challenge.completed }
+            payload:
+              allOf:
+                - $ref: "#/components/schemas/UnitRef"
+                - type: object
+                  required: [score, hintsUsed, attempts]
+                  properties:
+                    score: { type: integer, minimum: 0, maximum: 100 }
+                    hintsUsed: { type: integer, minimum: 0, maximum: 100 }
+                    attempts: { type: integer, minimum: 0, maximum: 10000 }
+
+    ScenarioFailedEvent:
+      allOf:
+        - $ref: "#/components/schemas/EventBase"
+        - type: object
+          properties:
+            type: { const: scenario.failed }
+            payload:
+              allOf:
+                - $ref: "#/components/schemas/UnitRef"
+                - type: object
+                  required: [kind, reason]
+                  properties:
+                    kind: { type: string, enum: [lab, challenge] }
+                    reason:
+                      type: string
+                      maxLength: 200
+                      description: At most 200 Unicode code points, no NUL characters.
+
+    MissionStartedEvent:
+      allOf:
+        - $ref: "#/components/schemas/EventBase"
+        - type: object
+          properties:
+            type: { const: mission.started }
+            payload:
+              type: object
+              required: [missionId]
+              properties:
+                missionId: { $ref: "#/components/schemas/Slug" }
+
+    MissionCompletedEvent:
+      allOf:
+        - $ref: "#/components/schemas/EventBase"
+        - type: object
+          properties:
+            type: { const: mission.completed }
+            payload:
+              type: object
+              required: [missionId]
+              properties:
+                missionId: { $ref: "#/components/schemas/Slug" }
+
+    ProgressUpdatedPayload:
+      type: object
+      description: Payload of the server-derived `progress.updated` event, pushed over the WebSocket only.
+      required: [unitId, domainId, kind, status]
+      properties:
+        unitId: { $ref: "#/components/schemas/UnitId" }
+        domainId: { $ref: "#/components/schemas/Slug" }
+        kind: { $ref: "#/components/schemas/UnitKind" }
+        status: { $ref: "#/components/schemas/UnitStatus" }
+        score: { type: integer, minimum: 0, maximum: 100 }
+
+    RealtimeFrame:
+      description: A text frame sent by the server on /api/v1/realtime.
+      oneOf:
+        - type: object
+          required: [type, profileId]
+          properties:
+            type: { const: hello }
+            profileId: { type: string, format: uuid }
+        - type: object
+          required: [type, event]
+          properties:
+            type: { const: event }
+            event: { $ref: "#/components/schemas/EventEnvelope" }
+        - type: object
+          required: [type, preferences]
+          properties:
+            type: { const: preferences }
+            preferences: { $ref: "#/components/schemas/Preferences" }

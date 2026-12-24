@@ -1,0 +1,188 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'Shell làm gì' },
+    {
+      type: 'p',
+      text: '**Shell**, chẳng hạn `bash`, là một chương trình bình thường: nó đọc một dòng lệnh, tách thành các từ, khai triển biến (`$HOME`) và ký tự đại diện (`*.log`), rồi nhờ kernel chạy các chương trình bạn đã gọi tên, bằng chính các lời gọi `fork()` và `execve()` ở Sảnh Tiến trình. Các builtin như `cd`, `export` và `echo` chạy ngay bên trong shell; mọi lệnh khác đều là một tiến trình riêng. Các bản phân phối Linux (Ubuntu, Debian, Fedora, Alpine) khác nhau về gói phần mềm và cấu hình mặc định, nhưng cơ chế này thì ở đâu cũng giống nhau.',
+    },
+    {
+      type: 'terms',
+      items: [
+        { term: 'PATH', definition: 'Biến môi trường liệt kê các thư mục, phân cách bằng `:`, nơi shell tìm một lệnh mà tên không chứa dấu gạch chéo.' },
+        { term: 'Biến môi trường (environment variable)', definition: 'Một cặp `NAME=value` được trao cho mọi tiến trình con. `export` đánh dấu một biến của shell để truyền tiếp xuống; `env` in ra môi trường hiện tại.' },
+        { term: 'File descriptor', definition: 'Một số nguyên nhỏ mà tiến trình dùng để chỉ tới một file, pipe, socket hay terminal đang mở. Mọi tiến trình khởi đầu với 0 (stdin), 1 (stdout) và 2 (stderr).' },
+        { term: 'Chuyển hướng (redirection)', definition: 'Yêu cầu shell nối một file descriptor vào một file trước khi chương trình bắt đầu: `> out.txt`, `2> err.txt`, `< in.txt`.' },
+        { term: 'Pipe', definition: 'Một vùng đệm một chiều trong kernel, nối stdout của tiến trình này vào stdin của tiến trình kế tiếp: `cmd1 | cmd2`.' },
+        { term: 'Exit status', definition: 'Một số từ 0 đến 255 mà tiến trình để lại khi kết thúc. 0 nghĩa là thành công; shell lưu giá trị gần nhất trong `$?`.' },
+      ],
+    },
+    { type: 'heading', text: 'Tìm chương trình: PATH' },
+    {
+      type: 'p',
+      text: 'Nếu lệnh có chứa dấu gạch chéo (`./build.sh`, `/usr/bin/ls`), shell chạy đúng file đó. Nếu không, nó thử lần lượt từng thư mục trong `PATH` **từ trái sang phải** và chạy file đầu tiên mà nó được phép thực thi. Một file trùng tên nhưng không có bit thực thi sẽ bị bỏ qua và việc tìm kiếm tiếp tục; chỉ khi không tìm được file nào chạy được, bash mới báo `Permission denied` (status 126) hoặc `command not found` (status 127). `type -a` liệt kê mọi kết quả khớp theo thứ tự, còn bash có lưu cache kết quả tìm kiếm, và `hash -r` sẽ xoá cache đó.',
+    },
+    {
+      type: 'code',
+      title: 'deploy nào được chạy?',
+      code: [
+        '$ echo $PATH',
+        '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+        '$ type -a deploy',
+        'deploy is /usr/local/bin/deploy',
+        '',
+        '$ export PATH=/opt/tools/bin:$PATH     # đặt thư mục mới lên đầu',
+        '$ ls -l /opt/tools/bin/deploy',
+        '-rw-r--r-- 1 root root 21904 Dec 22 09:41 /opt/tools/bin/deploy',
+        '$ deploy --version',
+        'deploy 1.4.2      # vẫn là bản cũ: file mới không có quyền thực thi',
+        '$ sudo chmod 755 /opt/tools/bin/deploy',
+        '$ deploy --version',
+        'deploy 2.0.1',
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Đừng bao giờ đưa "." vào PATH',
+      text: 'Một mục `.`, bất kỳ thư mục tương đối nào, hay một mục **rỗng** (dấu `:` ở đầu hoặc cuối, hoặc `::`) đều có nghĩa là "thư mục hiện tại". Khi đó, ai ghi được vào thư mục bạn đang đứng sẽ quyết định `ls` hay `git` chạy cái gì. Hãy chạy script cục bộ bằng đường dẫn tường minh `./script.sh`.',
+    },
+    { type: 'heading', text: 'Các luồng chuẩn và chuyển hướng' },
+    {
+      type: 'table',
+      head: ['fd', 'Tên', 'Dùng cho', 'Trong terminal'],
+      rows: [
+        ['0', 'stdin', 'Dữ liệu chương trình đọc vào', 'Bàn phím'],
+        ['1', 'stdout', 'Output bình thường', 'Màn hình'],
+        ['2', 'stderr', 'Lỗi và thông tin chẩn đoán', 'Cũng là màn hình'],
+      ],
+    },
+    {
+      type: 'table',
+      head: ['Cú pháp', 'Shell làm gì trước khi chương trình bắt đầu'],
+      rows: [
+        ['cmd > file', 'Mở `file` để ghi, cắt về rỗng (tạo mới với mode 0666 trừ umask), làm fd 1'],
+        ['cmd >> file', 'Như trên, nhưng ghi nối vào cuối thay vì cắt về rỗng'],
+        ['cmd 2> file', 'Đưa stderr (fd 2) vào `file`'],
+        ['cmd > file 2>&1', 'stdout vào `file`, rồi stderr tới nơi stdout đang trỏ: cả hai đều vào `file`'],
+        ['cmd < file', 'Mở `file` để đọc, làm fd 0'],
+        ['cmd1 | cmd2', 'Tạo một pipe: stdout của cmd1 thành đầu ghi, stdin của cmd2 thành đầu đọc'],
+        ['cmd 2>/dev/null', 'Vứt bỏ stderr'],
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'tip',
+      title: 'Chuyển hướng được áp dụng từ trái sang phải',
+      text: '`2>&1` nghĩa là "cho fd 2 thành bản sao của thứ mà fd 1 đang trỏ tới **ngay lúc này**". Vì thế `cmd > out.log 2>&1` đưa cả hai luồng vào file, còn `cmd 2>&1 > out.log` lại đưa stderr ra terminal (nơi stdout trỏ tới vào thời điểm đó) và chỉ đưa stdout vào file.',
+    },
+    {
+      type: 'stack',
+      title: 'grep ERROR app.log | sort | uniq -c > errors.txt',
+      layers: [
+        { label: 'bash', detail: 'Tạo 2 pipe, fork 3 tiến trình con, rồi chờ tất cả', tone: 'muted' },
+        { label: 'grep ERROR app.log', detail: 'stdout → pipe 1', tone: 'primary' },
+        { label: 'sort', detail: 'stdin ← pipe 1, stdout → pipe 2. Phải đọc hết rồi mới in', tone: 'accent' },
+        { label: 'uniq -c', detail: 'stdin ← pipe 2, stdout → errors.txt (do tiến trình con mở trước khi exec)', tone: 'good' },
+      ],
+    },
+    { type: 'heading', text: 'Exit status' },
+    {
+      type: 'p',
+      text: 'Lệnh nào kết thúc cũng có một status, và shell giữ giá trị gần nhất trong `$?`. `&&` chỉ chạy lệnh tiếp theo khi status là 0, `||` chỉ chạy khi status khác 0, còn `if` kiểm tra một status chứ không phải một giá trị boolean. Với một **pipeline**, status là status của lệnh **cuối cùng**; status của từng phần nằm trong mảng `PIPESTATUS`.',
+    },
+    {
+      type: 'table',
+      head: ['Status', 'Ý nghĩa'],
+      rows: [
+        ['0', 'Thành công'],
+        ['1', 'Lỗi chung; với grep là "không có dòng nào khớp"'],
+        ['2', 'Dùng sai: tuỳ chọn hoặc đối số không hợp lệ (grep dùng mã này cho lỗi thật)'],
+        ['126', 'Tìm thấy nhưng không thực thi được (thiếu bit x, hoặc không phải chương trình)'],
+        ['127', 'Không tìm thấy lệnh'],
+        ['128 + N', 'Bị tín hiệu N kết thúc'],
+        ['130', 'Ctrl+C: SIGINT là tín hiệu số 2'],
+        ['137', 'SIGKILL (tín hiệu 9), thường do OOM killer hoặc một lần dừng bị quá hạn'],
+      ],
+    },
+    {
+      type: 'code',
+      title: 'Status của một pipeline',
+      code: [
+        '$ grep FATAL app.log | wc -l',
+        '0',
+        '$ echo "$? ${PIPESTATUS[@]}"   # đọc cả hai cùng lúc: lệnh nào chạy sau cũng ghi đè chúng',
+        '0 1 0',
+        '',
+        '$ set -o pipefail',
+        '$ grep FATAL app.log | wc -l; echo $?',
+        '0',
+        '1           # giờ pipeline thất bại nếu bất kỳ phần nào thất bại',
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Những gì set -e không bắt được',
+      text: '`set -e` cho script thoát khi một lệnh thất bại, nhưng nó chỉ nhìn status của cả pipeline, nên khi không có `pipefail`, một lỗi ở trước dấu `|` cuối cùng sẽ trôi qua không ai hay. Nó cũng bị bỏ qua trong điều kiện của `if`, `while` và ở vế trái của `&&` hay `||`. Đó là lý do nhiều script mở đầu bằng `set -euo pipefail`: dừng khi có lỗi, khi dùng biến chưa đặt, và khi bất kỳ phần nào của pipeline thất bại.',
+    },
+  ],
+  check: [
+    {
+      question: '`PATH=/opt/tools/bin:/usr/local/bin:/usr/bin`. Có cả `/opt/tools/bin/deploy` (mode 644) lẫn `/usr/local/bin/deploy` (mode 755). Lệnh `deploy` sẽ chạy file nào?',
+      options: [
+        '`/opt/tools/bin/deploy`, vì nó đứng đầu trong PATH.',
+        'Không file nào: bash dừng ở kết quả khớp đầu tiên và báo Permission denied.',
+        '`/usr/local/bin/deploy`: file khớp nhưng không chạy được bị bỏ qua và việc tìm kiếm tiếp tục.',
+        'bash hỏi bạn muốn chạy file nào.',
+      ],
+      answer: 2,
+      explanation: 'bash lấy file đầu tiên mà nó được phép thực thi. Một file khớp tên nhưng không có bit x bị bỏ qua trong im lặng; Permission denied (126) chỉ được báo khi hoàn toàn không có file khớp nào chạy được.',
+    },
+    {
+      question: 'PATH nào khiến shell tìm trong thư mục hiện tại?',
+      options: [
+        '`/usr/local/bin:/usr/bin:`',
+        '`/usr/local/bin:/usr/bin`',
+        '`/usr/bin:/bin`',
+        '`/opt/tools/bin:/usr/bin`',
+      ],
+      answer: 0,
+      explanation: 'Dấu hai chấm ở cuối tạo ra một mục rỗng, và mục rỗng nghĩa là thư mục hiện tại, y như `.`.',
+    },
+    {
+      question: 'Bạn muốn cả stdout lẫn stderr của `make` vào `build.log`. Lệnh nào làm được điều đó?',
+      options: [
+        '`make 2>&1 > build.log`',
+        '`make > build.log 2>&1`',
+        '`make 2> build.log 1>&2 > build.log`',
+        '`make | build.log`',
+      ],
+      answer: 1,
+      explanation: 'Chuyển hướng được áp dụng từ trái sang phải. Trước hết fd 1 được đưa vào file, rồi fd 2 thành bản sao của fd 1. Nếu theo thứ tự ngược lại, fd 2 sao chép terminal trước khi fd 1 được chuyển đi.',
+    },
+    {
+      question: '`pg_dump shop | gzip > shop.sql.gz` thất bại vì pg_dump không kết nối được. Khi không bật pipefail, `$?` bằng bao nhiêu?',
+      options: [
+        '1, status của pg_dump.',
+        '127, vì pipeline bị ngắt giữa chừng.',
+        '141, vì gzip nhận SIGPIPE.',
+        '0, status của gzip, lệnh cuối cùng.',
+      ],
+      answer: 3,
+      explanation: 'Một pipeline trả về status của lệnh cuối cùng. gzip đã nén input rỗng và thoát với 0. `set -o pipefail` hoặc `${PIPESTATUS[0]}` sẽ làm lộ ra lỗi.',
+    },
+    {
+      question: 'Một script thoát với status 127. Nguyên nhân khả dĩ nhất là gì?',
+      options: [
+        'Nó bị tín hiệu số 127 kết thúc.',
+        'Một lệnh nó gọi không tìm thấy trong PATH.',
+        'Một file nó cần không có quyền thực thi.',
+        'Nó hết bộ nhớ.',
+      ],
+      answer: 1,
+      explanation: '127 là mã "command not found" của shell. 126 nghĩa là tìm thấy nhưng không thực thi được, còn 128 + N nghĩa là bị tín hiệu N kết thúc.',
+    },
+  ],
+};

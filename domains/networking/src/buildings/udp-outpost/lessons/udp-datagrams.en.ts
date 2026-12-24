@@ -1,0 +1,215 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'Eight bytes and no promises' },
+    {
+      type: 'p',
+      text: 'UDP (RFC 768) adds almost nothing to IP: **ports**, so the kernel can hand a datagram to the right socket, a **length**, and a **checksum**. There is no connection to open, so the first datagram can carry data. There are no sequence numbers, so nothing puts datagrams back in order, notices that one is missing, or sends it again. There is no flow or congestion control, so nothing slows the sender down. What UDP does keep is **message boundaries**: one `sendto()` is one datagram, and the receiver gets it whole with one `recvfrom()` or not at all. The largest payload over IPv4 is 65,507 bytes (65,535 minus 20 of IP and 8 of UDP), but anything above the path MTU is fragmented, and losing one fragment loses the whole datagram.',
+    },
+    {
+      type: 'bitfield',
+      title: 'The whole UDP header',
+      width: 32,
+      fields: [
+        { label: 'Source port', bits: 16, tone: 'primary' },
+        { label: 'Destination port', bits: 16, tone: 'primary' },
+        { label: 'Length (header + data)', bits: 16, tone: 'accent' },
+        { label: 'Checksum', bits: 16, tone: 'warn' },
+      ],
+    },
+    {
+      type: 'table',
+      head: ['', 'TCP', 'UDP'],
+      rows: [
+        ['Connection', 'Three-way handshake; state on both ends', 'None: every datagram stands alone'],
+        ['Delivery', 'Retransmits until acknowledged or the connection fails', 'Best effort: a lost datagram is simply gone'],
+        ['Ordering', 'Bytes arrive in the order they were sent', 'Datagrams can arrive reordered or duplicated'],
+        ['Message boundaries', 'A byte stream: the application must frame its messages', 'Preserved: one `sendto()` is one `recvfrom()`'],
+        ['Flow and congestion control', 'Built in', 'None: the application must pace itself'],
+        ['Header', '20 to 60 bytes', '8 bytes'],
+        ['When nobody is listening', '`RST`: `Connection refused`', 'ICMP port unreachable at best, often silence'],
+      ],
+    },
+    {
+      type: 'code',
+      title: 'UDP sockets have no LISTEN state: `ss` shows them as UNCONN, or ESTAB once `connect()` fixes the peer',
+      code: [
+        '$ ss -ulnp',
+        'State   Recv-Q  Send-Q   Local Address:Port   Peer Address:Port  Process',
+        'UNCONN  0       0              0.0.0.0:123         0.0.0.0:*      users:(("chronyd",pid=612,fd=5))',
+        'UNCONN  0       0              0.0.0.0:514         0.0.0.0:*      users:(("rsyslogd",pid=701,fd=6))',
+        '',
+        '$ nc -u -w1 198.51.100.80 514 <<< "<13>test from the laptop"',
+        '$ echo $?',
+        '0',
+      ].join('\n'),
+    },
+    { type: 'heading', text: 'Reliability is the application’s job' },
+    {
+      type: 'p',
+      text: 'That `nc` exit status of 0 proves only that the datagram left the socket. If an application needs to know that a message arrived, it has to build that itself: the receiver sends a reply, and the sender runs a **timer** and **retries** when the timer fires. DNS is the everyday example: glibc’s resolver waits 5 s and tries twice per server by default (`options timeout:5 attempts:2` in `resolv.conf`), and matches each answer to its question by a 16-bit query ID. The hard part is that a timeout cannot tell a lost request from a lost reply. Retrying a read is harmless; retrying “record this sale” charges the customer twice unless the request is **idempotent**: every attempt carries the same request ID, and the server stores the IDs it has applied together with their result, in the same transaction as the change.',
+    },
+    {
+      type: 'sequence',
+      title: 'A lost request, then a lost reply: one row in the ledger',
+      actors: ['Kiosk', 'Ledger'],
+      messages: [
+        { from: 0, to: 1, label: 'sale id=7f3a, attempt 1', note: 'lost on the way' },
+        { from: 0, to: 1, label: 'sale id=7f3a, attempt 2', note: 'row written, ID stored' },
+        { from: 1, to: 0, label: 'RECORDED', note: 'lost on the way' },
+        { from: 0, to: 1, label: 'sale id=7f3a, attempt 3', note: 'ID known: nothing written' },
+        { from: 1, to: 0, label: 'RECORDED (replayed)' },
+      ],
+    },
+    {
+      type: 'list',
+      ordered: true,
+      items: [
+        '**Time out from measurements**, not guesses: the reply time under load includes queueing, so a timeout shorter than that retries requests that were only slow.',
+        '**Back off exponentially** with a cap: 200 ms, 400 ms, 800 ms … up to a few seconds, so a struggling server receives less traffic, not more.',
+        '**Add jitter**: draw each wait at random, for example between half and all of it, so clients that failed together do not retry together.',
+        '**Bound the effort**: a maximum number of attempts or an overall deadline, after which the caller gets an error it can act on.',
+        '**Make retries idempotent**: one request ID per operation, reused by every attempt, and a server that answers a repeat from memory.',
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'The retry storm',
+      text: 'When a server restarts, every client fails at the same moment. With a fixed interval and no jitter they all retry at the same moment too, the socket’s receive queue fills in a millisecond, and the kernel drops the rest: `nstat` counts them as `UdpRcvbufErrors` (also in `netstat -su` as “receive buffer errors”). Those clients fail again, together, and the server never catches up. A bigger `SO_RCVBUF` (capped by `net.core.rmem_max`) buys a little room; spreading the clients out with backoff and jitter is what actually fixes it.',
+    },
+    { type: 'heading', text: 'Open, closed or filtered' },
+    {
+      type: 'p',
+      text: 'When a UDP datagram reaches a host where no socket is bound to its port, the kernel answers with **ICMP destination unreachable, port unreachable** (type 3, code 3), quoting the start of the datagram. A **connected** UDP socket sees that as `ECONNREFUSED` on its next call; an unconnected one never hears about it. A firewall that drops the datagram sends nothing at all, and neither does a program that reads the datagram and has nothing to say, such as a syslog receiver. So the only definite answers to a UDP probe are a reply (open) and a port unreachable (closed); silence means “open or filtered”. Two more traps: iptables `-j REJECT` answers with port unreachable by default, so a filtered port can look closed, and Linux rate-limits ICMP errors per destination (`net.ipv4.icmp_ratelimit`), which is why scanning many closed UDP ports is slow.',
+    },
+    {
+      type: 'table',
+      head: ['What comes back', 'nmap -sU reports', 'What it really means'],
+      rows: [
+        ['Any UDP reply', '`open`', 'A program is bound to the port and answered'],
+        ['ICMP type 3 code 3', '`closed`', 'Nothing bound to the port, or a `REJECT` rule pretending so'],
+        ['ICMP type 3 code 1, 2, 9, 10 or 13', '`filtered`', 'A router or firewall says it refused the datagram'],
+        ['Nothing, even after retries', '`open|filtered`', 'A silent firewall, a silent program, or a lost probe: you cannot tell'],
+      ],
+    },
+    {
+      type: 'code',
+      title: 'Four ports from the visualization, four realities, three answers',
+      code: [
+        '$ sudo nmap -sU -p 123,161,514,8125 198.51.100.80',
+        'PORT     STATE         SERVICE',
+        '123/udp  open          ntp',
+        '161/udp  open|filtered snmp',
+        '514/udp  open|filtered syslog',
+        '8125/udp closed        unknown',
+      ].join('\n'),
+    },
+    { type: 'heading', text: 'NAT and the idle timer' },
+    {
+      type: 'p',
+      text: 'A NAT or a stateful firewall has to remember every UDP flow to let the replies back in, but UDP has no FIN to say a flow is over. So the entry lives on a **timer**, refreshed by traffic, and once it expires an inbound datagram for that flow matches nothing and is dropped. Linux conntrack keeps an entry for `nf_conntrack_udp_timeout` seconds (30), or `nf_conntrack_udp_timeout_stream` seconds (120 on recent kernels, 180 on older ones) once it has seen traffic both ways for more than 2 s, and any packet in either direction refreshes it. RFC 4787 asks NATs to keep a UDP mapping for at least 2 minutes, and to refresh it on outbound traffic, but carrier-grade NATs on mobile networks often forget after 30 to 60 s, and inbound traffic may not refresh them at all. A device that needs to be reachable must send a **keepalive** more often than the shortest timeout on the path. After a mapping expires, the next outbound packet usually gets a new public port, so the server must also follow the address the latest packet came from.',
+    },
+    {
+      type: 'table',
+      head: ['Who', 'Idle timeout for UDP', 'Notes'],
+      rows: [
+        ['Linux conntrack, one-way or single exchange', '30 s', '`net.netfilter.nf_conntrack_udp_timeout`'],
+        ['Linux conntrack, a stream (ASSURED)', '120 s', '`net.netfilter.nf_conntrack_udp_timeout_stream`; 180 s on older kernels'],
+        ['RFC 4787 minimum for a NAT', '120 s', '300 s or more recommended; outbound traffic must refresh the mapping'],
+        ['Mobile carrier CGNAT (100.64.0.0/10)', 'often 30 to 60 s', 'Not under your control; measure it'],
+        ['WireGuard `PersistentKeepalive`', 'every 25 s', 'The interval wg(8) suggests for working behind most NATs'],
+      ],
+    },
+    {
+      type: 'code',
+      title: 'A UDP flow in conntrack on the NAT router: 81 seconds left, seen both ways',
+      code: [
+        '$ sudo conntrack -L -p udp --dport 7400',
+        'udp      17 81 src=192.168.8.20 dst=198.51.100.40 sport=40001 dport=7400 src=198.51.100.40 dst=100.64.37.14 sport=7400 dport=40001 [ASSURED] mark=0 use=1',
+        'conntrack v1.4.7 (conntrack-tools): 1 flow entries have been shown.',
+        '',
+        '$ sysctl net.netfilter.nf_conntrack_udp_timeout net.netfilter.nf_conntrack_udp_timeout_stream',
+        'net.netfilter.nf_conntrack_udp_timeout = 30',
+        'net.netfilter.nf_conntrack_udp_timeout_stream = 120',
+      ].join('\n'),
+    },
+    { type: 'heading', text: 'Real-time streams: loss, reordering and jitter' },
+    {
+      type: 'p',
+      text: 'Voice and video over RTP (RFC 3550) send a datagram every 20 ms or so. Each carries a **sequence number**, which reveals loss and reordering, and a **timestamp** in media samples (160 per 20 ms of 8 kHz audio), which says when to play it. Network delay varies from packet to packet, so the receiver holds frames in a **jitter buffer** and plays them a fixed delay after they were due, typically 20 to 100 ms; adaptive buffers grow and shrink with the measured jitter. A frame that arrives after its playout time is as useless as a lost one: the decoder conceals the gap (stretching the previous frame, or using forward error correction such as Opus in-band FEC) and moves on. This is why retransmission does not help: ITU-T G.114 puts the comfortable limit for one-way delay around 150 ms, and over TCP one lost segment would hold back every frame behind it while it is resent.',
+    },
+    { type: 'heading', text: 'When to choose UDP' },
+    {
+      type: 'table',
+      head: ['Use', 'Why UDP', 'Reliability the application adds'],
+      rows: [
+        ['DNS', 'One small question, one answer: a handshake would double the latency', 'Query IDs, timeouts and retries; TCP for answers too big (`TC` flag)'],
+        ['NTP, PTP', 'A retransmitted timestamp would be wrong anyway', 'Discards samples with bad delay, polls again'],
+        ['Voice, video, games (RTP, WebRTC)', 'Late data is worthless; never stall the stream', 'Sequence numbers, jitter buffers, FEC, concealment'],
+        ['Metrics and logs (statsd, syslog)', 'Losing a sample is acceptable; the sender must never block', 'Usually none, by design'],
+        ['Tunnels (WireGuard, VXLAN)', 'The inner TCP already retransmits; TCP inside TCP fights itself', 'Left to the inner protocol'],
+        ['QUIC (HTTP/3)', 'A new transport can only cross today’s middleboxes on top of UDP', 'Everything, inside QUIC'],
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'QUIC: a reliable transport built on UDP',
+      text: 'QUIC (RFC 9000) implements in user space what TCP and TLS do in the kernel: handshakes, acknowledgements, retransmission, congestion control, and TLS 1.3 encryption of almost every header. It carries many independent **streams** in one connection, so one lost packet stalls only its own stream, not every request as on HTTP/2 over TCP. Connections are named by **connection IDs** rather than the address and port, so they survive a NAT rebinding or a phone moving from Wi-Fi to LTE. HTTP/3 (RFC 9114) runs over QUIC on UDP port 443; servers advertise it with `Alt-Svc: h3=":443"`, and browsers fall back to TCP where UDP 443 is blocked. QUIC still lives behind the same NATs, which is why it has its own idle timeout and sends PING frames to keep the path open.',
+    },
+    {
+      type: 'callout',
+      tone: 'tip',
+      title: 'What this building simplifies',
+      text: 'The lab counts the receive buffer in datagrams, although the kernel counts bytes including per-packet overhead, and decides loss with a seeded hash so that every run is identical. The challenge models the carrier’s NAT as dropping unmatched packets silently and refreshing only on outbound traffic, which is common but not universal. The jitter buffer in the visualization has a fixed delay. Real carrier timeouts vary by network and even by port, so treat 30 s as a measurement, not a constant.',
+    },
+  ],
+  check: [
+    {
+      question: '`sudo nmap -sU -p 161 10.0.0.5` reports `161/udp open|filtered`. What does that tell you?',
+      options: [
+        'A firewall is dropping SNMP',
+        'No answer came back: a firewall may be dropping the probe, or a program is listening and chose not to reply, and a UDP scan cannot tell which',
+        'Nothing is listening on port 161',
+        'The host is down',
+      ],
+      answer: 1,
+      explanation: 'Only a UDP reply proves a port open, and only ICMP port unreachable proves it closed. Silence is consistent with a silent firewall, a program that ignores the probe (for example SNMP with a wrong community), or a probe lost on the way. To decide, look at the host itself (`ss -ulnp`, firewall counters) or send a request the service must answer.',
+    },
+    {
+      question: 'A kiosk sends “record sale” over UDP, times out and retries. The ledger had applied the first attempt, but its reply was lost. What keeps the customer from being charged twice?',
+      options: [
+        'Switching to TCP, because TCP never delivers anything twice',
+        'A longer timeout',
+        'A request ID that every attempt reuses, and a ledger that stores applied IDs with their result and answers repeats from that table',
+        'Sending each request twice so that one is sure to arrive',
+      ],
+      answer: 2,
+      explanation: 'The sender cannot distinguish a lost request from a lost reply, so any retry may be a duplicate. TCP removes duplicates only within one connection; an application that reconnects and retries after a timeout has the same problem. Idempotency is an application property: same ID, same result, one effect.',
+    },
+    {
+      question: 'After a 400 ms restart of a UDP service, 200 clients that all retry every 50 ms keep failing, and `UdpRcvbufErrors` climbs on the server. Which change addresses the cause?',
+      options: [
+        'A shorter interval, so clients get through sooner',
+        'More attempts',
+        'Exponential backoff with jitter, so the clients stop arriving in synchronized waves',
+        'Restarting the service again',
+      ],
+      answer: 2,
+      explanation: 'The clients failed together and retry together, so every wave overflows the receive queue and fails again. Backoff lowers the total rate while the server recovers; jitter spreads each wave out in time. A shorter interval or more attempts only add traffic.',
+    },
+    {
+      question: 'Devices on LTE sit behind a carrier NAT that forgets idle UDP mappings after about 30 s and refreshes them only on outbound traffic. The server pushes commands to them. How should the keepalive work?',
+      options: [
+        'Every 60 s: RFC 4787 requires NATs to keep mappings for 2 minutes',
+        'The device sends one every 25 s or so, shorter than the shortest timeout on the path, and the server sends to the address the latest packet came from',
+        'The server sends one to each device every 10 s',
+        'No keepalive is needed if the device’s router forwards the port',
+      ],
+      answer: 1,
+      explanation: 'What the RFC requires and what a carrier does are different things; measure and stay below the real timeout. Keepalives must come from the inside, because only outbound traffic reliably refreshes a mapping, and once it has expired the server’s packets are dropped before they get anywhere. A port forward on your own router does nothing for a NAT in front of it.',
+    },
+  ],
+};

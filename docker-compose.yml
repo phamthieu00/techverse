@@ -1,0 +1,53 @@
+# TECHVERSE local stack.
+#
+#   docker compose up -d --wait postgres     database only (the usual dev setup)
+#   docker compose --profile full up -d      database + API built from source
+#
+# Host ports can be changed in .env (see .env.example).
+name: techverse
+
+services:
+  postgres:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: techverse
+      POSTGRES_PASSWORD: techverse
+      POSTGRES_DB: techverse
+    ports:
+      - "${POSTGRES_PORT:-54329}:5432"
+    volumes:
+      # Since the postgres:18 image the data lives in a version-specific
+      # directory below /var/lib/postgresql, so the volume is mounted there.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --username=techverse --dbname=techverse"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  api:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      API_ADDR: ":8088"
+      DATABASE_URL: postgres://techverse:techverse@postgres:5432/techverse?sslmode=disable
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    # Applies pending migrations, then serves.
+    command: ["serve", "-migrate"]
+    ports:
+      - "${API_PORT:-8088}:8088"
+
+  # web: the frontend service goes here (profile "full", built from
+  # infrastructure/docker/web.Dockerfile, proxying /api to http://api:8088).
+
+volumes:
+  postgres-data:

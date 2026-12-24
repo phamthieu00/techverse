@@ -1,0 +1,166 @@
+/* Styles for the parts of the UI kit that live inside React Flow or SVG, where
+   utility classes do not reach. Everything else uses Tailwind utilities. */
+
+/* --- Topology canvas ------------------------------------------------------ */
+
+.tv-topology {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(160, 172, 255, 0.14) 1px, transparent 0) 0 0 / 22px 22px,
+    linear-gradient(180deg, rgba(20, 26, 74, 0.55), rgba(11, 16, 48, 0.75));
+}
+.tv-topology .react-flow { background: transparent; }
+.tv-topology .react-flow__pane { cursor: grab; }
+.tv-topology .react-flow__pane.dragging { cursor: grabbing; }
+.tv-topology .react-flow__attribution {
+  background: transparent;
+  font-size: 9px;
+  opacity: 0.55;
+}
+.tv-topology .react-flow__attribution a { color: #8089c4; }
+
+.tv-node {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 17px;
+  border: 1.5px solid rgba(160, 172, 255, 0.32);
+  background: #141a4a;
+  color: #b9c0ee;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+.tv-node-handle.react-flow__handle {
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: none;
+}
+.tv-node-text {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: 150px;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+}
+.tv-node-label { font-family: var(--font-display); font-size: 12px; font-weight: 600; line-height: 1.2; color: #eef0ff; }
+.tv-node-caption { font-family: var(--font-mono); font-size: 10px; line-height: 1.25; color: #8089c4; }
+.tv-node-note {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  max-width: 190px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: #0b1030;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translateX(-50%);
+  animation: tv-note-in 0.25s ease both;
+}
+@keyframes tv-note-in { from { opacity: 0; transform: translate(-50%, 4px); } }
+
+.tv-node--source { border-color: #4fd1ff; color: #4fd1ff; }
+.tv-node--target { border-color: #7df9c9; color: #7df9c9; box-shadow: 0 0 0 4px rgba(125, 249, 201, 0.12), 0 8px 22px rgba(0, 0, 0, 0.4); }
+.tv-node--active { border-color: #ffd166; color: #ffd166; background: #1d2463; box-shadow: 0 0 0 4px rgba(255, 209, 102, 0.14), 0 8px 22px rgba(0, 0, 0, 0.4); }
+.tv-node--success { border-color: #3ddc97; color: #3ddc97; background: #12303a; box-shadow: 0 0 0 4px rgba(61, 220, 151, 0.14), 0 8px 22px rgba(0, 0, 0, 0.4); }
+.tv-node--error { border-color: #ff6b6b; color: #ff6b6b; background: #2a1638; box-shadow: 0 0 0 4px rgba(255, 107, 107, 0.16), 0 8px 22px rgba(0, 0, 0, 0.4); }
+
+.tv-link.react-flow__edge-path { stroke: rgba(160, 172, 255, 0.3); stroke-width: 2; transition: stroke 0.25s ease, stroke-width 0.25s ease; }
+.tv-link--logical.react-flow__edge-path { stroke-dasharray: 6 6; }
+.tv-link--visited.react-flow__edge-path { stroke: rgba(79, 209, 255, 0.5); }
+.tv-link--active.react-flow__edge-path { stroke: #4fd1ff; stroke-width: 3; }
+.tv-link--dropped.react-flow__edge-path { stroke: #ff6b6b; stroke-width: 3; stroke-dasharray: 4 5; }
+
+.tv-packet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 10;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.tv-packet-dot {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #0b1030;
+  background: var(--tv-packet);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tv-packet) 28%, transparent), 0 0 18px var(--tv-packet);
+}
+.tv-packet-label {
+  position: absolute;
+  left: 0;
+  top: -15px;
+  max-width: 220px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--tv-packet);
+  color: #0b1030;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translate(-50%, -100%);
+}
+.tv-packet-lost {
+  position: absolute;
+  left: -13px;
+  top: -13px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ff6b6b;
+  color: #0b1030;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+/* --- Ladder --------------------------------------------------------------- */
+
+.tv-ladder-row { cursor: pointer; outline: none; }
+.tv-ladder-row .tv-ladder-hit { fill: transparent; transition: fill 0.15s ease; }
+.tv-ladder-row:hover .tv-ladder-hit,
+.tv-ladder-row:focus-visible .tv-ladder-hit { fill: rgba(160, 172, 255, 0.08); }
+.tv-ladder-row.is-current .tv-ladder-hit { fill: rgba(79, 209, 255, 0.1); }
+.tv-ladder-row.is-future { opacity: 0.3; }
+
+/* --- Shared --------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-node,
+  .tv-link.react-flow__edge-path { transition: none; }
+  .tv-node-note { animation: none; }
+}

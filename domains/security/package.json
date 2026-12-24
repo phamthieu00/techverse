@@ -1,0 +1,17 @@
+{
+  "name": "@techverse/domain-security",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@techverse/domain-contracts": "workspace:*",
+    "@techverse/i18n": "workspace:*",
+    "@techverse/lab-engine": "workspace:*"
+  }
+}

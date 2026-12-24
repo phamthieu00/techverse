@@ -1,0 +1,223 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'A secret is configuration with a blast radius' },
+    {
+      type: 'p',
+      text: 'A database URL\'s host and port are configuration: anyone may read them, and they belong in Git next to the code. The password in the same URL is a **secret**: whoever reads it can act as your service. Secrets management is everything that keeps those two apart: where secrets are stored, how they reach the code that needs them, how long each one works, and what you do when one escapes. The TLS Chamber covers private keys for certificates, and the IAM Armory covers workload identity for cloud APIs. This building is about the passwords, API keys and tokens that remain.',
+    },
+    {
+      type: 'terms',
+      items: [
+        { term: 'Secrets manager', definition: 'A service that stores secrets encrypted, hands them out only to authenticated callers that a policy allows, versions them and logs every read: HashiCorp Vault or OpenBao, AWS Secrets Manager, Google Secret Manager, Azure Key Vault.' },
+        { term: 'Secret zero', definition: 'The first credential a workload needs to fetch every other one. Solved not with another secret but with an identity the platform already proves: a Kubernetes service-account token, a cloud instance identity.' },
+        { term: 'Lease', definition: 'Vault\'s record of a secret it handed out, with a TTL. The holder can renew it up to the `max_ttl`; when it expires or is revoked, Vault destroys the credential.' },
+        { term: 'Dynamic secret', definition: 'A credential created on request for one caller, such as a database user made with `CREATE ROLE` and dropped at the end of its lease. There is no long-lived password to leak or rotate.' },
+        { term: 'Envelope encryption', definition: 'Encrypting data with a data key (DEK), then encrypting the DEK with a key-encryption key (KEK) held in a KMS or HSM. Only the small DEK ever travels to the KMS.' },
+        { term: 'Rotation', definition: 'Replacing a credential with a new one and retiring the old. Done on a schedule it limits how long any copy is useful; done after a leak it is the only thing that makes the leaked copy useless.' },
+      ],
+    },
+    { type: 'heading', text: 'Where secrets leak' },
+    {
+      type: 'table',
+      head: ['Place', 'How it leaks', 'What prevents it'],
+      rows: [
+        ['Git history', 'A committed `.env` stays in every clone, fork and mirror even after a later commit deletes it', 'Never commit secrets; scan before push and in CI; treat a pushed secret as public'],
+        ['Container images', 'A `COPY` or `ARG` puts the value in a layer; `rm` in a later layer only hides it, and `docker history` shows build arguments', 'Inject at runtime; BuildKit `RUN --mount=type=secret` for build-time needs; scan images'],
+        ['Environment variables', 'Readable in `/proc/<pid>/environ` by the same user or root, inherited by every child process, printed by `docker inspect` and by crash reporters', 'Prefer files on an in-memory volume; never dump the environment'],
+        ['Logs and CI output', '`set -x`, a debug print of the config, an HTTP client logging headers; CI masking only catches the exact string, not a base64 or URL-encoded copy', 'Redact at the logger; avoid `set -x` in jobs that hold secrets'],
+        ['Kubernetes Secrets', 'base64 is an encoding; etcd and its backups store the value in plaintext by default; `list` on Secrets returns their values', 'Encryption at rest with a KMS provider; tight RBAC; no `list` for workloads'],
+        ['Tickets, chat, wikis', 'A password pasted to unblock someone, searchable for years', 'Share through the secrets manager; rotate anything that was pasted'],
+      ],
+    },
+    {
+      type: 'code',
+      title: 'Why environment variables are a weak place for a secret',
+      code: [
+        '$ cat /proc/1/environ | tr \'\\0\' \'\\n\' | grep DB_',
+        'DB_PASSWORD=EXAMPLE-v1-xxxxxxxx',
+        '$ docker inspect orders --format \'{{json .Config.Env}}\'',
+        '["DB_PASSWORD=EXAMPLE-v1-xxxxxxxx","PATH=/usr/local/sbin:…"]',
+        '$ docker history --no-trunc shop/app:1.2 | grep ARG',
+        '|1 NPM_TOKEN=EXAMPLE-npm-xxxxxxxx /bin/sh -c npm ci   # build args are recorded',
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Deleting a secret is not revoking it',
+      text: 'Once a secret has been pushed to a remote, printed in a shared log or baked into a published image, assume it has been copied. Bots scrape public repositories and registries within minutes of a push. Rewriting history with `git filter-repo`, making a repository private or deleting an image tag changes who can **find** it from now on, not who already **has** it. The only fix for a leaked secret is to rotate it: issue a new one, deploy it, and revoke the old one at the provider.',
+    },
+    { type: 'heading', text: 'Responding to a leak' },
+    {
+      type: 'list',
+      ordered: true,
+      items: [
+        '**Rotate first.** Issue the new credential, deploy it, then revoke the old one. Revoking first stops the attacker and your service at the same time.',
+        '**Check whether it was used.** The provider\'s audit log, CloudTrail, the database log: look for calls from addresses or user agents that are not yours, since the moment of the leak.',
+        '**Find how it leaked, and every other copy.** Scan the full Git history, every image tag, CI logs. A team that rotates without closing the leak publishes the new key the same way.',
+        '**Then clean up.** Purge it from history and delete old images if you like, but that is hygiene, not the fix.',
+        '**Add the check that would have caught it**, in CI and before the push.',
+      ],
+    },
+    { type: 'heading', text: 'A central secrets manager' },
+    {
+      type: 'p',
+      text: 'A secrets manager turns secrets from files people copy into an API with **authentication, policy and audit**. The workload logs in with an identity the platform already proves, so there is no secret zero to hand out. With Vault on Kubernetes, the pod sends its service-account token to `auth/kubernetes/login`, Vault checks it with a `TokenReview`, and a Vault role maps that namespace and service account to policies. From then on, every read is checked against a path policy and written to the audit log.',
+    },
+    {
+      type: 'sequence',
+      title: 'A pod gets a dynamic database credential',
+      actors: ['pod (Vault Agent)', 'Vault', 'kube-apiserver', 'Postgres'],
+      messages: [
+        { from: 0, to: 1, label: 'login role=orders, jwt=<service-account token>' },
+        { from: 1, to: 2, label: 'TokenReview', note: 'is this token genuine?' },
+        { from: 1, to: 0, label: 'Vault token, policies [orders-db], ttl 1h' },
+        { from: 0, to: 1, label: 'read database/creds/orders' },
+        { from: 1, to: 3, label: 'CREATE ROLE "v-kubernet-orders-…" VALID UNTIL …' },
+        { from: 1, to: 0, label: 'username, password, lease_id, lease_duration 1h' },
+      ],
+    },
+    {
+      type: 'code',
+      title: 'Vault: a database role with leases',
+      code: [
+        'vault write database/roles/orders \\',
+        '    db_name=orders \\',
+        '    creation_statements="CREATE ROLE \\"{{name}}\\" WITH LOGIN PASSWORD \'{{password}}\' VALID UNTIL \'{{expiration}}\'; \\',
+        '        GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO \\"{{name}}\\";" \\',
+        '    default_ttl=1h max_ttl=24h',
+        '',
+        'vault read database/creds/orders              # a new user every time',
+        'vault lease renew database/creds/orders/<id>  # extend, never past max_ttl',
+        'vault lease revoke -prefix database/creds/orders   # incident: kill them all',
+      ].join('\n'),
+    },
+    {
+      type: 'p',
+      text: 'The lease is what makes dynamic secrets valuable. Every pod gets its own database user, so the logs say which pod ran a query and one pod\'s credential can be revoked alone. Credentials die on their own at the end of the lease: a password that leaked into a heap dump is worthless a day later, and nobody had to schedule a rotation. The cost is that the application must cope with credentials that change. Vault Agent renews the lease, fetches a new credential when `max_ttl` is reached and re-renders the file; the application has to re-read it and reconnect, or it fails a day after it starts.',
+    },
+    { type: 'heading', text: 'Envelope encryption with a KMS' },
+    {
+      type: 'stack',
+      title: 'Two keys, two jobs',
+      layers: [
+        { label: 'Key-encryption key (KEK)', detail: 'Lives in a KMS or HSM and never leaves it. Callers ask it to Encrypt or Decrypt small blobs; IAM decides who may, and every call is logged', tone: 'primary' },
+        { label: 'Wrapped data key', detail: 'The DEK encrypted by the KEK. Stored right next to the data, because it is useless without a Decrypt call', tone: 'accent' },
+        { label: 'Data encrypted with the DEK', detail: 'AES-256-GCM, done locally at full speed. A fresh DEK per object or per batch', tone: 'good' },
+      ],
+    },
+    {
+      type: 'p',
+      text: 'Why not send the data to the KMS? AWS KMS `Encrypt` accepts at most 4 KB, every call costs latency and money, and you would be shipping your data to it. With envelopes, the KMS sees only keys. The application calls `GenerateDataKey`, gets back the DEK both in plaintext and wrapped, encrypts locally, stores the wrapped copy and forgets the plaintext. Rotating the KEK does not mean re-encrypting terabytes: new DEKs are wrapped with the new key version, and old ones can be re-wrapped. And destroying a KEK makes everything under it unreadable, which is sometimes exactly what you want, for example to erase one tenant\'s data.',
+    },
+    { type: 'heading', text: 'Kubernetes Secrets' },
+    {
+      type: 'p',
+      text: 'A Kubernetes Secret is base64 in the API only because JSON cannot carry raw bytes; `base64 -d` undoes it. Without an `EncryptionConfiguration`, the API server stores Secrets in etcd **in plaintext**, so anyone with an etcd snapshot or a control-plane disk has all of them. Turn on encryption at rest with the `kms` v2 provider, which is envelope encryption: the API server encrypts each Secret locally with a DEK and the KMS wraps the DEK seed. The setting only affects new writes; rewrite existing Secrets with `kubectl get secrets -A -o json | kubectl replace -f -`. Encryption at rest protects disks and backups, not the API: RBAC still decides who may `get`, and a role that may `list` Secrets can read every one in the namespace. How the Secret reaches a pod matters too: environment variables are fixed at container start, a `subPath` mount never updates, and only a whole Secret volume is refreshed by the kubelet, after a delay of a minute or so.',
+    },
+    {
+      type: 'code',
+      title: 'EncryptionConfiguration with KMS v2',
+      code: [
+        'apiVersion: apiserver.config.k8s.io/v1',
+        'kind: EncryptionConfiguration',
+        'resources:',
+        '  - resources: [secrets]',
+        '    providers:',
+        '      - kms:                       # the first provider encrypts new writes',
+        '          apiVersion: v2',
+        '          name: cloud-kms',
+        '          endpoint: unix:///var/run/kms-plugin/socket.sock',
+        '      - identity: {}               # still reads Secrets written in plaintext',
+      ].join('\n'),
+    },
+    { type: 'heading', text: 'Rotating without an outage' },
+    {
+      type: 'table',
+      head: ['Strategy', 'How it works', 'Overlap during cutover', 'Fits'],
+      rows: [
+        ['Single user', 'Change the password of the one account', 'None: old copies fail the moment it changes', 'Only if every client can switch atomically, which is almost never'],
+        ['Two valid credentials', 'Create the new one beside the old; move clients; revoke the old. Postgres: a second role (`orders_app_clone`). MySQL 8: `RETAIN CURRENT PASSWORD`. API keys: two active keys', 'As long as you choose, bounded by how quickly the old one must die', 'Static secrets, third-party API keys, scheduled and emergency rotation'],
+        ['Dynamic credentials', 'Each client gets its own credential with a lease', 'Built in: each credential has its own lifetime', 'Databases and clouds that a secrets manager can drive'],
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'tip',
+      title: 'The order of a safe rotation',
+      text: 'Create the new credential while the old still works. Deliver it in a way that reaches running processes: a mounted volume the app re-reads, or a rolling restart. Verify that every instance has switched, for example in `pg_stat_activity` or the provider\'s usage log. Only then revoke the old one, and terminate its open sessions. The grace period has to be longer than delivery takes and shorter than you can afford a leaked copy to live.',
+    },
+    { type: 'heading', text: 'Secret scanning in CI' },
+    {
+      type: 'list',
+      items: [
+        '**Before the push.** A pre-commit hook such as `gitleaks git --pre-commit --staged` catches most mistakes on the laptop. It is optional for the developer, so it cannot be the only control.',
+        '**At the push.** Hosts can reject a push that contains a recognised secret: GitHub calls it push protection, GitLab secret push protection.',
+        '**In CI, over the full history.** `gitleaks detect --log-opts="--all"` scans every commit of every branch, not only the latest tree, and fails the job.',
+        '**In images.** `trivy image --scanners secret` looks inside every layer, which is where `COPY . /app` hides things.',
+        '**Teach it your formats.** Scanners know the well-known providers and flag high-entropy strings near words like `key` or `token`. Add rules for internal key formats, and record accepted false positives by fingerprint in `.gitleaksignore` rather than disabling rules.',
+      ],
+    },
+    {
+      type: 'code',
+      title: 'A CI job that fails on secrets',
+      code: [
+        'secret-scan:',
+        '  stage: test',
+        '  script:',
+        '    - gitleaks detect --source . --log-opts="--all" --redact --exit-code 1',
+        '    - trivy image --scanners secret --exit-code 1 "$IMAGE:$CI_COMMIT_SHA"',
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'What the simulations simplify',
+      text: 'The lab counts time in whole minutes, has every pod open a connection on a fixed four-minute rhythm, and assumes the rotation job updates the secrets manager and the Kubernetes Secret at the same instant; with External Secrets Operator its `refreshInterval` adds to the delay. The kubelet refresh is modelled as one or two minutes, while the real delay varies. In the visualization, Vault Agent\'s renewal timing is approximate, and KMS v2 is shown as one wrapped seed; the API server actually derives a DEK per write from it. Every key, password and token in this building is fake, built around the word `EXAMPLE`. The commands, error messages, Vault paths and Kubernetes fields are real; check flags against the versions you run.',
+    },
+  ],
+  check: [
+    {
+      question: 'An API key was committed to a public repository an hour ago. Someone deleted the file in a new commit and force-pushed a rewritten history. What still has to happen?',
+      options: ['Nothing: the key is no longer in the repository', 'Make the repository private', 'Issue a new key, deploy it, and revoke the old one at the provider', 'Add the file to .gitignore'],
+      answer: 2,
+      explanation: 'Public pushes are scraped within minutes, and clones and forks keep the old history. Only revoking the key at the provider makes every copy useless; deploy the new one first so the service keeps working.',
+    },
+    {
+      question: 'A Dockerfile runs `COPY . /app` and later `RUN npm run build && rm -f /app/.env`. Is the .env file in the published image?',
+      options: ['No, rm deleted it', 'Yes, in the COPY layer; the later layer only hides it', 'Only if the image is run as root', 'Only if the image was built without BuildKit'],
+      answer: 1,
+      explanation: 'An image is a stack of layers, each a tarball. Deleting a file adds a whiteout in a new layer; anyone who pulls the image can extract the earlier layer and read the file.',
+    },
+    {
+      question: 'Your cluster has no EncryptionConfiguration. Where can the value of a Kubernetes Secret be read in clear?',
+      options: ['Nowhere: Secrets are base64-encoded', 'Only through kubectl with RBAC permission', 'Through the API with RBAC permission, and also directly in etcd and in every etcd backup', 'Only on the node that runs the pod'],
+      answer: 2,
+      explanation: 'base64 is an encoding, not encryption. Without encryption at rest the identity provider stores the object as it is, so etcd, its snapshots and control-plane disks all contain the plaintext.',
+    },
+    {
+      question: 'Why does envelope encryption send only the data key to the KMS, rather than the data itself?',
+      options: [
+        'KMS keys are too weak for large data',
+        'KMS calls are limited in size, add latency and cost, and the data never needs to leave your system; rotating the KEK then means re-wrapping small keys, not re-encrypting all data',
+        'Data keys are stronger than KMS keys',
+        'So that the data key can be stored in plaintext next to the data',
+      ],
+      answer: 1,
+      explanation: 'The KMS holds the key-encryption key and does small operations on small blobs. Bulk encryption happens locally with the DEK, and only the wrapped DEK is stored; the plaintext DEK is discarded.',
+    },
+    {
+      question: 'Twelve pods read a Postgres password from an environment variable. You change the role\'s password with ALTER ROLE. What happens?',
+      options: [
+        'The kubelet updates the variable within a minute, so nothing breaks',
+        'Open connections keep working, but every new login from every pod fails until each pod is restarted with the new value',
+        'All open connections are dropped immediately',
+        'Postgres accepts both passwords for an hour',
+      ],
+      answer: 1,
+      explanation: 'Postgres checks the password only at login, and a role has one password. Environment variables are fixed when the container starts. To rotate without failures, create a second credential, move the pods over, then retire the old one.',
+    },
+  ],
+};

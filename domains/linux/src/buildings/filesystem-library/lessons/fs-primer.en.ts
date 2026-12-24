@@ -1,0 +1,217 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'One tree, many filesystems' },
+    {
+      type: 'p',
+      text: 'Linux has a single directory tree that starts at `/`. Underneath, it is stitched together from several **filesystems**: the root partition, perhaps a separate `/home` or `/var`, a data volume on `/data`, and virtual filesystems such as `/proc` and `/sys` that the kernel generates on the fly. The **Filesystem Hierarchy Standard** says what belongs where, which is why you can find your way around almost any distribution.',
+    },
+    {
+      type: 'table',
+      head: ['Path', 'What lives there'],
+      rows: [
+        ['/etc', 'Host-specific configuration, as text files'],
+        ['/usr', 'Installed programs and libraries, read-only in normal use; `/bin` and `/lib` are symlinks into it on modern distributions'],
+        ['/var', 'Data that changes while the system runs: logs, caches, spools, databases'],
+        ['/home', 'Users\' home directories'],
+        ['/tmp', 'Temporary files for everyone, often a RAM-backed tmpfs, and sticky'],
+        ['/dev', 'Device files such as `/dev/nvme0n1` and `/dev/null`'],
+        ['/proc, /sys', 'Virtual filesystems: a window into processes and kernel state, nothing on disk'],
+        ['/mnt, /media', 'Mount points for filesystems you attach by hand or that appear when plugged in'],
+      ],
+    },
+    {
+      type: 'terms',
+      items: [
+        { term: 'Inode', definition: 'The on-disk record of a file: type, mode, owner, group, size, timestamps, link count and where the data blocks are. Everything except the name.' },
+        { term: 'Directory entry', definition: 'A name and an inode number. A directory is a table of these, and nothing more.' },
+        { term: 'Hard link', definition: 'A second directory entry for the same inode. All names are equal; the data is freed only when the last one is removed and no process has the file open.' },
+        { term: 'Symbolic link', definition: 'A small file whose content is a path. The kernel follows the path at every lookup, so it can cross filesystems and can also point at nothing.' },
+        { term: 'Mode bits', definition: 'Twelve bits on every inode: read, write and execute for owner, group and other, plus setuid, setgid and sticky.' },
+        { term: 'Mount', definition: 'Attaching a filesystem at a directory of the tree. From then on, lookups that reach that directory continue in the mounted filesystem.' },
+      ],
+    },
+    { type: 'heading', text: 'Names, inodes and links' },
+    {
+      type: 'p',
+      text: 'When you open `/srv/reports/final.txt`, the kernel looks up `srv` in the root directory, then `reports`, then `final.txt`, each time getting an inode number, and finally reads the inode. `ls -i` shows those numbers and the second column of `ls -l` is the **link count**. `rm` calls `unlink()`: it removes one name and decrements the count. That is why `rm` needs write permission on the **directory**, not on the file.',
+    },
+    {
+      type: 'code',
+      title: 'Two kinds of link',
+      code: [
+        '$ ln report.txt final.txt        # hard link: same inode',
+        '$ ln -s report.txt latest        # symlink: a new inode holding a path',
+        '$ ls -li',
+        '1835012 -rw-r--r-- 2 dev dev   11 Dec 23 10:02 final.txt',
+        '1835019 lrwxrwxrwx 1 dev dev   10 Dec 23 10:02 latest -> report.txt',
+        '1835012 -rw-r--r-- 2 dev dev   11 Dec 23 10:02 report.txt',
+        '$ rm report.txt',
+        '$ cat final.txt',
+        'Q4 revenue',
+        '$ cat latest',
+        'cat: latest: No such file or directory',
+        '$ ln final.txt /home/dev/final.txt',
+        "ln: failed to create hard link '/home/dev/final.txt' => 'final.txt': Invalid cross-device link",
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'tip',
+      title: 'When to use which',
+      text: 'A hard link cannot cross filesystems (`EXDEV`), because inode numbers are only unique within one, and cannot point at a directory. Use symlinks for "current version" pointers such as `/opt/app/current -> releases/2.0.1`, where switching the link is a single atomic `rename()`. With `fs.protected_hardlinks=1`, the default on most distributions, you also cannot hard-link a file you neither own nor may read and write.',
+    },
+    { type: 'heading', text: 'Permission bits' },
+    {
+      type: 'p',
+      text: 'For each access the kernel picks **one** class: owner if you own the inode, otherwise group if any of your groups matches, otherwise other. Only that class\'s three bits count, so an owner with `r--` cannot write even when "other" has `rw-`. On a **directory** the bits mean something different, and most surprises come from forgetting that.',
+    },
+    {
+      type: 'table',
+      head: ['Bit', 'On a file', 'On a directory'],
+      rows: [
+        ['r (4)', 'Read the contents', 'List the names in it (`ls`)'],
+        ['w (2)', 'Change the contents', 'Create, delete and rename entries, together with x'],
+        ['x (1)', 'Execute it as a program', 'Enter it and reach anything inside by name (`cd`, open a path through it)'],
+      ],
+    },
+    {
+      type: 'table',
+      head: ['Special bit', 'Octal', 'On a file', 'On a directory'],
+      rows: [
+        ['setuid', '4000', 'Runs with the owner\'s identity (`/usr/bin/passwd`); `ls` shows `s` in the owner x position', 'Ignored on Linux'],
+        ['setgid', '2000', 'Runs with the file\'s group', 'New files take the directory\'s group, and new subdirectories inherit setgid; `ls` shows `s` in the group x position'],
+        ['sticky', '1000', 'Ignored on Linux', 'Only the file\'s owner, the directory\'s owner or root may delete or rename an entry, as in `/tmp` (`drwxrwxrwt`)'],
+      ],
+    },
+    {
+      type: 'p',
+      text: 'A new file starts from mode `0666` and a new directory from `0777`, minus the bits in the process\'s **umask**. With the common umask `022`, files become `644` and directories `755`. Debian and Ubuntu give ordinary users `002` when they have their own private group, and systemd services use `0022` unless the unit sets `UMask=`. The umask only removes bits: no umask makes a new file executable.',
+    },
+    {
+      type: 'code',
+      title: 'A shared team directory',
+      code: [
+        '$ sudo chgrp web /srv/shared',
+        '$ sudo chmod 3770 /srv/shared    # setgid + sticky + rwxrwx---',
+        '$ ls -ld /srv/shared',
+        'drwxrws--T 2 root web 4096 Dec 23 09:12 /srv/shared',
+        '$ umask 002; touch /srv/shared/plan.md; ls -l /srv/shared/plan.md',
+        '-rw-rw-r-- 1 alice web 0 Dec 23 09:14 /srv/shared/plan.md',
+        "bob$ rm -f /srv/shared/plan.md",
+        "rm: cannot remove '/srv/shared/plan.md': Operation not permitted",
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Capital letters mean a missing x',
+      text: '`S` or `T` in `ls -l` means the special bit is set but the execute bit under it is not. On a directory `T` is normal (`3770` above: sticky, but no x for other). On a file, `S` usually means someone set setuid by mistake. Linux ignores setuid on scripts that start with `#!`, and on any filesystem mounted `nosuid`.',
+    },
+    { type: 'heading', text: 'Mounts, blocks and inodes' },
+    {
+      type: 'p',
+      text: 'A disk shows up as a **block device** (`lsblk` lists them). `mkfs.ext4` writes a filesystem onto it, `mount` attaches it to a directory, and `/etc/fstab` makes that happen at boot; `findmnt` shows what is mounted where. A new file needs **two** resources: data blocks and one inode. ext4 creates all its inodes at mkfs time, by default one per 16 KiB of space, so a filesystem full of tiny files can run out of inodes with plenty of blocks left. ext4 also keeps 5% of the blocks for root by default (`tune2fs -m`). XFS and Btrfs allocate inodes as they need them.',
+    },
+    {
+      type: 'code',
+      title: 'Two ways to be full',
+      code: [
+        '$ touch /var/tmp/probe',
+        "touch: cannot touch '/var/tmp/probe': No space left on device",
+        '$ df -h /var',
+        'Filesystem      Size  Used Avail Use% Mounted on',
+        '/dev/nvme1n1     20G   13G  6.6G  66% /var',
+        '$ df -i /var',
+        'Filesystem       Inodes   IUsed   IFree IUse% Mounted on',
+        '/dev/nvme1n1    1310720 1310720       0  100% /var',
+      ].join('\n'),
+    },
+    {
+      type: 'stack',
+      title: 'From a path to the bytes',
+      layers: [
+        { label: 'Path', detail: '/srv/reports/final.txt, resolved one component at a time', tone: 'muted' },
+        { label: 'Mount table', detail: 'At each directory: is another filesystem mounted here?', tone: 'accent' },
+        { label: 'Directory entry', detail: 'final.txt → inode 1835012', tone: 'primary' },
+        { label: 'Inode', detail: 'Mode, owner, size, link count, block map', tone: 'primary' },
+        { label: 'Data blocks', detail: '4 KiB each on a typical ext4 filesystem', tone: 'good' },
+      ],
+    },
+    { type: 'heading', text: 'Deleted, but still open' },
+    {
+      type: 'p',
+      text: 'The kernel frees an inode and its blocks only when the link count is 0 **and** no process holds the file open. If you `rm` a log that a service is still writing, the name disappears and `du` drops, but `df` does not move, and the file keeps growing. `lsof +L1` lists open files with no links left. Restart the process, or truncate the file through its descriptor with `: > /proc/PID/fd/N`. The same `du` versus `df` gap appears when files sit in a directory that something was later mounted on top of.',
+    },
+    {
+      type: 'code',
+      title: 'Finding the space that rm did not free',
+      code: [
+        '$ sudo lsof +L1',
+        'COMMAND  PID USER   FD   TYPE DEVICE   SIZE/OFF NLINK   NODE NAME',
+        'java    2481  app    4w   REG  259,1 8442347520     0 524301 /var/log/app/app.log (deleted)',
+        '$ sudo sh -c \': > /proc/2481/fd/4\'',
+        '$ df -h /',
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'What this building simplifies',
+      text: 'The labs model the classic permission bits only: no root, no ACLs (`getfacl`), no capabilities and no SELinux or AppArmor, all of which can allow or deny on top. Sizes are rounded the way GNU `df -h` rounds them, but filesystem overhead such as the journal is left out. The shared-directory lab assumes `fs.protected_regular=1`, the systemd default; with `2`, opening another user\'s existing file with `O_CREAT` in a group-writable sticky directory is refused too.',
+    },
+  ],
+  check: [
+    {
+      question: '`report.txt` has a link count of 2 because of `ln report.txt final.txt`. What does `rm report.txt` do to the data?',
+      options: [
+        'Deletes it; `final.txt` now points at nothing.',
+        'Nothing: it removes one name, the count drops to 1, and `final.txt` still reads it.',
+        'Moves it to `final.txt`.',
+        'Fails, because the file has more than one link.',
+      ],
+      answer: 1,
+      explanation: 'A hard link is an equal name for the same inode. unlink() removes a name; the data goes only when the count reaches 0 and nothing has it open. A symlink, by contrast, would now dangle.',
+    },
+    {
+      question: 'bob can delete alice\'s files in `/srv/shared` (mode `2770`, group `web`) although each file is `-rw-r-----`. Why?',
+      options: [
+        'Deleting needs write permission on the directory, not on the file, and the directory is not sticky.',
+        'setgid gives the group full control of every file.',
+        'bob\'s umask is too permissive.',
+        'Group members may always delete each other\'s files.',
+      ],
+      answer: 0,
+      explanation: 'Removing a name changes the directory. Only the sticky bit (mode `3770`) adds the rule that you must also own the file or the directory.',
+    },
+    {
+      question: 'With `umask 027`, what mode does a new file get, and a new directory?',
+      options: ['`750` and `750`', '`640` and `750`', '`027` and `027`', '`644` and `755`'],
+      answer: 1,
+      explanation: 'Files start from `0666` and directories from `0777`; the umask removes write for group and everything for other: `0666 & ~027 = 640`, `0777 & ~027 = 750`.',
+    },
+    {
+      question: '`touch` fails with "No space left on device" but `df -h` shows 6.6G available. What do you check next?',
+      options: [
+        '`free -h`, because the page cache is full.',
+        '`df -i`, because the filesystem may have run out of inodes.',
+        'Nothing: df is wrong, reboot.',
+        '`ulimit -f`, because the file size limit was reached.',
+      ],
+      answer: 1,
+      explanation: 'Every file needs an inode, and ext4 has a fixed number of them. ENOSPC is returned for both blocks and inodes; `df -i` tells them apart. (A deleted-but-open file shows up in `df -h`, not as free space.)',
+    },
+    {
+      question: 'You deleted a 7.8 GiB log, `du` agrees it is gone, but `df` has not changed. What is the most likely cause?',
+      options: [
+        'The filesystem needs `fsck`.',
+        'The journal has not been flushed yet.',
+        'A process still has the file open, so its blocks cannot be freed; `lsof +L1` will show it.',
+        'The 5% root reserve is hiding the space.',
+      ],
+      answer: 2,
+      explanation: 'The inode lives on until the last file descriptor is closed. Restart the writer or truncate the file through `/proc/PID/fd/N`; next time, rotate logs so the writer reopens them.',
+    },
+  ],
+};
