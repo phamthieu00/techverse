@@ -98,6 +98,13 @@ export const scene: IslandScene = {
     { type: 'box', site: 'linux-networking-workshop', at: [0.6, 4.6], size: [2.0, 1.5, 1.2], color: '#2c3a4f', screen: '#8be36b' },
     { type: 'chimney', site: 'linux-networking-workshop', at: [2.2, 4.9], z: 1.2, h: 0.9, color: '#55607a', smoke: true },
 
+    // Rack Room: one tall dark cabinet, its lights in rows, and the crate it came in.
+    fiber([[0.1, 2.9], [0.2, 4.0], [-0.4, 4.7]]),
+    { type: 'box', site: 'rack-room', at: [-1.5, 4.7], size: [1.5, 1.2, 0.18], color: STONE },
+    { type: 'box', site: 'rack-room', at: [-1.35, 4.8], z: 0.18, size: [1.2, 0.95, 2.5], color: '#1b2250', windows: { rows: 6, cols: 3, color: MINT } },
+    { type: 'beacon', site: 'rack-room', at: [-0.75, 5.25], z: 2.8, color: FIBER },
+    { type: 'box', site: 'rack-room', at: [-0.3, 6.05], size: [0.55, 0.5, 0.4], color: '#8f7355' },
+
     // Network towers and greenery.
     { type: 'mast', at: [7.0, 1.2], h: 2.6, color: '#cfd8ff', signal: MINT },
     { type: 'mast', at: [-1.6, 6.4], h: 2.2, color: '#cfd8ff', signal: FIBER },

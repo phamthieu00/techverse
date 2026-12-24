@@ -9,9 +9,9 @@ This folder is mirrored in Vietnamese under [`../vi`](../vi/README.md). The two 
 | Document | What it covers |
 |---|---|
 | [Architecture](architecture.md) | Packages, the domain contract, traces, the learning shell, progress and sync, the API |
-| [Networking simulator](networking-simulator.md) | How the packet engine works, what it models faithfully and what it simplifies |
+| [Networking simulator](networking-simulator.md) | How the packet engine and the office of the Rack Room work, what they model faithfully and what they simplify |
 | [Authoring a domain](domain-authoring.md) | Adding an island, a building, a unit, a lab or a challenge |
-| [Design decisions](decisions.md) | Seven short architecture decision records |
+| [Design decisions](decisions.md) | Nine short architecture decision records |
 | [Development](development.md) | Setup, commands, the local stack, testing, conventions |
 | [Limitations](limitations.md) | What this release does not do, and known rough edges |
 
@@ -26,7 +26,9 @@ This folder is mirrored in Vietnamese under [`../vi`](../vi/README.md). The two 
 | Lab | Changes parameters (toggles, tables of routes or rules, numbers), runs the simulation and is checked against expected results |
 | Challenge | Gets a broken system, runs diagnostic commands whose output is computed from it, applies fixes and is scored |
 
-**Nine territories.** All nine islands are open, with 68 buildings and 291 units between them. Networking Island has ten buildings (OSI Gatehouse, TCP Castle, UDP Outpost, DNS Harbor, HTTP Exchange, Routing Mountain, TLS Lighthouse, Firewall Bastion, Load Balancer Plaza, Linux Networking Workshop) and 43 units, backed by a deterministic packet simulator. DevOps, Linux, Cloud, Security, Backend, Data and AI have seven buildings each that follow one pattern: a theory lesson, a visualization, a lab and a challenge, which makes 28 units per island and 196 across the seven. They run on small models written for each building. DevOps has two more buildings, described next.
+**Nine territories.** All nine islands are open, with 69 buildings and 298 units between them. Networking Island has eleven buildings and 50 units. Ten of the buildings (OSI Gatehouse, TCP Castle, UDP Outpost, DNS Harbor, HTTP Exchange, Routing Mountain, TLS Lighthouse, Firewall Bastion, Load Balancer Plaza, Linux Networking Workshop) are backed by a deterministic packet simulator; the eleventh is the Rack Room, described below. DevOps, Linux, Cloud, Security, Backend, Data and AI have seven buildings each that follow one pattern: a theory lesson, a visualization, a lab and a challenge, which makes 28 units per island and 196 across the seven. They run on small models written for each building. DevOps has two more buildings, also described below.
+
+**The Rack Room** on Networking Island shows the network of a small company in one picture: fibre modem, router with firewall, core switch, patch panel, two access switches, server, storage and battery in the rack, and an office with computers, a phone, a printer, a camera, Wi-Fi and a free laptop. The learner drags cables from hole to hole. Every machine shows its IP address, people show what stopped working for them, and coloured dots show the frames on the cables. Its seven units are two lessons (what each box in the rack does, and what an IP address is), a set of seven experiments with a guess before each one, two labs (the first patch cable, and wiring an empty rack) and two scored challenges (four faults on a Monday morning, and a loop that drowns the network).
 
 **The Operations Deck** on DevOps Island has two buildings and 21 units, and both work on the same simulated production cluster: three control-plane nodes, four workers, networking, storage, certificates, monitoring, and an online shop with customers. In the Command Deck the learner practises Docker, `kubectl` and Helm in nine guided labs and one scored challenge: releases and rollback, configuration, networking, data, node maintenance. In the Production Ops Room a pager reports what customers notice, and the learner finds the cause, repairs it and closes the page. There are 32 incidents in seven areas, a drill range to take them one at a time, and six scored shifts.
 

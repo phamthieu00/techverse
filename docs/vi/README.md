@@ -9,9 +9,9 @@ Thư mục này có bản tiếng Anh tương ứng ở [`../en`](../en/README.m
 | Tài liệu | Nội dung |
 |---|---|
 | [Kiến trúc](architecture.md) | Các package, hợp đồng domain, trace, khung học tập, tiến độ và đồng bộ, API |
-| [Bộ mô phỏng mạng](networking-simulator.md) | Engine gói tin hoạt động ra sao, phần nào mô phỏng trung thực và phần nào được giản lược |
+| [Bộ mô phỏng mạng](networking-simulator.md) | Engine gói tin và văn phòng của Phòng Tủ Rack hoạt động ra sao, phần nào mô phỏng trung thực và phần nào được giản lược |
 | [Viết nội dung cho một domain](domain-authoring.md) | Thêm một hòn đảo, toà nhà, bài học, lab hay thử thách |
-| [Các quyết định thiết kế](decisions.md) | Bảy bản ghi quyết định kiến trúc ngắn gọn |
+| [Các quyết định thiết kế](decisions.md) | Chín bản ghi quyết định kiến trúc ngắn gọn |
 | [Phát triển](development.md) | Cài đặt, lệnh, môi trường chạy cục bộ, kiểm thử, quy ước |
 | [Giới hạn](limitations.md) | Những gì bản phát hành này chưa làm, và các điểm còn thô |
 
@@ -26,7 +26,9 @@ Thư mục này có bản tiếng Anh tương ứng ở [`../en`](../en/README.m
 | Thực hành | Thay đổi tham số (công tắc, bảng route hay rule, con số), chạy mô phỏng và được chấm theo kết quả mong đợi |
 | Thử thách | Nhận một hệ thống đang hỏng, chạy lệnh chẩn đoán có đầu ra được tính từ chính hệ thống đó, áp dụng cách sửa và được chấm điểm |
 
-**Chín vùng lãnh thổ.** Cả chín đảo đều đã mở, với tổng cộng 68 toà nhà và 291 bài. Đảo Mạng máy tính có mười toà nhà (Cổng thành OSI, Lâu đài TCP, Tiền đồn UDP, Bến cảng DNS, Sàn giao dịch HTTP, Núi Định tuyến, Hải đăng TLS, Pháo đài Tường lửa, Quảng trường Cân bằng tải, Xưởng Mạng Linux) và 43 bài, chạy trên một bộ mô phỏng gói tin tất định. DevOps, Linux, Cloud, Bảo mật, Backend, Dữ liệu và AI mỗi đảo có bảy toà nhà theo cùng một khuôn: lý thuyết, trực quan, lab và thử thách, tức 28 bài mỗi đảo và 196 bài trên cả bảy đảo. Chúng chạy trên các mô hình nhỏ viết riêng cho từng toà nhà. DevOps có thêm hai toà nhà nữa, được mô tả ngay dưới đây.
+**Chín vùng lãnh thổ.** Cả chín đảo đều đã mở, với tổng cộng 69 toà nhà và 298 bài. Đảo Mạng máy tính có mười một toà nhà và 50 bài. Mười toà (Cổng thành OSI, Lâu đài TCP, Tiền đồn UDP, Bến cảng DNS, Sàn giao dịch HTTP, Núi Định tuyến, Hải đăng TLS, Pháo đài Tường lửa, Quảng trường Cân bằng tải, Xưởng Mạng Linux) chạy trên một bộ mô phỏng gói tin tất định; toà thứ mười một là Phòng Tủ Rack, được mô tả ở dưới. DevOps, Linux, Cloud, Bảo mật, Backend, Dữ liệu và AI mỗi đảo có bảy toà nhà theo cùng một khuôn: lý thuyết, trực quan, lab và thử thách, tức 28 bài mỗi đảo và 196 bài trên cả bảy đảo. Chúng chạy trên các mô hình nhỏ viết riêng cho từng toà nhà. DevOps có thêm hai toà nhà nữa, cũng được mô tả ở dưới.
+
+**Phòng Tủ Rack** trên đảo Mạng máy tính cho thấy mạng của một công ty nhỏ trong một khung hình: trong tủ có modem quang, router kiêm tường lửa, switch lõi, patch panel, hai switch truy cập, máy chủ, ổ lưu trữ và bộ lưu điện; ngoài văn phòng có máy tính, điện thoại, máy in, camera, Wi-Fi và một chiếc laptop còn trống. Người học kéo dây từ lỗ này sang lỗ khác. Máy nào cũng hiện địa chỉ IP của mình, ai bị hỏng việc gì thì hiện ngay việc đó, và các chấm màu là những khung tin đang chạy trên dây. Bảy bài gồm hai bài lý thuyết (mỗi chiếc hộp trong tủ làm gì, và địa chỉ IP là gì), một bộ bảy thử nghiệm phải đoán trước khi xem, hai lab (sợi dây nhảy đầu tiên, và đấu dây cho một tủ trống) và hai thử thách chấm điểm (bốn lỗi trong một sáng thứ Hai, và một vòng lặp làm ngộp cả mạng).
 
 **Boong Vận hành** trên đảo DevOps có hai toà nhà và 21 bài, cùng làm việc trên một cluster production mô phỏng: ba node control plane, bốn worker, mạng, lưu trữ, chứng chỉ, giám sát, và một cửa hàng trực tuyến đang có khách. Ở Boong Thực Hành, người học luyện Docker, `kubectl` và Helm qua chín bài lab có hướng dẫn và một thử thách chấm điểm: phát hành và rollback, cấu hình, mạng, dữ liệu, bảo trì node. Ở Phòng Trực Production, máy báo động kể lại điều khách hàng nhận thấy, còn người học tìm nguyên nhân, sửa rồi đóng báo động. Có 32 sự cố thuộc bảy nhóm, một bãi diễn tập để giải từng cái một, và sáu ca trực chấm điểm.
 

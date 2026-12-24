@@ -12,6 +12,10 @@ import { lesson as balancingEn } from './buildings/load-balancer-plaza/lessons/b
 import { lesson as balancingVi } from './buildings/load-balancer-plaza/lessons/balancing-fundamentals.vi';
 import { lesson as layersEn } from './buildings/osi-gatehouse/lessons/layers-and-encapsulation.en';
 import { lesson as layersVi } from './buildings/osi-gatehouse/lessons/layers-and-encapsulation.vi';
+import { lesson as insideTheRackEn } from './buildings/rack-room/lessons/inside-the-rack.en';
+import { lesson as insideTheRackVi } from './buildings/rack-room/lessons/inside-the-rack.vi';
+import { lesson as whatIsAnIpEn } from './buildings/rack-room/lessons/what-is-an-ip.en';
+import { lesson as whatIsAnIpVi } from './buildings/rack-room/lessons/what-is-an-ip.vi';
 import { lesson as routingTablesEn } from './buildings/routing-mountain/lessons/routing-tables.en';
 import { lesson as routingTablesVi } from './buildings/routing-mountain/lessons/routing-tables.vi';
 import { lesson as subnettingEn } from './buildings/routing-mountain/lessons/subnetting.en';
@@ -35,6 +39,8 @@ const pairs: [name: string, en: Lesson, vi: Lesson][] = [
   ['udp-datagrams', udpDatagramsEn, udpDatagramsVi],
   ['balancing-fundamentals', balancingEn, balancingVi],
   ['namespaces-bridges-and-hooks', workshopEn, workshopVi],
+  ['inside-the-rack', insideTheRackEn, insideTheRackVi],
+  ['what-is-an-ip', whatIsAnIpEn, whatIsAnIpVi],
 ];
 
 describe.each(pairs)('lesson %s', (_name, en, vi) => {

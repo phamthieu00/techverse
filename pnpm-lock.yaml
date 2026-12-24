@@ -452,6 +452,12 @@ importers:
       '@techverse/lab-engine':
         specifier: workspace:*
         version: link:../../packages/lab-engine
+      '@techverse/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
 
   domains/security:
     dependencies:

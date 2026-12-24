@@ -22,7 +22,7 @@ export const manifest: DomainManifest = {
   map: { x: 1800, y: 1040 },
   scene,
   progress: DEFAULT_PROGRESS,
-  learningPath: ['osi-gatehouse', 'routing-mountain', 'tcp-castle', 'udp-outpost', 'dns-harbor', 'http-exchange', 'tls-lighthouse', 'firewall-bastion', 'linux-networking-workshop', 'load-balancer-plaza'],
+  learningPath: ['rack-room', 'osi-gatehouse', 'routing-mountain', 'tcp-castle', 'udp-outpost', 'dns-harbor', 'http-exchange', 'tls-lighthouse', 'firewall-bastion', 'linux-networking-workshop', 'load-balancer-plaza'],
   districts: [
     {
       id: 'transport-heights',
@@ -192,8 +192,34 @@ export const manifest: DomainManifest = {
     {
       id: 'operations-flats',
       name: L('Operations Flats', 'Bãi Vận hành'),
-      description: L('Where networks are run day to day: spreading load and working with real interfaces.', 'Nơi mạng được vận hành hằng ngày: phân tải và làm việc với giao diện mạng thật.'),
+      description: L('Where networks are run day to day: cables and switches, spreading load, and working with real interfaces.', 'Nơi mạng được vận hành hằng ngày: dây và switch, phân tải, và làm việc với giao diện mạng thật.'),
       buildings: [
+        {
+          id: 'rack-room',
+          site: 'rack-room',
+          status: 'open',
+          name: L('Rack Room', 'Phòng Tủ Rack'),
+          summary: L('The whole network of a small company in one cabinet: plug a cable in, pull it out, and see who notices.', 'Trọn mạng của một công ty nhỏ trong một chiếc tủ: cắm một sợi dây, rút nó ra, và xem ai nhận ra.'),
+          topics: [
+            L('What an IP address is', 'Địa chỉ IP là gì'),
+            L('Router, switch, patch panel, modem and access point', 'Router, switch, patch panel, modem và bộ phát Wi-Fi'),
+            L('What happens when a cable goes in or comes out', 'Chuyện gì xảy ra khi cắm hoặc rút dây'),
+            L('DHCP, gateway and DNS server', 'DHCP, gateway và máy chủ DNS'),
+            L('VLANs, access ports and trunks', 'VLAN, cổng access và cổng trunk'),
+            L('Power over Ethernet and the battery unit', 'Cấp điện qua dây mạng (PoE) và bộ lưu điện'),
+            L('Spanning Tree and broadcast storms', 'Spanning Tree và bão broadcast'),
+          ],
+          load: () => import('./buildings/rack-room').then((module) => module.content),
+          units: [
+            unit('rack-room', 'inside-the-rack', 'theory', 9, L('Inside the rack', 'Bên trong tủ rack'), L('What each box does, where the cables go, and what stops when one comes out.', 'Mỗi chiếc hộp làm gì, dây chạy đi đâu, và rút một sợi thì cái gì dừng lại.')),
+            unit('rack-room', 'what-is-an-ip', 'theory', 9, L('What is an IP address?', 'Địa chỉ IP là gì?'), L('How to read one, who hands it out, and what it tells you when something is wrong.', 'Cách đọc, ai phát ra nó, và nó nói lên điều gì khi có trục trặc.')),
+            unit('rack-room', 'plug-and-pull', 'visualization', 15, L('Plug it in, pull it out', 'Cắm vào, rút ra'), L('Seven things to do to a running office. Guess first, then watch the packets.', 'Bảy việc để làm với một văn phòng đang chạy. Đoán trước, rồi xem các gói tin.')),
+            unit('rack-room', 'first-patch', 'lab', 12, L('Your first patch cable', 'Sợi dây nhảy đầu tiên'), L('Get your laptop online from a dead wall socket, and give it three different addresses.', 'Đưa laptop lên mạng từ một ổ tường chết, và cho nó ba địa chỉ khác nhau.')),
+            unit('rack-room', 'wire-the-office', 'lab', 18, L('Wire the office', 'Đấu dây cả văn phòng'), L('An empty patch panel, fourteen cables, and nine devices that want to go online.', 'Một patch panel trống, mười bốn sợi dây, và chín thiết bị đang chờ lên mạng.')),
+            unit('rack-room', 'monday-tickets', 'challenge', 15, L('Four tickets on Monday', 'Bốn phiếu sáng thứ Hai'), L('Somebody tidied up the rack over the weekend. Four things no longer work.', 'Cuối tuần có người dọn dẹp tủ rack. Bốn thứ không còn chạy nữa.')),
+            unit('rack-room', 'the-loop', 'challenge', 12, L('The loop', 'Vòng lặp'), L('One cable, plugged back in with the best of intentions, stops a whole company.', 'Một sợi dây được cắm lại với ý tốt đã làm cả công ty tê liệt.')),
+          ],
+        },
         {
           id: 'load-balancer-plaza',
           site: 'load-balancer-plaza',

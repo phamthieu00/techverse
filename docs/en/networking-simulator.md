@@ -1,6 +1,8 @@
 # Networking simulator
 
-Networking Island is backed by a packet simulator in `domains/networking/src/sim`. It is plain TypeScript with no clock and no randomness: the same network and the same calls always produce the same trace. Every packet animation, every table in the inspector and every line of diagnostic output comes from it, not from hand-written scripts.
+Ten of the eleven buildings on Networking Island are backed by a packet simulator in `domains/networking/src/sim`. The eleventh, the Rack Room, has a model of its own: see [the office simulator](#the-office-simulator).
+
+The packet simulator is plain TypeScript with no clock and no randomness: the same network and the same calls always produce the same trace. Every packet animation, every table in the inspector and every line of diagnostic output comes from it, not from hand-written scripts.
 
 ## Model
 
@@ -42,7 +44,7 @@ Connection tracking marks a flow as new until a reply has been seen, so a retran
 
 The simulator teaches mechanisms, not performance or every corner of the RFCs:
 
-- IPv4 only; no IPv6, VLANs or dynamic routing protocols; one path per destination.
+- IPv4 only; no IPv6, no VLANs (the office simulator has them) and no dynamic routing protocols; one path per destination.
 - No congestion control, window scaling, MSS enforcement, fragmentation or packet loss other than what the network's configuration causes.
 - No ICMP redirects. When a router forwards a packet back out of the interface it arrived on, the packet simply continues to the next hop.
 - No `output` chain; firewalls filter `input` and `forward` only.
@@ -50,9 +52,35 @@ The simulator teaches mechanisms, not performance or every corner of the RFCs:
 - TLS does no real cryptography. Keys are names, and a signature "verifies" when the signer's key id equals the issuer's. What is faithful is the order of messages, what travels encrypted, record sizes, chain building, date and name checks, and which alert each failure produces. The simulated "now" is fixed.
 - "The internet" is a single router, not a model of transit networks.
 
+## The office simulator
+
+The Rack Room (`src/buildings/rack-room`) asks what happens to a whole office when somebody moves a cable. That needs many machines talking at once and a network that changes at any moment, so there is no trace. `office/world.ts` is a world that runs forward: `advance(ms)` moves its clock, and nothing else does. It uses no random numbers and never reads the real time, so the same actions at the same moments give the same result.
+
+| Module | What it models |
+|---|---|
+| `office/hardware.ts` | The devices: ports, copper and fibre, watts, start-up time, MAC address, and the wires in the wall between the sockets and the patch panel |
+| `office/setup.ts` | Everything a person can change, as plain data: cables, power plugs, the breaker, the VLAN of each switch port, Spanning Tree per switch, and address settings |
+| `office/world.ts` | Electricity (mains, battery, Power over Ethernet with a budget), links that come up and go down, switches with a MAC table per VLAN, access ports and tagged trunks, flooding, Spanning Tree and broadcast storms |
+| `office/endpoints.ts` | Hosts: DHCP in four messages, a 169.254 address when nobody answers, a check for duplicate addresses, ARP, the choice between neighbour and gateway, DNS. The router: one address per VLAN, address pools, who may talk to whom, NAT. The provider, with every website |
+
+Each person needs something, such as a website, the printer or a phone call. The host tries it again and again with real frames through this model. When no answer comes back it says what it knows itself: no link, no address, a silent gateway, no DNS. Faces, bubbles, lights and dots show that state; none of it is scripted.
+
+`jobs/` holds the experiments, labs and challenges. An objective is a question about the state of the office. In a lab with steps, a step once done stays done; otherwise everything has to be true at the same moment.
+
+It simplifies more than the packet simulator does:
+
+- The order of events is real, the speed is not. A frame takes 170 to 300 ms per cable instead of microseconds, and the battery drains 30 times faster than a real one.
+- Spanning Tree arrives at its result in one go instead of exchanging messages, and the root is always the core switch, or the first access switch when the core is off.
+- A question is one packet and its answer. There is no TCP handshake, no TLS and no retransmission; the application simply asks again.
+- Trunks drop frames without a tag: there is no native VLAN. MAC table entries do not age, but they go when a port loses its link or the tree changes. DHCP leases never run out.
+- The switches together carry at most 150 frames at once and drop the rest. Only a loop gets there, and this is what a storm looks like here.
+- IPv4 only, with a /24 for each VLAN. Wi-Fi is always joined and has no password.
+
 ## Tests
 
 `sim/*.test.ts` cover address arithmetic, longest-prefix match, NAT and port forwarding, firewall order and counters, conntrack, TCP sequence numbers and teardown, SYN retransmission timing, DNS chains and failures, TLS validation outcomes and HTTP status codes. Routing Mountain and Firewall Bastion have their own tests that the labs pass with the intended answer and that only the intended fix solves the challenge.
+
+The Rack Room has three test files of its own. `office/world.test.ts` checks the rules: who loses what when a cable goes, VLANs, loops, power. `jobs/jobs.test.ts` checks that no job solves itself, that each one is solved by its own steps even when they are repeated impatiently, and that other repairs count. `view/RackRoom.test.tsx` drags cables, uses the keyboard and works through the screens.
 
 Every domain also runs `auditDomainContent` (`content.test.ts`). It loads every open building and checks the following:
 - every unit listed in the manifest has content;

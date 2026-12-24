@@ -1,6 +1,8 @@
 # Bộ mô phỏng mạng
 
-Đảo Mạng máy tính chạy trên một bộ mô phỏng gói tin trong `domains/networking/src/sim`. Đó là TypeScript thuần, không đồng hồ, không ngẫu nhiên: cùng một mạng và cùng các lời gọi luôn cho ra cùng một trace. Mọi chuyển động của gói tin, mọi bảng trong phần soi gói tin và mọi dòng đầu ra của lệnh chẩn đoán đều đến từ nó, không phải từ kịch bản viết tay.
+Mười trong mười một toà nhà của đảo Mạng máy tính chạy trên một bộ mô phỏng gói tin trong `domains/networking/src/sim`. Toà thứ mười một, Phòng Tủ Rack, có mô hình riêng: xem [bộ mô phỏng văn phòng](#bộ-mô-phỏng-văn-phòng).
+
+Bộ mô phỏng gói tin là TypeScript thuần, không đồng hồ, không ngẫu nhiên: cùng một mạng và cùng các lời gọi luôn cho ra cùng một trace. Mọi chuyển động của gói tin, mọi bảng trong phần soi gói tin và mọi dòng đầu ra của lệnh chẩn đoán đều đến từ nó, không phải từ kịch bản viết tay.
 
 ## Mô hình
 
@@ -42,7 +44,7 @@ Connection tracking coi một luồng là mới cho tới khi thấy gói trả 
 
 Bộ mô phỏng dạy cơ chế, không dạy hiệu năng hay mọi ngóc ngách của các RFC:
 
-- Chỉ IPv4; không IPv6, VLAN hay giao thức định tuyến động; mỗi đích một đường đi.
+- Chỉ IPv4; không IPv6, không VLAN (bộ mô phỏng văn phòng thì có) và không giao thức định tuyến động; mỗi đích một đường đi.
 - Không có kiểm soát tắc nghẽn, window scaling, áp đặt MSS, phân mảnh, hay mất gói nào ngoài những gì cấu hình mạng gây ra.
 - Không có ICMP redirect. Khi một router chuyển tiếp gói tin ra lại chính interface nó vừa đi vào, gói tin cứ thế đi tiếp tới hop kế.
 - Không có chain `output`; tường lửa chỉ lọc `input` và `forward`.
@@ -50,9 +52,35 @@ Bộ mô phỏng dạy cơ chế, không dạy hiệu năng hay mọi ngóc ngá
 - TLS không làm mật mã thật. Khoá chỉ là tên, và một chữ ký được coi là "hợp lệ" khi id khoá của bên ký trùng với id khoá của bên phát hành. Phần trung thực là thứ tự thông điệp, phần nào được mã hoá, kích thước record, cách dựng chuỗi, kiểm tra ngày và tên, và mỗi lỗi sinh ra alert nào. "Hiện tại" trong mô phỏng là một mốc cố định.
 - "Internet" chỉ là một router, không phải mô hình của các mạng trung chuyển.
 
+## Bộ mô phỏng văn phòng
+
+Phòng Tủ Rack (`src/buildings/rack-room`) đặt câu hỏi: cả văn phòng ra sao khi có người chuyển một sợi dây? Muốn trả lời thì phải có nhiều máy nói chuyện cùng lúc và một mạng thay đổi bất cứ khi nào, nên ở đây không có trace. `office/world.ts` là một thế giới chạy tới: `advance(ms)` đẩy đồng hồ của nó, và không gì khác làm được việc đó. Nó không dùng số ngẫu nhiên và không bao giờ đọc giờ thật, nên cùng những thao tác vào cùng những thời điểm luôn cho cùng kết quả.
+
+| Module | Mô phỏng điều gì |
+|---|---|
+| `office/hardware.ts` | Các thiết bị: cổng, dây đồng và sợi quang, công suất, thời gian khởi động, địa chỉ MAC, và dây đi trong tường từ ổ mạng tới patch panel |
+| `office/setup.ts` | Mọi thứ con người thay đổi được, dưới dạng dữ liệu thuần: dây, phích điện, cầu dao, VLAN của từng cổng switch, Spanning Tree trên từng switch, và thiết lập địa chỉ |
+| `office/world.ts` | Điện (điện lưới, pin, Power over Ethernet có hạn mức), tín hiệu bật và tắt, switch có bảng MAC theo từng VLAN, cổng access và trunk gắn nhãn, việc gửi tràn ra mọi cổng, Spanning Tree và bão broadcast |
+| `office/endpoints.ts` | Máy trạm: DHCP bốn thông điệp, địa chỉ 169.254 khi không ai trả lời, kiểm tra trùng địa chỉ, ARP, lựa chọn giữa hàng xóm và gateway, DNS. Router: mỗi VLAN một địa chỉ, các dải cấp phát, ai được nói với ai, NAT. Nhà mạng, cùng mọi trang web |
+
+Mỗi người cần một điều gì đó, ví dụ một trang web, máy in hay một cuộc gọi. Máy của họ thử đi thử lại việc ấy bằng những khung tin thật sự đi qua mô hình này. Khi không có câu trả lời, nó nói điều chính nó biết: không có tín hiệu, không có địa chỉ, gateway im lặng, không có DNS. Nét mặt, bong bóng thoại, đèn và các chấm chạy đều thể hiện trạng thái đó; không có gì soạn sẵn theo kịch bản.
+
+`jobs/` chứa các thử nghiệm, lab và thử thách. Một mục tiêu là một câu hỏi về trạng thái của văn phòng. Trong lab đi theo từng bước, bước nào xong là xong hẳn; còn lại thì mọi thứ phải đúng cùng một lúc.
+
+Nó giản lược nhiều hơn bộ mô phỏng gói tin:
+
+- Thứ tự sự việc là thật, tốc độ thì không. Một khung tin mất 170 tới 300 ms trên mỗi sợi dây thay vì vài micro giây, và pin cạn nhanh gấp 30 lần ngoài đời.
+- Spanning Tree ra kết quả ngay một lần thay vì trao đổi thông điệp, và gốc luôn là switch lõi, hoặc switch truy cập đầu tiên khi switch lõi tắt.
+- Một câu hỏi là một gói tin và câu trả lời của nó. Không có bắt tay TCP, không có TLS, không có gửi lại; ứng dụng chỉ đơn giản là hỏi lại.
+- Trunk bỏ các khung tin không có nhãn: không có native VLAN. Mục trong bảng MAC không hết hạn theo thời gian, nhưng biến mất khi cổng mất tín hiệu hoặc khi cây thay đổi. Lease của DHCP không bao giờ hết hạn.
+- Tất cả switch cộng lại chở được tối đa 150 khung tin cùng lúc, phần dư bị bỏ. Chỉ một vòng lặp mới chạm tới mức đó, và đấy là hình dạng của một cơn bão ở đây.
+- Chỉ IPv4, mỗi VLAN một dải /24. Wi-Fi lúc nào cũng đã kết nối và không có mật khẩu.
+
 ## Kiểm thử
 
 `sim/*.test.ts` bao phủ: số học địa chỉ, longest-prefix match, NAT và port forward, thứ tự và bộ đếm của tường lửa, conntrack, số thứ tự TCP và đóng kết nối, thời gian gửi lại SYN, chuỗi phân giải DNS và các lỗi, kết quả kiểm tra TLS, status code HTTP. Núi Định tuyến và Pháo đài Tường lửa có test riêng, kiểm tra rằng lab đạt với đáp án mong muốn và chỉ cách sửa đúng mới giải được thử thách.
+
+Phòng Tủ Rack có ba file test riêng. `office/world.test.ts` kiểm tra các quy tắc: rút dây nào thì ai mất gì, VLAN, vòng lặp, điện. `jobs/jobs.test.ts` kiểm tra rằng không nhiệm vụ nào tự giải được mình, nhiệm vụ nào cũng giải được bằng chính các bước của nó, kể cả khi người học sốt ruột bấm đi bấm lại, và các cách sửa khác cũng được tính. `view/RackRoom.test.tsx` kéo dây, dùng bàn phím và đi qua các màn hình.
 
 Mọi domain cũng chạy `auditDomainContent` (`content.test.ts`). Nó tải mọi toà nhà mở và kiểm tra:
 - mọi bài học khai báo trong manifest đều có nội dung;
