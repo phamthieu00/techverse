@@ -1,6 +1,22 @@
 /* Styles for the parts of the UI kit that live inside React Flow or SVG, where
    utility classes do not reach. Everything else uses Tailwind utilities. */
 
+/* --- Full screen ----------------------------------------------------------- */
+
+/* A view that covers the window; see useFullscreen. It stays visible when what is behind it is hidden. */
+.tv-full {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  box-sizing: border-box;
+  padding: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 0;
+  background: var(--color-night-950);
+  visibility: visible;
+}
+
 /* --- Topology canvas ------------------------------------------------------ */
 
 .tv-topology {

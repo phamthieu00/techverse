@@ -8,6 +8,8 @@ export const TEXT = {
   board: L('Board', 'Bảng'),
   roomHint: L('Drag to look around. Click the screen to sit down.', 'Kéo để nhìn quanh. Bấm vào màn hình để ngồi vào bàn.'),
   sitDown: L('Sit down at the terminal', 'Ngồi vào terminal'),
+  showSheet: L('Show the job sheet', 'Hiện nhiệm vụ'),
+  hideSheet: L('Hide the job sheet', 'Ẩn nhiệm vụ'),
 
   log: L('Terminal output', 'Nội dung terminal'),
   input: L('Command line', 'Dòng lệnh'),

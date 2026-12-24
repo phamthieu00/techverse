@@ -76,6 +76,8 @@ Việc phát lại là một reducer thuần (`playerReducer`): phát, tạm d�
 - **Thực hành** (`LabView`): một biểu mẫu tham số sinh từ schema của lab (công tắc, lựa chọn, số, văn bản, bảng chỉnh sửa được), nút Chạy, danh sách kết quả được kiểm tra theo kết quả thực tế, nút Đặt lại. Các pha theo `labTransition` (idle → ready → running → succeeded / failed). Cấu hình được làm sạch theo schema trước khi dùng, nên giá trị cũ còn lưu không thể làm hỏng một lần chạy.
 - **Thử thách** (`ChallengeView`): bối cảnh, triệu chứng dưới dạng trace phát lại được, lệnh chẩn đoán có đầu ra tính từ kịch bản đang hỏng, gợi ý theo từng mức, các cách sửa được áp dụng rồi mô phỏng lại, và điểm số (`scoreChallenge`: 100, trừ 15 cho mỗi gợi ý và 20 cho mỗi lần sửa sai, không thấp hơn 20).
 
+Trình phát trace và phòng thực hành có thể chiếm toàn màn hình (`useFullscreen` trong `packages/ui`). Bản thân khung nhìn phủ kín cửa sổ nhờ class `tv-full`, còn trình duyệt được yêu cầu đưa cả trang lên toàn màn hình. Nhờ vậy ô tìm kiếm và các hộp thoại khác vẫn mở được ở phía trên, và khi trình duyệt từ chối hoặc không hỗ trợ toàn màn hình cho trang web, khung nhìn vẫn lấp đầy cửa sổ.
+
 Một bài học cũng có thể tự cung cấp component React riêng khi các màn hình dùng chung không phù hợp (xem [viết nội dung cho một domain](domain-authoring.md#bài-có-giao-diện-riêng)). Các bài làm trên terminal dùng chung một component như vậy, được mô tả ngay dưới đây.
 
 ## Phòng thực hành

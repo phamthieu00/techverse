@@ -96,8 +96,9 @@ export function BuildingShell({ domain, building, unitId, onSelectUnit, onExit, 
 
   const accent = { '--tv-domain': domain.palette.primary } as CSSProperties;
 
+  // While a view is full screen, everything behind it is hidden, so that the Tab key cannot get lost there.
   return (
-    <div className="flex h-full min-h-0 flex-col bg-night-950 text-ink" style={accent}>
+    <div className="flex h-full min-h-0 flex-col bg-night-950 text-ink has-[.tv-full]:invisible" style={accent}>
       <header className="flex-none border-b border-line bg-night-900/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1480px] items-center gap-3 px-4 py-2.5 sm:px-6">
           <Button size="sm" variant="ghost" icon="chevron-left" onClick={onExit} className="flex-none">

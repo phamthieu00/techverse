@@ -40,6 +40,8 @@ const ICONS = {
   bridge: { d: 'M3 17h18M3 9v8M21 9v8M3 10c3 4 6 4 9 0 3 4 6 4 9 0M8 12.6V17M16 12.6V17' },
   ladder: { d: 'M7 3v18M17 3v18M7 7h10M7 12h10M7 17h10' },
   topology: { d: 'M5 5h4v4H5zM15 5h4v4h-4zM10 15h4v4h-4zM9 7h6M7 9l4 6M17 9l-4 6' },
+  expand: { d: 'M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15' },
+  collapse: { d: 'M9 4.5V9H4.5M19.5 9H15V4.5M15 19.5V15h4.5M4.5 15H9v4.5' },
 } as const;
 
 export type IconName = keyof typeof ICONS;

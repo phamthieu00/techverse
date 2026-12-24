@@ -110,6 +110,8 @@ When none of the four shared views fits, a unit can bring its own React componen
 
 Import the component lazily with the rest of the building, so that the map does not pay for it. The content audit cannot look inside a custom unit, so write its tests yourself, both languages included. The jobs of the Hacker Room (`domains/hacking/src/buildings/hacker-room`) and the labs of the Command Deck (`domains/devops/src/buildings/ops-bench`) are the worked examples.
 
+If your component gains from more space, use `useFullscreen` and `FullscreenButton` from `@techverse/ui`: put `frame` on the element that should grow, and give that element the class `tv-full` while `full` is true.
+
 If the unit is work at a terminal, start from `PracticeRoom` in `@techverse/practice-room`. It brings the shell, the 3D room, the checklist with hints and score, and replay after a reload; you write the commands of your subject and the jobs. See [the practice room](architecture.md#the-practice-room) for what goes where.
 
 ## Text and translation

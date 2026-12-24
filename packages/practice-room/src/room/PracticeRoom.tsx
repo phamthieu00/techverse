@@ -2,7 +2,7 @@ import { useReducer, useRef, useState, type ComponentType } from 'react';
 import type { CustomUnitProps } from '@techverse/domain-contracts';
 import { useT, type LocalizedText } from '@techverse/i18n';
 import { scoreChallenge } from '@techverse/lab-engine';
-import { Badge, Button, cx, Icon, RichText, type IconName } from '@techverse/ui';
+import { Badge, Button, cx, FullscreenButton, Icon, RichText, useFullscreen, type IconName } from '@techverse/ui';
 import { JobRun, type Job, type Objective } from '../job';
 import type { InputEvent, Session } from '../shell/session';
 import type { ViewId } from './camera';
@@ -119,6 +119,9 @@ export function PracticeRoom<S extends Session, P extends string, J extends Job<
   const [view, setView] = useState<ViewId>(run.events.length > 0 ? 'terminal' : 'room');
   const [input, setInput] = useState('');
   const [asking, setAsking] = useState(false);
+  const { frame, full, toggle } = useFullscreen<HTMLDivElement>();
+  // Only in full screen: outside it there is always room for the job sheet.
+  const [sheet, setSheet] = useState(true);
   const prompt = useRef<HTMLInputElement>(null);
   const keyboard = useRef<KeyboardHandle | null>(null);
 
@@ -133,11 +136,20 @@ export function PracticeRoom<S extends Session, P extends string, J extends Job<
     if (next === 'terminal') focusPrompt();
   };
 
+  const resize = () => {
+    // Where the sheet would lie under the stage it starts closed, so that the stage gets the screen.
+    if (!full) setSheet(window.innerWidth >= 1280);
+    toggle();
+    if (view === 'terminal') focusPrompt();
+  };
+
   const send = (event: InputEvent) => {
-    const before = run.finished;
+    const { finished: before, phase } = run;
     const editing = run.session.editor !== null;
     run.send(event);
     store(key, { events: run.events, revealed });
+    // A new phase, or the end, has something to say.
+    if (run.phase !== phase || run.finished !== before) setSheet(true);
     if (run.finished && !before) {
       const attempts = run.mistakes + 1;
       onComplete({ score: job.scored ? scoreChallenge(hintsUsed, run.mistakes) : 100, hintsUsed, attempts });
@@ -172,8 +184,27 @@ export function PracticeRoom<S extends Session, P extends string, J extends Job<
   const earlier = run.phases.slice(0, run.phases.indexOf(run.phase));
 
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_390px]">
-      <Stage run={shown} name={setup.name} side={{ label: setup.side.label, icon: setup.side.icon, screen: <Screen run={run} /> }} rack={setup.rack(run)} view={view} onView={look} reducedMotion={reducedMotion} keyboard={keyboard}>
+    <div ref={frame} className={full ? 'tv-full flex flex-col gap-3 xl:flex-row' : 'grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_390px]'}>
+      <Stage
+        run={shown}
+        name={setup.name}
+        side={{ label: setup.side.label, icon: setup.side.icon, screen: <Screen run={run} /> }}
+        rack={setup.rack(run)}
+        view={view}
+        onView={look}
+        reducedMotion={reducedMotion}
+        keyboard={keyboard}
+        actions={
+          <>
+            {full && (
+              <Button size="sm" icon="flag" aria-label={t(sheet ? TEXT.hideSheet : TEXT.showSheet)} title={t(sheet ? TEXT.hideSheet : TEXT.showSheet)} onClick={() => setSheet(!sheet)}>
+                <span className="hidden sm:inline">{t(sheet ? TEXT.hideSheet : TEXT.showSheet)}</span>
+              </Button>
+            )}
+            <FullscreenButton full={full} onClick={resize} />
+          </>
+        }
+      >
         <Terminal
           session={run.session}
           welcome={setup.welcome}
@@ -186,7 +217,7 @@ export function PracticeRoom<S extends Session, P extends string, J extends Job<
         />
       </Stage>
 
-      <div className="flex min-w-0 flex-col gap-3">
+      <div className={full && !sheet ? 'hidden' : cx('flex min-w-0 flex-col gap-3', full && 'max-h-[45%] flex-none overflow-y-auto overscroll-contain xl:max-h-none xl:w-[390px]')}>
         <section className="rounded-2xl border bg-night-900/70 p-4" style={{ borderColor: `color-mix(in srgb, ${mood.color} 45%, transparent)` }} aria-live="polite">
           <h3 className="flex items-center gap-2 font-display text-sm font-semibold" style={{ color: mood.color }}>
             <Icon name={mood.icon} size={16} />

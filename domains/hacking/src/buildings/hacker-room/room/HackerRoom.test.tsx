@@ -99,6 +99,23 @@ describe('the room', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('gives the whole screen to the room, and brings the job sheet back when it has news', () => {
+    open(firstContact);
+    const sheet = () => screen.getByRole('heading', { name: 'Objectives' }).closest('.hidden') === null;
+    fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+    // The window of the test is 1024 px wide, where the sheet would take height from the room.
+    expect(sheet()).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Show the job sheet' }));
+    expect(sheet()).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the job sheet' }));
+    type('cat scope.txt');
+    expect(sheet()).toBe(false);
+    type(...firstContact.objectives.filter((objective) => objective.phase === 'attack').flatMap((objective) => objective.commands));
+    expect(sheet()).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Exit full screen' }));
+    expect(screen.queryByRole('button', { name: /job sheet/ })).toBeNull();
+  });
+
   it('survives a damaged save and speaks Vietnamese', () => {
     sessionStorage.setItem('techverse.hacker-room.hacking.hacker-room.first-contact', '{"events":[{"kind":"line"}]}');
     open(firstContact, vi.fn(), 'vi');

@@ -52,8 +52,8 @@ const even = (value: number): number => 2 * Math.round(value / 2);
 
 /** The main screen is as large as the stage allows; everything else is placed around it. */
 export function roomLayout(stage: Size): RoomLayout {
-  const width = even(clamp(stage.width - 56, 280, 960));
-  const height = even(clamp(stage.height - 128, 260, 600));
+  const width = even(clamp(stage.width - 56, 280, 1400));
+  const height = even(clamp(stage.height - 128, 260, 900));
   const desk = height / 2 + 86;
   return {
     screen: { width, height, x: 0, y: 0, z: 0, turn: 0 },
@@ -78,7 +78,8 @@ export function cameraFor(view: ViewId, stage: Size, look: Look = RESTING): Came
     case 'side':
       return facing(room.side, 70);
     case 'room': {
-      const seen = clamp(stage.width * 2.1, 1150, 2300);
+      // A larger screen pushes the things beside it outwards, so there is more to take in.
+      const seen = clamp(stage.width * 2.1, 1150, room.screen.width + 1460);
       return { target: [30, -40, -40], distance: (PERSPECTIVE * seen) / stage.width, yaw: look.yaw, pitch: look.pitch };
     }
   }

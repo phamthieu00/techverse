@@ -76,6 +76,8 @@ Playback is a pure reducer (`playerReducer`): play, pause, step, seek, speed, an
 - **Lab** (`LabView`): a parameter form generated from the lab's schema (toggles, selects, numbers, text, editable tables), Run, a checklist evaluated against the result, Reset. Phases follow `labTransition` (idle → ready → running → succeeded / failed). Configurations are sanitized against the schema before use, so stale stored values cannot break a run.
 - **Challenge** (`ChallengeView`): a brief, the symptom as a replayable trace, diagnostic commands whose output is computed from the broken scenario, progressive hints, candidate fixes that are applied and re-simulated, and a score (`scoreChallenge`: 100, minus 15 per hint and 20 per wrong fix, never below 20).
 
+The trace viewer and the practice room can take the whole screen (`useFullscreen` in `packages/ui`). The view itself covers the window, through the class `tv-full`, and the browser is asked to show the page as a whole full screen. So search and the other dialogs still open on top of it, and where the browser refuses, or has no full screen for pages, the view still fills the window.
+
 A unit may also supply its own React component when the shared views do not fit (see [authoring a domain](domain-authoring.md#a-unit-of-your-own)). Units done at a terminal share one such component, described next.
 
 ## The practice room

@@ -14,6 +14,9 @@
   /* A sideways drag looks around; an upright one still scrolls the page. */
   touch-action: pan-y;
 }
+/* In full screen the stage takes all the height the toolbar leaves. */
+.tv-full .hr-frame { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.tv-full .hr-stage { flex: 1; height: auto; min-height: 300px; }
 .hr-stage[data-view='room'] { cursor: grab; }
 .hr-stage[data-view='room']:active { cursor: grabbing; }
 

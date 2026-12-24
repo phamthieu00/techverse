@@ -144,12 +144,14 @@ interface StageProps {
   onView: (view: ViewId) => void;
   reducedMotion: boolean;
   keyboard: Ref<KeyboardHandle>;
+  /** Buttons at the end of the toolbar. */
+  actions: ReactNode;
   /** The terminal, shown on the main screen. */
   children: ReactNode;
 }
 
 /** The room in CSS 3D: flat elements placed in space, so the text on the screens stays text. */
-export function Stage({ run, name, side: second, rack, view, onView, reducedMotion, keyboard, children }: StageProps) {
+export function Stage({ run, name, side: second, rack, view, onView, reducedMotion, keyboard, actions, children }: StageProps) {
   const t = useT();
   const stage = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 960, height: 620 });
@@ -202,6 +204,7 @@ export function Stage({ run, name, side: second, rack, view, onView, reducedMoti
             { value: 'side', label: t(second.label), icon: second.icon },
           ]}
         />
+        <div className="ml-auto flex items-center gap-2">{actions}</div>
       </div>
       <div
         ref={stage}

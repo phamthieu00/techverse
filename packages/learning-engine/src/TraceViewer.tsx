@@ -1,7 +1,7 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useT } from '@techverse/i18n';
 import type { StepStatus, Trace } from '@techverse/lab-engine';
-import { Badge, Icon, Ladder, PacketInspector, PlayerControls, RichText, Segmented, Timeline, TopologyCanvas, stepColor } from '@techverse/ui';
+import { Badge, FullscreenButton, Icon, Ladder, PacketInspector, PlayerControls, RichText, Segmented, Timeline, TopologyCanvas, cx, stepColor, useFullscreen } from '@techverse/ui';
 import { bus } from './bus';
 import { TEXT } from './text';
 import { useTracePlayer } from './useTracePlayer';
@@ -37,6 +37,7 @@ export interface TraceViewerProps {
 export function TraceViewer({ trace, unitId, scenarioId, defaultView = 'topology', autoPlay = false, reducedMotion, onFinish }: TraceViewerProps) {
   const t = useT();
   const [view, setView] = useState<View>(defaultView);
+  const { frame, full, toggle } = useFullscreen<HTMLDivElement>();
 
   // Tell the bus what the simulation is doing. These events never leave the browser.
   const settle = (index: number) => {
@@ -83,34 +84,60 @@ export function TraceViewer({ trace, unitId, scenarioId, defaultView = 'topology
     event.preventDefault();
   };
 
+  const resize = () => {
+    toggle();
+    // The keys work on the viewer itself; on the button, Space would press it again.
+    frame.current?.focus({ preventScroll: true });
+  };
+
   // The side column folds under the stage when the viewer itself is narrow,
   // wherever it is mounted: a container query, not a viewport one.
   return (
-    <div className="@container rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-fiber/60" tabIndex={0} onKeyDown={onKeyDown} aria-label={t(TEXT.keys)}>
-     <div className="grid gap-3 @min-[880px]:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="flex min-w-0 flex-col gap-3">
+    <div
+      ref={frame}
+      className={cx('@container rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-fiber/60', full && 'tv-full')}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+      aria-label={t(TEXT.keys)}
+    >
+     <div
+      className={cx(
+        'grid gap-3 @min-[880px]:grid-cols-[minmax(0,1fr)_320px]',
+        full && '@min-[880px]:h-full @min-[880px]:grid-rows-[minmax(0,1fr)] @min-[1400px]:grid-cols-[minmax(0,1fr)_400px]',
+      )}
+     >
+      {/* In full screen this column is as high as the window, and the stage takes what the rest of it leaves. */}
+      <div className={cx('flex min-w-0 flex-col gap-3', full && 'min-h-[calc(100dvh-24px)] @min-[880px]:min-h-0')}>
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented
-            label={t(TEXT.viewAs)}
-            size="sm"
-            value={view}
-            onChange={setView}
-            options={[
-              { value: 'topology', label: t(TEXT.topology), icon: 'topology' },
-              { value: 'ladder', label: t(TEXT.ladder), icon: 'ladder' },
-            ]}
-          />
-          <span className="ml-auto" title={t(TEXT.simulationHint)}>
-            <Badge tone="neutral">{t(TEXT.simulation)}</Badge>
-          </span>
+          {/* On a phone the icons make way, so that everything fits on one line. */}
+          <div className="@max-[420px]:[&_svg]:hidden">
+            <Segmented
+              label={t(TEXT.viewAs)}
+              size="sm"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'topology', label: t(TEXT.topology), icon: 'topology' },
+                { value: 'ladder', label: t(TEXT.ladder), icon: 'ladder' },
+              ]}
+            />
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            <span title={t(TEXT.simulationHint)}>
+              <Badge tone="neutral">{t(TEXT.simulation)}</Badge>
+            </span>
+            <FullscreenButton full={full} onClick={resize} />
+          </div>
         </div>
 
-        <div className="h-[330px] sm:h-[400px]">
-          {view === 'topology' ? (
-            <TopologyCanvas trace={trace} stepIndex={stepIndex} progress={progress} reducedMotion={reducedMotion} />
-          ) : (
-            <Ladder trace={trace} stepIndex={stepIndex} progress={progress} onSeek={seek} reducedMotion={reducedMotion} />
-          )}
+        <div className={full ? 'relative min-h-[280px] flex-1' : 'h-[330px] sm:h-[400px]'}>
+          <div className={full ? 'absolute inset-0' : 'h-full'}>
+            {view === 'topology' ? (
+              <TopologyCanvas trace={trace} stepIndex={stepIndex} progress={progress} reducedMotion={reducedMotion} />
+            ) : (
+              <Ladder trace={trace} stepIndex={stepIndex} progress={progress} onSeek={seek} reducedMotion={reducedMotion} />
+            )}
+          </div>
         </div>
 
         <div aria-live="polite" className="min-h-[92px] rounded-2xl border border-line bg-night-900/70 px-4 py-3">
@@ -145,8 +172,8 @@ export function TraceViewer({ trace, unitId, scenarioId, defaultView = 'topology
         <PlayerControls trace={trace} stepIndex={stepIndex} playing={playing} speed={speed} progress={progress} dispatch={dispatch} />
       </div>
 
-      <aside className="flex min-w-0 flex-col gap-3 @min-[880px]:max-h-[640px]">
-        <section className="flex max-h-[280px] min-h-0 flex-col rounded-2xl border border-line bg-night-900/60">
+      <aside className={cx('flex min-w-0 flex-col gap-3', full ? '@min-[880px]:min-h-0' : '@min-[880px]:max-h-[640px]')}>
+        <section className={cx('flex max-h-[280px] min-h-0 flex-col rounded-2xl border border-line bg-night-900/60', full && '@min-[880px]:max-h-[45%]')}>
           <h4 className="flex items-center gap-1.5 border-b border-line px-3 py-2 font-display text-xs font-semibold text-ink-dim">
             <Icon name="clock" size={14} />
             {t(TEXT.timeline)}

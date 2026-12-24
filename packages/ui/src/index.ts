@@ -1,5 +1,6 @@
 export { Icon, NodeGlyph, type IconName } from './icons';
 export { Badge, Button, IconButton, Kbd, Panel, ProgressRing, Segmented } from './primitives';
+export { FullscreenButton, useFullscreen, type FullscreenView } from './Fullscreen';
 export { RichText } from './RichText';
 export { cx, formatSimTime, PACKET_TONE, revealWithin, STATUS_COLOR, stepColor } from './tones';
 export { TopologyCanvas, type TopologyCanvasProps } from './TopologyCanvas';
