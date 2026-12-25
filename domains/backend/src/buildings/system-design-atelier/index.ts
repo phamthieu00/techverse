@@ -1,7 +1,10 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { consensusLab } from './consensus-lab';
+import { countAnyTerm, countOwnTerm, splitVote } from './raft-scenarios';
 import { sizeTheStoreLab } from './size-the-store';
 import { asyncLag, partition, readYourWrites } from './three-copies';
+import { twoOclockElections } from './two-oclock-elections';
 import { twoPrimaries } from './two-primaries';
 
 export const content: BuildingContent = {
@@ -40,5 +43,39 @@ export const content: BuildingContent = {
     },
     'backend.system-design-atelier.size-the-store': { kind: 'lab', lab: sizeTheStoreLab },
     'backend.system-design-atelier.two-primaries': { kind: 'challenge', challenge: twoPrimaries },
+    'backend.system-design-atelier.raft-primer': theoryUnit({
+      en: () => import('./lessons/raft-primer.en'),
+      vi: () => import('./lessons/raft-primer.vi'),
+    }),
+    'backend.system-design-atelier.raft-elections': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'Five members, step by step. In the first run two candidates split the votes, and random timers settle it. The other two runs replay Figure 8 of the Raft paper: an entry of an old term reaches a majority of the members, and the leader has to decide whether that is enough. Watch the logs panel: a member votes only for a candidate whose last entry is at least as recent as its own.',
+        'Năm thành viên, đi từng bước. Ở lần chạy đầu, hai ứng viên chia đôi số phiếu, và bộ đếm giờ ngẫu nhiên phân định. Hai lần chạy còn lại phát lại Hình 8 trong bài báo Raft: một entry thuộc term cũ tới được đa số thành viên, và leader phải quyết định như vậy đã đủ chưa. Hãy theo dõi bảng log: một thành viên chỉ bầu cho ứng viên có entry cuối ít nhất cũng mới bằng của mình.',
+      ),
+      scenarios: [
+        {
+          id: 'split-vote',
+          label: L('A split vote', 'Phiếu bị chia đôi'),
+          description: L('Nobody wins term 3. New random timers let one member start first in term 4.', 'Không ai thắng term 3. Bộ đếm giờ ngẫu nhiên mới để một thành viên khởi động trước ở term 4.'),
+          build: splitVote,
+        },
+        {
+          id: 'count-any-term',
+          label: L('Counting copies of an old entry', 'Đếm bản sao của entry cũ'),
+          description: L('The leader commits an entry of an earlier term because three of five have it, and the write is lost.', 'Leader commit một entry thuộc term trước vì ba trên năm đã có nó, và lượt ghi bị mất.'),
+          build: countAnyTerm,
+        },
+        {
+          id: 'count-own-term',
+          label: L('Counting only the own term', 'Chỉ đếm term của mình'),
+          description: L('The same crashes with the rule of Raft: the write is acknowledged later, and it stays.', 'Cũng những cú sập đó với quy tắc của Raft: lượt ghi được xác nhận muộn hơn, và nó ở lại.'),
+          build: countOwnTerm,
+        },
+      ],
+    },
+    'backend.system-design-atelier.consensus-group': { kind: 'lab', lab: consensusLab },
+    'backend.system-design-atelier.two-oclock-elections': { kind: 'challenge', challenge: twoOclockElections },
   },
 };

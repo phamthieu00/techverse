@@ -1,8 +1,11 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { exportLab } from './export-lab';
 import { closedLoop, knee, openLoop } from './load-tests';
 import { slowForSome } from './order-history';
 import { poolSizeLab } from './pool-size';
+import { cpuProfile, heapSnapshots, wallProfile } from './profile-scenarios';
+import { wideFrame } from './wide-frame';
 
 export const content: BuildingContent = {
   units: {
@@ -40,5 +43,39 @@ export const content: BuildingContent = {
     },
     'backend.performance-lab.pool-size': { kind: 'lab', lab: poolSizeLab },
     'backend.performance-lab.slow-for-some': { kind: 'challenge', challenge: slowForSome },
+    'backend.performance-lab.profiling-primer': theoryUnit({
+      en: () => import('./lessons/profiling-primer.en'),
+      vi: () => import('./lessons/profiling-primer.vi'),
+    }),
+    'backend.performance-lab.two-profilers': {
+      kind: 'visualization',
+      view: 'topology',
+      intro: L(
+        'A page takes 99 ms and should take 30. The first run looks at it with a CPU profiler and follows its advice. The second run samples the same request by the clock on the wall. The third run is about memory: three heap snapshots of a process that grows. Open the flame graph panels and compare the **widths**.',
+        'Một trang mất 99 ms trong khi đáng ra chỉ nên mất 30. Lần chạy đầu nhìn nó bằng CPU profiler và làm theo lời khuyên của công cụ. Lần thứ hai lấy mẫu cùng request đó theo thời gian thực. Lần thứ ba nói về bộ nhớ: ba heap snapshot của một tiến trình cứ phình ra. Hãy mở các bảng flame graph và so **bề rộng**.',
+      ),
+      scenarios: [
+        {
+          id: 'cpu',
+          label: L('On-CPU samples', 'Mẫu khi chạy trên CPU'),
+          description: L('The widest frame gets four times faster, and the page hardly changes.', 'Frame rộng nhất nhanh gấp bốn, còn trang gần như không đổi.'),
+          build: cpuProfile,
+        },
+        {
+          id: 'wall',
+          label: L('Wall-clock samples', 'Mẫu theo thời gian thực'),
+          description: L('Waiting becomes visible, and with it an N+1.', 'Việc chờ hiện ra, và cùng với nó là một N+1.'),
+          build: wallProfile,
+        },
+        {
+          id: 'heap',
+          label: L('Three heap snapshots', 'Ba heap snapshot'),
+          description: L('The largest entry is not the leak. The one that grows every time is.', 'Mục lớn nhất không phải chỗ rò rỉ. Mục lần nào cũng tăng mới phải.'),
+          build: heapSnapshots,
+        },
+      ],
+    },
+    'backend.performance-lab.cheaper-page': { kind: 'lab', lab: exportLab },
+    'backend.performance-lab.wide-frame': { kind: 'challenge', challenge: wideFrame },
   },
 };

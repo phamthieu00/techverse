@@ -3,6 +3,9 @@ import { L } from '@techverse/i18n';
 import { interleaved, keysStall, scanBatches } from './event-loop';
 import { loginLimiterLab } from './login-limiter';
 import { vanishingSessions } from './sessions';
+import { crossSlot } from './crossslot';
+import { crashAfterOk, fencedPrimary, splitBrain } from './sentinel';
+import { sentinelLab } from './sentinel-lab';
 
 export const content: BuildingContent = {
   units: {
@@ -40,5 +43,24 @@ export const content: BuildingContent = {
     },
     'backend.redis-depot.login-limiter': { kind: 'lab', lab: loginLimiterLab },
     'backend.redis-depot.vanishing-sessions': { kind: 'challenge', challenge: vanishingSessions },
+    'backend.redis-depot.high-availability-primer': theoryUnit({
+      en: () => import('./lessons/high-availability-primer.en'),
+      vi: () => import('./lessons/high-availability-primer.vi'),
+    }),
+    'backend.redis-depot.failover-lost-writes': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'Three failovers of the same small setup: one primary, two replicas, three Sentinels. First the primary loses power a moment after its answer. Then its zone is cut off, and for almost a minute there are two primaries. In the last run the old primary notices that its replicas are silent, and stops.',
+        'Ba lần failover của cùng một hệ thống nhỏ: một primary, hai replica, ba Sentinel. Đầu tiên primary mất điện ngay sau khi trả lời. Rồi vùng của nó bị cô lập, và suốt gần một phút có tới hai primary. Ở lần cuối, primary cũ nhận ra các replica của mình im lặng, và dừng lại.',
+      ),
+      scenarios: [
+        { id: 'crash', label: L('Crash right after OK', 'Sập ngay sau OK'), description: L('The replica that takes over never received the last write.', 'Replica lên thay chưa hề nhận được lượt ghi cuối.'), build: crashAfterOk },
+        { id: 'split-brain', label: L('Cut off, no fence', 'Bị cô lập, không hàng rào'), description: L('The old primary keeps answering OK for a minute, and all of it is thrown away.', 'Primary cũ vẫn trả lời OK suốt một phút, và tất cả bị vứt bỏ.'), build: splitBrain },
+        { id: 'fenced', label: L('Cut off, with min-replicas', 'Bị cô lập, có min-replicas'), description: L('After five silent seconds the old primary refuses writes.', 'Sau năm giây im lặng, primary cũ từ chối ghi.'), build: fencedPrimary },
+      ],
+    },
+    'backend.redis-depot.sentinel-tuning': { kind: 'lab', lab: sentinelLab },
+    'backend.redis-depot.cross-slot': { kind: 'challenge', challenge: crossSlot },
   },
 };

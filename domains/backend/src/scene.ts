@@ -70,6 +70,13 @@ export const scene: IslandScene = {
     { type: 'cyl', site: 'postgres-tower', at: [-6.2, -2.0], r: 0.6, h: 1.6, color: '#2c5880', bands: 2, bandColor: '#9fd0ff' },
     { type: 'cyl', site: 'postgres-tower', at: [-2.6, -5.6], r: 0.6, h: 2.0, color: '#2c5880', bands: 2, bandColor: '#9fd0ff' },
 
+    // Search Hall: a reading room, and in front of it the drawers of a card catalogue.
+    { type: 'ground', site: 'search-hall', shape: [[-2.3, -2.9], [0.3, -2.9], [0.3, -0.1], [-2.3, -0.1]], color: '#231f48' },
+    { type: 'box', site: 'search-hall', at: [-2.1, -2.7], size: [2.2, 1.4, 1.2], color: '#2f7f86', windows: { rows: 1, cols: 4, color: LIT } },
+    { type: 'box', site: 'search-hall', at: [-1.6, -2.4], z: 1.2, size: [1.2, 0.8, 0.4], color: '#276b72', roof: { kind: 'dome', color: '#7fe3d8', height: 0.6 } },
+    { type: 'orb', site: 'search-hall', at: [-1.0, -2.0], z: 2.6, r: 0.22, color: LIT },
+    { type: 'stack', site: 'search-hall', at: [-2.0, -0.9], cols: 2, rows: 1, levels: 2, colors: ['#e0b27a', '#c9955b'] },
+
     // System Design Atelier.
     { type: 'box', site: 'system-design-atelier', at: [-1.6, -6.6], size: [1.7, 1.7, 3.6], color: GLASS, windows: { rows: 5, cols: 2, color: LIT } },
     { type: 'box', site: 'system-design-atelier', at: [-1.3, -6.3], z: 3.6, size: [1.1, 1.1, 1.2], color: GLASS_DARK, roof: { kind: 'dome', color: VIOLET, height: 0.6 } },

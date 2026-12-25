@@ -112,7 +112,7 @@ COMMIT;
         'Hãy phân loại lỗi. Lỗi retry được (timeout, deadlock, 503) được retry một số lần có giới hạn kèm backoff, đủ ngắn để nằm gọn trong `max.poll.interval.ms`; nếu cần chờ lâu hơn, hãy publish sang một topic trì hoãn như `payments.retry.5m` thay vì ngủ trong vòng lặp.',
         'Lỗi không retry được đi vào một **dead-letter topic** như `payments.DLT`, kèm header ghi lại topic, partition, offset gốc và exception, rồi offset được commit. `DeadLetterPublishingRecoverer` của Spring Kafka và `errors.deadletterqueue.topic.name` của Kafka Connect làm đúng việc này. Hãy đặt cảnh báo cho mọi thứ rơi vào đó, và phát lại khi nguyên nhân đã được sửa.',
         'Bỏ qua một record làm thay đổi thứ tự cho key của nó: một sự kiện sau của cùng đơn hàng có thể được áp dụng trước sự kiện nằm trong DLT. Điều đó chấp nhận được khi tác động là idempotent hoặc giao hoán; nếu không, hãy tạm dừng key hoặc partition đó.',
-        'Chặn poison ngay từ nguồn: một schema registry có kiểm tra tương thích (ví dụ `BACKWARD`) sẽ từ chối producer có schema mới mà consumer cũ không đọc được. JSON trần không có schema thì không có lớp bảo vệ nào như vậy.',
+        'Chặn poison ngay từ nguồn: một schema registry có kiểm tra tương thích (ví dụ `FORWARD`) sẽ từ chối producer có schema mới mà consumer cũ không đọc được. JSON trần không có schema thì không có lớp bảo vệ nào như vậy.',
       ],
     },
     {

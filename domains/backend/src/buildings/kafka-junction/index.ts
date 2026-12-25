@@ -1,7 +1,10 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
 import { commitAfter, commitFirst, idempotentConsumer } from './commit-order';
+import { keepLatest, lateConsumer, tombstone } from './compaction';
 import { durableOrdersLab } from './durable-orders';
+import { evolveLab } from './evolve-lab';
+import { lostConsents } from './lost-consents';
 import { poisonStorm } from './poison-storm';
 
 export const content: BuildingContent = {
@@ -40,5 +43,24 @@ export const content: BuildingContent = {
     },
     'backend.kafka-junction.durable-orders': { kind: 'lab', lab: durableOrdersLab },
     'backend.kafka-junction.poison-storm': { kind: 'challenge', challenge: poisonStorm },
+    'backend.kafka-junction.schemas-and-compaction-primer': theoryUnit({
+      en: () => import('./lessons/schemas-and-compaction-primer.en'),
+      vi: () => import('./lessons/schemas-and-compaction-primer.vi'),
+    }),
+    'backend.kafka-junction.compaction-pass': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'The topic `customer-cities` keeps the current city of each customer. Watch the log cleaner remove what has been overtaken, then follow a deletion through two passes, and finally see a consumer come back from a long weekend to a topic that has forgotten something important.',
+        'Topic `customer-cities` giữ thành phố hiện tại của mỗi khách hàng. Hãy xem log cleaner xoá những gì đã bị thay thế, rồi theo một lệnh xoá qua hai lượt dọn, và cuối cùng xem một consumer trở lại sau kỳ cuối tuần dài với một topic đã quên mất một điều quan trọng.',
+      ),
+      scenarios: [
+        { id: 'latest', label: L('Keep the newest', 'Giữ cái mới nhất'), description: L('Old values go, offsets stay, and the active segment is left alone.', 'Giá trị cũ bị xoá, offset giữ nguyên, và segment đang ghi không bị đụng tới.'), build: keepLatest },
+        { id: 'tombstone', label: L('Delete with a tombstone', 'Xoá bằng tombstone'), description: L('A null value removes the key, in two passes.', 'Một giá trị null xoá key, qua hai lượt dọn.'), build: tombstone },
+        { id: 'late', label: L('Back too late', 'Trở lại quá muộn'), description: L('The tombstone is gone before the consumer has read it.', 'Tombstone đã biến mất trước khi consumer kịp đọc.'), build: lateConsumer },
+      ],
+    },
+    'backend.kafka-junction.evolve-the-schema': { kind: 'lab', lab: evolveLab },
+    'backend.kafka-junction.lost-consents': { kind: 'challenge', challenge: lostConsents },
   },
 };

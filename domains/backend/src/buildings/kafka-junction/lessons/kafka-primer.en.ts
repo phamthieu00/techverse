@@ -112,7 +112,7 @@ COMMIT;
         'Classify errors. Retriable ones (a timeout, a deadlock, a 503) get a bounded number of retries with backoff, short enough to stay well inside `max.poll.interval.ms`; for longer waits, publish to a delay topic such as `payments.retry.5m` instead of sleeping in the loop.',
         'Non-retriable ones go to a **dead-letter topic** such as `payments.DLT`, with headers that record the original topic, partition, offset and exception, and then the offset is committed. Spring Kafka’s `DeadLetterPublishingRecoverer` and Kafka Connect’s `errors.deadletterqueue.topic.name` do exactly this. Alert on anything arriving there, and replay it once the cause is fixed.',
         'Skipping a record changes ordering for its key: a later event for the same order may be applied before the one in the DLT. That is acceptable when the effect is idempotent or commutative; when it is not, pause the key or the partition instead.',
-        'Prevent poison at the source: a schema registry with compatibility checks (for example `BACKWARD`) rejects a producer whose new schema old consumers cannot read. Plain JSON with no schema has no such guard.',
+        'Prevent poison at the source: a schema registry with compatibility checks (for example `FORWARD`) rejects a producer whose new schema old consumers cannot read. Plain JSON with no schema has no such guard.',
       ],
     },
     {
