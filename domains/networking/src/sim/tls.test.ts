@@ -179,7 +179,8 @@ describe('TLS Lighthouse content', () => {
       if (unit.kind === 'challenge') traces.push(unit.challenge.symptom(), ...unit.challenge.fixes.map((fix) => unit.challenge.attempt(fix.id).trace));
     }
     for (const trace of traces) expect(validateTrace(trace)).toEqual([]);
-    expect(traces.length).toBe(8);
+    // Handshakes and certificate trouble (8), then resumption and the oversized hello (9).
+    expect(traces.length).toBe(17);
   });
 
   test('the lab fails by default and passes with a matching certificate and full chain', () => {

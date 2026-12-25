@@ -24,6 +24,9 @@ import {
   type PingResult,
   type Route,
 } from '../../sim';
+import { dualHomedLab } from './dual-homed-lab';
+import { expensiveExit } from './expensive-exit';
+import { egressScenario, hijackScenario, ospfScenario } from './protocol-scenarios';
 
 const ip = (text: string) => parseIp(text) ?? 0;
 
@@ -419,5 +422,24 @@ export const content: BuildingContent = {
     'networking.routing-mountain.subnet-calculator': { kind: 'lab', lab: subnetLab },
     'networking.routing-mountain.routing-simulation': { kind: 'lab', lab: routingLab },
     'networking.routing-mountain.black-hole-route': { kind: 'challenge', challenge: blackHoleRoute },
+    'networking.routing-mountain.ospf-and-bgp': theoryUnit({
+      en: () => import('./lessons/ospf-and-bgp.en'),
+      vi: () => import('./lessons/ospf-and-bgp.vi'),
+    }),
+    'networking.routing-mountain.routing-protocols-at-work': {
+      kind: 'visualization',
+      view: 'topology',
+      intro: L(
+        'Three networks where no route is typed by hand. OSPF finds a way around a dead link inside one company, BGP picks between two providers, and then somebody announces a more specific prefix and takes traffic that is not theirs.',
+        'Ba mạng mà không route nào được gõ bằng tay. OSPF tìm đường vòng qua một liên kết chết trong nội bộ công ty, BGP chọn giữa hai nhà mạng, rồi ai đó quảng bá một prefix cụ thể hơn và lấy đi lưu lượng không phải của mình.',
+      ),
+      scenarios: [
+        { id: 'ospf-reroute', label: L('OSPF: a link dies', 'OSPF: một liên kết chết'), description: L('Detection, flooding and a short loop before the routers agree again.', 'Phát hiện, flood và một vòng lặp ngắn trước khi các router lại thống nhất.'), build: ospfScenario },
+        { id: 'bgp-egress', label: L('BGP: two providers', 'BGP: hai nhà mạng'), description: L('Local preference picks the exit, and the backup takes over when it goes away.', 'Local preference chọn lối ra, và đường dự phòng tiếp quản khi lối ra đó mất.'), build: egressScenario },
+        { id: 'bgp-hijack', label: L('BGP: a more specific prefix', 'BGP: một prefix cụ thể hơn'), description: L('A false /48 beats the real /36, even for networks that check RPKI.', 'Một /48 giả thắng /36 thật, kể cả với những mạng có kiểm tra RPKI.'), build: hijackScenario },
+      ],
+    },
+    'networking.routing-mountain.dual-homed-lab': { kind: 'lab', lab: dualHomedLab },
+    'networking.routing-mountain.the-expensive-exit': { kind: 'challenge', challenge: expensiveExit },
   },
 };

@@ -17,6 +17,9 @@ import {
   type Network,
   type Sim,
 } from '../../sim';
+import { leakScenario, staleWhileRevalidateScenario, validationScenario } from './cache-scenes';
+import { changingEtag } from './flapping-etags';
+import { releaseLab } from './release-lab';
 
 const ip = (text: string) => parseIp(text) ?? 0;
 const SHOP = 'shop.techverse.example';
@@ -285,5 +288,24 @@ export const content: BuildingContent = {
       ],
     },
     'networking.http-exchange.request-builder': { kind: 'lab', lab: requestBuilder },
+    'networking.http-exchange.http-caching': theoryUnit({
+      en: () => import('./lessons/http-caching.en'),
+      vi: () => import('./lessons/http-caching.vi'),
+    }),
+    'networking.http-exchange.inside-the-caches': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'A browser, a CDN and an origin, and between them nothing but a few response headers. First one visitor returns to a page while its copy is fresh, stale and finally outdated. Then a CDN hands out an old copy so that nobody has to wait. In the third scenario a header that was meant to relieve the servers shows one customer the account of another.',
+        'Một trình duyệt, một CDN và một origin, và giữa chúng không có gì ngoài vài header phản hồi. Đầu tiên, một khách quay lại trang khi bản lưu còn tươi, rồi đã cũ, và cuối cùng là lỗi thời. Sau đó một CDN đưa ra bản cũ để không ai phải chờ. Ở kịch bản thứ ba, một header vốn để giảm tải cho máy chủ lại cho khách này xem tài khoản của khách khác.',
+      ),
+      scenarios: [
+        { id: 'validation', label: L('Fresh, stale, 304', 'Còn tươi, đã cũ, 304'), description: L('Four visits to one page, and only two full transfers.', 'Bốn lần ghé một trang, mà chỉ hai lần truyền đủ.'), build: validationScenario },
+        { id: 'swr', label: L('Stale while revalidating', 'Dùng bản cũ trong lúc làm mới'), description: L('The visitor gets the old copy at once, the CDN fetches the new one in the background.', 'Khách nhận ngay bản cũ, CDN lấy bản mới ở chế độ nền.'), build: staleWhileRevalidateScenario },
+        { id: 'leak', label: L('A personal page in the CDN', 'Trang cá nhân nằm trong CDN'), description: L('The word public on an account page, and what the next visitor sees.', 'Từ public trên một trang tài khoản, và điều người khách tiếp theo nhìn thấy.'), build: leakScenario },
+      ],
+    },
+    'networking.http-exchange.cache-policy-lab': { kind: 'lab', lab: releaseLab },
+    'networking.http-exchange.the-changing-etag': { kind: 'challenge', challenge: changingEtag },
   },
 };

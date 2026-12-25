@@ -94,6 +94,13 @@ export const scene: IslandScene = {
     { type: 'beacon', site: 'firewall-bastion', at: [4.5, -1.25], z: 1.95, color: '#ff9a3d' },
     { type: 'beacon', site: 'firewall-bastion', at: [7.1, -1.25], z: 1.95, color: '#ff9a3d' },
 
+    // IPv6 Lookout: a slim tower with a glass cabin, between the bastion and the lighthouse.
+    fiber([[2.9, 0.9], [4.0, 1.0], [4.9, 1.1]]),
+    { type: 'box', site: 'ipv6-lookout', at: [4.9, 0.4], size: [1.6, 1.4, 0.7], color: STONE, windows: { rows: 1, cols: 2, color: '#c4a1ff' }, door: true },
+    { type: 'cyl', site: 'ipv6-lookout', at: [5.7, 1.1], z: 0.7, r: 0.36, h: 2.3, color: '#6f62c4', bands: 2, bandColor: '#c4a1ff' },
+    { type: 'cyl', site: 'ipv6-lookout', at: [5.7, 1.1], z: 3.0, r: 0.66, h: 0.55, color: FIBER, cap: { kind: 'cone', color: '#c4a1ff', height: 0.6 } },
+    { type: 'mast', site: 'ipv6-lookout', at: [5.7, 1.1], z: 4.1, h: 0.9, color: '#cfd8ff', signal: MINT },
+
     // Linux Networking Workshop.
     { type: 'box', site: 'linux-networking-workshop', at: [0.6, 4.6], size: [2.0, 1.5, 1.2], color: '#2c3a4f', screen: '#8be36b' },
     { type: 'chimney', site: 'linux-networking-workshop', at: [2.2, 4.9], z: 1.2, h: 0.9, color: '#55607a', smoke: true },
@@ -106,7 +113,6 @@ export const scene: IslandScene = {
     { type: 'box', site: 'rack-room', at: [-0.3, 6.05], size: [0.55, 0.5, 0.4], color: '#8f7355' },
 
     // Network towers and greenery.
-    { type: 'mast', at: [7.0, 1.2], h: 2.6, color: '#cfd8ff', signal: MINT },
     { type: 'mast', at: [-1.6, 6.4], h: 2.2, color: '#cfd8ff', signal: FIBER },
     { type: 'tree', at: [-2.4, 5.4], kind: 'pine', color: '#2f8f7f' },
     { type: 'tree', at: [-3.3, 5.9], kind: 'pine', color: '#2f8f7f', size: 0.8 },

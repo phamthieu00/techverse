@@ -1,0 +1,215 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'Hai cửa sổ, hai câu hỏi khác nhau' },
+    {
+      type: 'p',
+      text: 'TCP không gửi nhanh hết mức card mạng cho phép. Nó chỉ giữ một lượng dữ liệu có hạn **trên đường** (in flight: đã gửi mà chưa được xác nhận), rồi chờ ACK mới gửi tiếp. Lượng đó do hai giới hạn quyết định. **Receive window** (`rwnd`) đến từ đầu bên kia và cho biết nó còn trống bao nhiêu bộ đệm: đây là **flow control** (điều khiển luồng), bảo vệ bên đọc chậm. **Congestion window** (`cwnd`) là ước lượng của chính bên gửi về sức chở của đường truyền: đây là **congestion control** (điều khiển tắc nghẽn), bảo vệ mạng nằm giữa hai bên. Bên gửi luôn theo con số nhỏ hơn trong hai số ấy, và bộ đệm gửi của chính nó là mức trần thứ ba.',
+    },
+    {
+      type: 'table',
+      head: ['', 'Receive window', 'Congestion window'],
+      rows: [
+        ['Ai đặt', 'Bên nhận, trong header của mọi ACK', 'Bên gửi, nhờ quan sát ACK và mất gói'],
+        ['Thấy được khi bắt gói', 'Có: trường `window` nhân với hệ số scale', 'Không: nó không bao giờ xuất hiện trên dây'],
+        ['Lớn lên khi', 'Ứng dụng đọc dữ liệu, và kernel nới bộ đệm', 'Dữ liệu được xác nhận mà không mất gói'],
+        ['Nhỏ lại khi', 'Ứng dụng chậm hơn mạng', 'Segment bị mất, hoặc bị ECN đánh dấu'],
+        ['Khi nó là giới hạn', 'Xem máy nhận: bộ đệm, socket option, bên đọc chậm', 'Xem đường truyền: mất gói, hàng đợi, thuật toán'],
+      ],
+    },
+    { type: 'heading', text: 'Tích băng thông và độ trễ: ống chứa được bao nhiêu' },
+    {
+      type: 'p',
+      text: 'Hãy hình dung đường truyền là một cái ống. Sức chứa của nó bằng băng thông của chặng hẹp nhất nhân với thời gian khứ hồi: **tích băng thông và độ trễ** (bandwidth-delay product, BDP). Với 1 Gbps và 160 ms, đó là 1.000.000.000 × 0,160 / 8 = **20 MB**. Nếu trên đường có ít hơn 20 MB thì trong mỗi vòng khứ hồi, đường truyền có lúc ngồi không. Nếu có nhiều hơn, phần dư không đi nhanh hơn mà nằm chờ trong hàng đợi của một router. Từ đó suy ra công thức hữu ích nhất của bài này: **một kết nối không thể vượt quá cửa sổ / RTT**, dù đường truyền nhanh tới đâu.',
+    },
+    {
+      type: 'table',
+      head: ['Cửa sổ', 'RTT 1 ms (cùng trung tâm dữ liệu)', 'RTT 20 ms (cùng quốc gia)', 'RTT 160 ms (giữa hai châu lục)'],
+      rows: [
+        ['64 KB (không có window scaling)', '524 Mbps', '26 Mbps', '3,3 Mbps'],
+        ['208 KB', '1,7 Gbps', '85 Mbps', '10,6 Mbps'],
+        ['3 MB', '25 Gbps', '1,3 Gbps', '157 Mbps'],
+        ['32 MB', '268 Gbps', '13 Gbps', '1,7 Gbps'],
+      ],
+    },
+    {
+      type: 'p',
+      text: 'Bảng này giải thích vì sao một thiết lập không ai để ý trong trung tâm dữ liệu lại phá hỏng một lần copy qua đại dương. Trường window trong header TCP chỉ có 16 bit, nên tự nó chỉ nói được tối đa 65.535 byte. Option **window scale** (RFC 7323) nhân con số ấy với một luỹ thừa của hai, dịch tối đa 14 bit, tức khoảng 1 GiB. Hệ số này chỉ được báo một lần, trong SYN và SYN-ACK, và về sau không đổi được. Hai hệ quả thực tế: một middlebox gỡ mất option này sẽ bỏ bạn lại với 64 KB, và một bản bắt gói bắt đầu sau lúc bắt tay sẽ hiện những cửa sổ nhỏ đến vô lý, vì công cụ không biết hệ số.',
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Đặt cứng SO_RCVBUF thường cho cửa sổ nhỏ hơn chứ không lớn hơn',
+      text: 'Linux tự chỉnh bộ đệm nhận, từ 128 KB lên tới giá trị thứ ba của `net.ipv4.tcp_rmem`: mặc định 6 MB cho tới Linux 6.15, 32 MB từ bản 6.16 (ít hơn trên máy có ít bộ nhớ). Khoảng một nửa bộ đệm trở thành cửa sổ. Ứng dụng gọi `setsockopt(SO_RCVBUF)` là **tắt** cơ chế tự chỉnh này cho socket của mình, và giá trị nó xin bị âm thầm cắt xuống `net.core.rmem_max`, vốn chỉ là 212.992 byte trước Linux 6.18. `SO_SNDBUF`, `tcp_wmem` (mặc định 4 MB) và `wmem_max` cũng tương tự. Trừ khi bạn muốn hạn chế một kết nối, hãy để yên option này.',
+    },
+    { type: 'heading', text: 'Dò tốc độ của một đường chưa biết' },
+    {
+      type: 'p',
+      text: 'Một kết nối mới chưa biết gì về đường truyền, nên nó phải dò. Nó bắt đầu với 10 segment (RFC 6928), khoảng 14 KB. Trong **slow start**, mỗi segment được xác nhận cộng một vào `cwnd`, nên cửa sổ nhân đôi sau mỗi vòng khứ hồi. Cái tên dễ gây hiểu lầm: đây là tăng theo cấp số nhân, chỉ chậm khi so với việc gửi tất cả cùng một lúc. Nó kết thúc ở lần mất gói đầu tiên, ở ngưỡng `ssthresh`, hoặc khi bên gửi nhận thấy vòng khứ hồi dài ra (HyStart trong Linux). Sau đó là **congestion avoidance**, giai đoạn tăng dè dặt vì giới hạn hẳn đã gần kề.',
+    },
+    {
+      type: 'sequence',
+      title: 'Slow start trên đường 160 ms: 150 KB cần bốn vòng khứ hồi, bất kể băng thông',
+      actors: ['Server', 'Trình duyệt'],
+      messages: [
+        { from: 0, to: 1, label: '10 segment (14 KB)', note: 'vòng 1, cwnd 10' },
+        { from: 1, to: 0, label: 'Các ACK', note: '160 ms' },
+        { from: 0, to: 1, label: '20 segment (tổng cộng 43 KB)', note: 'vòng 2, cwnd 20' },
+        { from: 1, to: 0, label: 'Các ACK', note: '320 ms' },
+        { from: 0, to: 1, label: '40 segment (tổng cộng 101 KB)', note: 'vòng 3, cwnd 40' },
+        { from: 1, to: 0, label: 'Các ACK', note: '480 ms' },
+        { from: 0, to: 1, label: '49 KB còn lại', note: 'vòng 4' },
+      ],
+    },
+    {
+      type: 'p',
+      text: 'Vì vậy những phản hồi nhỏ bị chi phối bởi độ trễ chứ không phải băng thông, và dùng lại kết nối đáng giá đến thế: một kết nối đã “nóng” có sẵn cửa sổ lớn. Mặc định, Linux quên cửa sổ ấy khi kết nối nằm rảnh lâu hơn thời gian chờ truyền lại (`net.ipv4.tcp_slow_start_after_idle = 1`). Với những kết nối sống lâu, gửi từng đợt trên đường dài, đặt giá trị này bằng 0 ở bên gửi sẽ bỏ được việc phải tăng tốc lại từ đầu.',
+    },
+    { type: 'heading', text: 'Mất gói: phát hiện ra sao và phải trả giá gì' },
+    {
+      type: 'p',
+      text: 'Bên nhận có segment 5 mà chưa có segment 4 sẽ lặp lại ACK gần nhất, và mỗi segment đến sau lại sinh thêm một bản nữa. Ba **ACK trùng** kích hoạt **fast retransmit**: bên gửi gửi lại segment ngay mà không đợi bộ đếm thời gian, khoảng một vòng khứ hồi sau khi mất. Option **SACK** làm việc này chính xác hơn. Nó liệt kê những khoảng đã tới ở phía sau lỗ hổng, nhờ vậy bên gửi vá được nhiều lỗ trong một vòng khứ hồi và không gửi lại thứ đã tới. Linux còn dựa vào thời gian (RACK): một segment bị coi là mất khi có segment gửi sau nó một khoảng rõ rệt đã được xác nhận. Nếu những segment **cuối** của một đợt bị mất thì không còn gì theo sau để tạo ACK trùng. Lúc đó bên gửi phải nhờ tới tail loss probe, và cuối cùng là hết thời gian chờ truyền lại, trên Linux ít nhất 200 ms và nhân đôi sau mỗi lần, sau đó `cwnd` bắt đầu lại từ 1.',
+    },
+    {
+      type: 'bitfield',
+      title: 'Một option SACK với một khoảng, đệm thêm hai NOP: “tôi còn có byte 5793 tới 14480”',
+      width: 32,
+      fields: [
+        { label: 'NOP', bits: 8, tone: 'muted' },
+        { label: 'NOP', bits: 8, tone: 'muted' },
+        { label: 'Kind = 5', bits: 8, tone: 'accent' },
+        { label: 'Length = 10', bits: 8, tone: 'accent' },
+        { label: 'Mép trái = 5793', bits: 32, tone: 'good' },
+        { label: 'Mép phải = 14481 (byte đầu tiên không nằm trong khoảng)', bits: 32, tone: 'good' },
+      ],
+    },
+    { type: 'heading', text: 'CUBIC và BBR đọc đường truyền theo hai cách' },
+    {
+      type: 'p',
+      text: 'TCP cổ điển (Reno) giảm nửa cửa sổ khi mất gói rồi cộng thêm một segment mỗi vòng khứ hồi. Với cái ống 20 MB thì vô vọng: lấy lại 7.000 segment, mỗi 160 ms một segment, mất 18 phút. **CUBIC** (RFC 9438), mặc định của Linux, nhân cửa sổ với 0,7 khi mất gói rồi tăng theo một đường cong bậc ba tính bằng **giây** chứ không theo vòng khứ hồi: nhanh chóng trở về gần mức đã xảy ra mất gói, đi ngang quanh mức đó, rồi lại tăng nhanh. Nó vẫn coi mọi lần mất gói là tắc nghẽn. Với tỷ lệ mất gói ngẫu nhiên `p`, cửa sổ trung bình của nó khoảng 1,054 × RTT^0,75 / p^0,75 segment. Mất một trên 100.000 segment ở 160 ms cho khoảng 1.500 segment, tức 109 Mbps, trên đường truyền có tốc độ bất kỳ.',
+    },
+    {
+      type: 'p',
+      text: '**BBR** thì dựng một mô hình. Nó lấy tốc độ giao cao nhất trong mười vòng khứ hồi gần nhất và RTT thấp nhất trong mười giây gần nhất, gửi đúng tốc độ đó, và giữ không quá khoảng hai BDP trên đường. Mất một segment không làm đổi ước lượng, nên tốc độ vẫn giữ nguyên. Module `tcp_bbr` trong kernel Linux chính thức vẫn là phiên bản 1, với những cái giá đã biết: gặp hàng đợi nông, nó gây ra nhiều lần gửi lại, và khi chạy cạnh các luồng CUBIC, nó có thể chiếm nhiều hơn hoặc ít hơn hẳn phần của mình. Hãy thử trên đường truyền của bạn trước khi đặt nó làm mặc định cho cả dàn máy.',
+    },
+    {
+      type: 'table',
+      head: ['', 'CUBIC', 'BBR phiên bản 1'],
+      rows: [
+        ['Tín hiệu', 'Mất gói (và ECN)', 'Tốc độ giao đo được và RTT thấp nhất'],
+        ['Khi mất một segment', 'Cửa sổ × 0,7', 'Gửi lại, tốc độ không đổi'],
+        ['Hàng đợi ở nút thắt', 'Làm đầy cho tới khi tràn', 'Gần như trống, thỉnh thoảng dâng lên khi thăm dò'],
+        ['Mạnh ở', 'Đường sạch, chia công bằng với các luồng CUBIC khác', 'Đường dài có mất gói ngẫu nhiên, hàng đợi quá lớn'],
+        ['Yếu ở', 'Đường dài, dù chỉ mất gói ngẫu nhiên rất ít', 'Hàng đợi nông, tính công bằng bên cạnh CUBIC'],
+        ['Đặt ở đâu', 'Bên gửi: đó là bên quyết định', 'Bên gửi: bên nhận không cần hỗ trợ gì'],
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'tip',
+      title: 'Nhiều dữ liệu trên đường hơn không có nghĩa là nhanh hơn',
+      text: 'Vượt quá một BDP, phần dữ liệu thêm vào chỉ đứng trong hàng đợi, và mọi người dùng chung đường truyền phải chờ sau nó. Đó là **bufferbloat**: một lần copy chạy hết tốc độ và một cuộc gọi video bỗng trễ thêm 60 ms. Cách chữa nằm ở bên gửi: điều tiết (pacing) cho nó gửi chậm hơn nút thắt một chút, ví dụ `tc qdisc replace dev eth0 root fq maxrate 900mbit`, lệnh đặt mức trần cho từng luồng. Bạn mất 10% tốc độ và hàng đợi biến mất.',
+    },
+    { type: 'heading', text: 'Đọc ss -ti' },
+    {
+      type: 'code',
+      title: 'Chạy ở bên gửi, trong lúc đang truyền: ở đây là một luồng CUBIC bị mất gói kìm lại',
+      code: [
+        '$ ss -tin dst 203.0.113.30',
+        'State  Recv-Q  Send-Q      Local Address:Port      Peer Address:Port',
+        'ESTAB  0       6125040     198.51.100.20:41822     203.0.113.30:8730',
+        '\t cubic wscale:11,11 rto:361 rtt:160.4/0.3 mss:1448 pmtu:1500 rcvmss:536 advmss:1448',
+        '\t cwnd:2115 ssthresh:2055 bytes_retrans:28960 send 153Mbps pacing_rate 183Mbps',
+        '\t delivery_rate 152Mbps busy:52100ms unacked:2115 retrans:0/20 minrtt:160 snd_wnd:33554432',
+      ].join('\n'),
+    },
+    {
+      type: 'terms',
+      items: [
+        { term: 'cwnd, unacked', definition: 'Số segment mà điều khiển tắc nghẽn cho phép, và số segment thực sự đang trên đường. Bằng nhau: giới hạn là điều khiển tắc nghẽn. `unacked` thấp hơn hẳn: giới hạn là thứ khác.' },
+        { term: 'rwnd_limited, sndbuf_limited', definition: 'Thời gian (và phần trăm của `busy`) mà bên gửi phải chờ receive window hoặc chờ bộ đệm gửi của chính mình. Chúng chỉ được in ra khi khác 0, nên không thấy chúng cũng là một câu trả lời.' },
+        { term: 'retrans:0/20, bytes_retrans', definition: 'Số segment đang được gửi lại, và tổng số từ khi mở kết nối. Hãy so tổng này với số segment đã gửi.' },
+        { term: 'rtt, minrtt', definition: 'Vòng khứ hồi đã làm mượt cùng độ dao động, và giá trị thấp nhất từng thấy. `rtt` cao hơn hẳn `minrtt` nghĩa là bạn đang chờ trong một hàng đợi, thường là do chính bạn tạo ra.' },
+        { term: 'delivery_rate', definition: 'Tốc độ mạng thực sự giao được trong mẫu đo gần nhất. Kèm theo `app_limited` nghĩa là ứng dụng không đưa đủ dữ liệu để đánh giá.' },
+        { term: 'ssthresh', definition: 'Chỉ in ra khi slow start đã kết thúc, do mất gói hoặc do HyStart thấy vòng khứ hồi dài ra. Nó không chứng tỏ đã mất gói: hãy xem `retrans`. Dưới mức này cửa sổ nhân đôi, trên mức này nó tăng dè dặt.' },
+      ],
+    },
+    {
+      type: 'table',
+      head: ['Thấy gì ở bên gửi', 'Điều gì giới hạn luồng', 'Xử lý ở đâu'],
+      rows: [
+        ['`rwnd_limited` cao, `unacked` × `mss` ≈ `snd_wnd`', 'Receive window', 'Bên nhận: `tcp_rmem`, `SO_RCVBUF` đặt cứng, ứng dụng đọc quá chậm'],
+        ['`sndbuf_limited` cao', 'Bộ đệm gửi', 'Bên gửi: `tcp_wmem`, `SO_SNDBUF` đặt cứng'],
+        ['`unacked` = `cwnd`, `retrans` tăng, `rtt` ≈ `minrtt`', 'Mất gói ngẫu nhiên', 'Tìm chặng làm mất gói; BBR hoặc nhiều luồng song song ở bên gửi'],
+        ['`unacked` = `cwnd`, `rtt` cao hơn hẳn `minrtt`', 'Nút thắt đã đầy', 'Không nhanh hơn được nữa: hãy pacing, hoặc mua thêm băng thông'],
+        ['`app_limited`, `Send-Q` gần 0', 'Ứng dụng', 'Đĩa, CPU, hoặc một giao thức cứ phải chờ trả lời'],
+      ],
+    },
+    {
+      type: 'code',
+      title: 'Một máy được chuẩn bị cho đường dài, và bằng chứng là thiết lập đang được dùng',
+      code: [
+        '$ cat /etc/sysctl.d/60-long-path.conf',
+        '# BDP lớn nhất cần phục vụ là 20 MB: gấp đôi cho cửa sổ, gấp đôi lần nữa cho bộ đệm',
+        'net.ipv4.tcp_rmem = 4096 131072 67108864',
+        'net.ipv4.tcp_wmem = 4096 16384 67108864',
+        '',
+        '$ sudo sysctl --system',
+        '$ sysctl net.ipv4.tcp_available_congestion_control',
+        'net.ipv4.tcp_available_congestion_control = reno cubic',
+        '$ sudo modprobe tcp_bbr && sudo sysctl -w net.ipv4.tcp_congestion_control=bbr',
+        'net.ipv4.tcp_congestion_control = bbr',
+        "$ ss -tin dst 203.0.113.30 | grep -o 'bbr:([^)]*)'     # chỉ các kết nối mới",
+        'bbr:(bw:942Mbps,mrtt:160.1,pacing_gain:1,cwnd_gain:2)',
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'Công trình này đơn giản hoá những gì',
+      text: 'Mô hình trong phần trực quan hoá, phòng lab và thử thách tiến từng vòng khứ hồi một. Mọi luồng khởi động cùng lúc, mất gói ngẫu nhiên lấy đúng một segment trong mỗi 100.000, bộ đệm cho cửa sổ bằng một nửa kích thước của nó, slow start chạy không có HyStart, và BBR không bao giờ vào pha PROBE_RTT, pha mà nó hạ xuống còn bốn segment trong khoảng 200 ms sau mỗi mười giây. Truyền thật thì nhiễu hơn. Thứ tự của các giới hạn và độ lớn của tác động thì vẫn như vậy.',
+    },
+  ],
+  check: [
+    {
+      question: 'Một kết nối trên đường 10 Gbps với vòng khứ hồi 100 ms có receive window 2,5 MB. Không mất gói nào. Nó đạt tối đa tốc độ nào?',
+      options: ['10 Gbps, vì không mất gì', 'Khoảng 2 Gbps', 'Khoảng 200 Mbps', 'Khoảng 25 Mbps'],
+      answer: 2,
+      explanation: 'Mỗi vòng khứ hồi một cửa sổ: 2,5 MB × 8 / 0,1 s = 200 Mbps. Băng thông của đường truyền chưa hề xuất hiện trong phép tính cho tới khi cửa sổ lớn hơn tích băng thông và độ trễ, ở đây là 125 MB.',
+    },
+    {
+      question: 'Ở bên gửi, `ss -ti` hiện `cwnd:5120 unacked:147 retrans:0/0 rwnd_limited:118800ms(99.2%)`. Bước tiếp theo hợp lý là gì?',
+      options: [
+        'Xem socket ở bên nhận: giới hạn bộ đệm, `SO_RCVBUF` đặt cứng, và ứng dụng có đọc đủ nhanh không',
+        'Chuyển bên gửi sang BBR',
+        'Tìm chặng làm mất gói trên đường',
+        'Tăng congestion window khởi đầu',
+      ],
+      answer: 0,
+      explanation: 'Bên gửi được phép gửi 5.120 segment mà chỉ có 147 trên đường, và 99% thời gian nó chờ receive window. Không có gì phải gửi lại, nên mất gói lẫn thuật toán đều không liên quan.',
+    },
+    {
+      question: 'Một đường truyền mất ngẫu nhiên một trên 100.000 segment. Tốc độ là 1 Gbps, vòng khứ hồi 160 ms và mọi bộ đệm đều lớn. Vì sao một luồng CUBIC chỉ đạt trung bình thấp hơn hẳn 1 Gbps?',
+      options: [
+        'Vì việc gửi lại các segment bị mất ngốn gần hết băng thông',
+        'Vì bên nhận vứt bỏ mọi thứ tới sau một lỗ hổng',
+        'Vì SACK cần một vòng khứ hồi cho mỗi segment',
+        'Vì CUBIC hiểu mỗi lần mất gói là tắc nghẽn và cắt cửa sổ còn 0,7, rồi lần mất kế tiếp tới trước khi cửa sổ kịp hồi phục',
+      ],
+      answer: 3,
+      explanation: 'Phần gửi lại chỉ là 0,001% lưu lượng. Cái giá nằm ở phản ứng: một cái ống 13.800 segment khi đầy sẽ gặp mất gói khoảng bảy vòng khứ hồi một lần, nên cửa sổ không thể ở lại mức đó. Nó ổn định quanh 1.500 segment.',
+    },
+    {
+      question: 'Một lần copy chạy hết tốc độ đường truyền, và `ss -ti` hiện `rtt:224/3` cùng `minrtt:160`. Người dùng phàn nàn về cuộc gọi video. Điều gì giúp được?',
+      options: [
+        'Bộ đệm socket lớn hơn ở bên gửi',
+        'Pacing lần copy thấp hơn tốc độ đường truyền một chút, để hàng đợi mà nó giữ đầy được rút hết',
+        'Thêm luồng song song',
+        'Tắt SACK',
+      ],
+      answer: 1,
+      explanation: '64 ms chênh lệch giữa `minrtt` và `rtt` là thời gian nằm trong hàng đợi do chính lần copy giữ đầy, và mọi gói khác cũng phải chờ ở đó. Bớt dữ liệu trên đường gần như không mất tốc độ. Bộ đệm lớn hơn và nhiều luồng hơn chỉ đẩy thêm vào hàng đợi.',
+    },
+  ],
+};

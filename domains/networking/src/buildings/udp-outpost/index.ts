@@ -1,7 +1,10 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L, type LocalizedText } from '@techverse/i18n';
+import { droppedUploads } from './dropped-uploads';
+import { rolloutLab } from './h3-rollout';
 import { missedCommands } from './missed-commands';
 import { probeScenario } from './probes';
+import { amplificationScenario, migrationScenario, streamsScenario } from './quic-scenes';
 import { retryLab, retryScenario } from './retry';
 import { jitterScenario } from './stream';
 
@@ -32,5 +35,24 @@ export const content: BuildingContent = {
     },
     'networking.udp-outpost.retry-storm-lab': { kind: 'lab', lab: retryLab },
     'networking.udp-outpost.the-missed-commands': { kind: 'challenge', challenge: missedCommands },
+    'networking.udp-outpost.quic-and-http3': theoryUnit({
+      en: () => import('./lessons/quic-and-http3.en'),
+      vi: () => import('./lessons/quic-and-http3.vi'),
+    }),
+    'networking.udp-outpost.inside-quic': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'Three moments that decide whether HTTP/3 is worth having. A packet is lost while three responses are under way. A server with a long certificate chain runs into the limit that protects others from forged addresses. And a phone leaves the Wi-Fi in the middle of an upload.',
+        'Ba khoảnh khắc quyết định HTTP/3 có đáng dùng hay không. Một gói bị mất khi ba phản hồi đang trên đường. Một server có chuỗi chứng chỉ dài đụng phải giới hạn vốn để bảo vệ người khác khỏi địa chỉ giả mạo. Và một chiếc điện thoại rời Wi-Fi giữa lúc tải ảnh lên.',
+      ),
+      scenarios: [
+        { id: 'streams', label: L('A loss with three streams', 'Mất gói khi có ba stream'), description: L('Two responses finish at once, one waits. TCP would hold back all three.', 'Hai phản hồi xong ngay, một phải chờ. TCP sẽ giữ lại cả ba.'), build: streamsScenario },
+        { id: 'amplification', label: L('A chain that is too long', 'Chuỗi chứng chỉ quá dài'), description: L('The server may send three times what it received, and that is not enough.', 'Server được gửi gấp ba lượng đã nhận, và chừng đó không đủ.'), build: amplificationScenario },
+        { id: 'migration', label: L('From Wi-Fi to LTE', 'Từ Wi-Fi sang LTE'), description: L('A new address, a spare connection ID and a path check.', 'Một địa chỉ mới, một connection ID dự phòng và một lần kiểm tra đường.'), build: migrationScenario },
+      ],
+    },
+    'networking.udp-outpost.http3-rollout-lab': { kind: 'lab', lab: rolloutLab },
+    'networking.udp-outpost.the-dropped-uploads': { kind: 'challenge', challenge: droppedUploads },
   },
 };

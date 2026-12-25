@@ -24,6 +24,9 @@ import {
   type RuleProtocol,
   type Sim,
 } from '../../sim';
+import { silentBranch } from './silent-branch';
+import { tunnelLab } from './tunnel-lab';
+import { tunnelScenario } from './tunnel-scenarios';
 
 const ip = (text: string) => parseIp(text) ?? 0;
 
@@ -368,5 +371,24 @@ export const content: BuildingContent = {
     },
     'networking.firewall-bastion.rule-editor': { kind: 'lab', lab: ruleLab },
     'networking.firewall-bastion.who-blocked-443': { kind: 'challenge', challenge: whoBlocked443 },
+    'networking.firewall-bastion.wireguard-tunnels': theoryUnit({
+      en: () => import('./lessons/wireguard-tunnels.en'),
+      vi: () => import('./lessons/wireguard-tunnels.vi'),
+    }),
+    'networking.firewall-bastion.inside-the-tunnel': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'A laptop and the VPN gateway of an office. Watch which keys and which addresses each side checks: on the first packet, when the laptop moves to another network, and when a packet carries an address that does not belong to its sender.',
+        'Một laptop và VPN gateway của một văn phòng. Hãy xem mỗi bên kiểm tra khoá nào và địa chỉ nào: ở gói tin đầu tiên, khi laptop chuyển sang mạng khác, và khi một gói mang địa chỉ không thuộc về bên gửi.',
+      ),
+      scenarios: [
+        { id: 'ping', label: L('The first packet', 'Gói tin đầu tiên'), description: L('Peer lookup, handshake, encapsulation, source check.', 'Tra peer, handshake, đóng gói, kiểm tra nguồn.'), build: () => tunnelScenario('ping') },
+        { id: 'roaming', label: L('Changing networks', 'Đổi mạng'), description: L('The endpoint follows the key.', 'Endpoint đi theo khoá.'), build: () => tunnelScenario('roaming') },
+        { id: 'filtered', label: L('Wrong source address', 'Sai địa chỉ nguồn'), description: L('A valid key is not enough.', 'Khoá hợp lệ là chưa đủ.'), build: () => tunnelScenario('filtered') },
+      ],
+    },
+    'networking.firewall-bastion.wireguard-lab': { kind: 'lab', lab: tunnelLab },
+    'networking.firewall-bastion.the-silent-branch': { kind: 'challenge', challenge: silentBranch },
   },
 };

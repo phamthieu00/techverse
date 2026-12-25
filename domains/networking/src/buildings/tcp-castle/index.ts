@@ -23,6 +23,9 @@ import {
   homeNetwork,
   type Network,
 } from '../../sim';
+import { longPathLab } from './long-path-lab';
+import { cubicVersusBbrScenario, fastRetransmitScenario, windowLimitedScenario } from './long-path-scenes';
+import { overseasCopy } from './overseas-copy';
 
 const ip = (text: string) => parseIp(text) ?? 0;
 const HOME_LANES = ['laptop', 'edge', 'internet', 'web'];
@@ -334,5 +337,24 @@ export const content: BuildingContent = {
     },
     'networking.tcp-castle.tcp-troubleshooting-lab': { kind: 'lab', lab: tcpLab },
     'networking.tcp-castle.refused-or-silent': { kind: 'challenge', challenge: refusedOrSilent },
+    'networking.tcp-castle.flow-and-congestion-control': theoryUnit({
+      en: () => import('./lessons/flow-and-congestion-control.en'),
+      vi: () => import('./lessons/flow-and-congestion-control.vi'),
+    }),
+    'networking.tcp-castle.windows-in-motion': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'One stream on a path of 1 Gbps and 160 ms, where 20 MB have to be on their way to keep the link busy. First the receive window stops it, then a single lost segment is found and repaired, and finally CUBIC and BBR meet the same rare losses. The numbers come from a model that advances one round trip at a time.',
+        'Một luồng trên đường 1 Gbps và 160 ms, nơi phải có 20 MB đang trên đường thì đường truyền mới bận liên tục. Đầu tiên receive window chặn nó lại, sau đó một segment bị mất được phát hiện và vá, và cuối cùng CUBIC cùng BBR gặp đúng những lần mất gói hiếm hoi như nhau. Các con số lấy từ một mô hình tiến từng vòng khứ hồi một.',
+      ),
+      scenarios: [
+        { id: 'window-limited', label: L('A window that is too small', 'Cửa sổ quá nhỏ'), description: L('Slow start, then the receive window: 157 Mbps on an empty 1 Gbps link.', 'Slow start, rồi tới receive window: 157 Mbps trên đường 1 Gbps đang trống.'), build: windowLimitedScenario },
+        { id: 'fast-retransmit', label: L('One lost segment and SACK', 'Mất một segment và SACK'), description: L('Duplicate ACKs, fast retransmit, and a window cut to 0.7.', 'ACK trùng, fast retransmit, và cửa sổ bị cắt còn 0,7.'), build: fastRetransmitScenario },
+        { id: 'cubic-bbr', label: L('CUBIC and BBR with rare loss', 'CUBIC và BBR khi thỉnh thoảng mất gói'), description: L('Same path, same buffers, two readings of a loss.', 'Cùng đường, cùng bộ đệm, hai cách hiểu một lần mất gói.'), build: cubicVersusBbrScenario },
+      ],
+    },
+    'networking.tcp-castle.long-fat-path-lab': { kind: 'lab', lab: longPathLab },
+    'networking.tcp-castle.the-overseas-copy': { kind: 'challenge', challenge: overseasCopy },
   },
 };

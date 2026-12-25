@@ -19,6 +19,9 @@ import {
   type FetchResult,
   type Network,
 } from '../../sim';
+import { sessionLab } from './session-lab';
+import { sessionScenario } from './session-scenarios';
+import { silentHello } from './silent-hello';
 
 const ip = (text: string) => parseIp(text) ?? 0;
 const SHOP = 'shop.techverse.example';
@@ -365,5 +368,24 @@ export const content: BuildingContent = {
     },
     'networking.tls-lighthouse.https-lab': { kind: 'lab', lab: httpsLab },
     'networking.tls-lighthouse.certificate-trouble': { kind: 'challenge', challenge: certificateTrouble },
+    'networking.tls-lighthouse.keys-and-sessions': theoryUnit({
+      en: () => import('./lessons/keys-and-sessions.en'),
+      vi: () => import('./lessons/keys-and-sessions.vi'),
+    }),
+    'networking.tls-lighthouse.session-resumption': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'The same browser visits shop.example three times. First with a complete handshake, then with a ticket from the first visit, and last with data sent before the handshake is done. The key schedule panel shows what each key is made of, and that decides what an attacker can do with a recording.',
+        'Cùng một trình duyệt vào shop.example ba lần. Lần đầu với handshake đầy đủ, lần hai với ticket từ lần trước, và lần cuối với dữ liệu gửi đi trước khi handshake xong. Bảng lịch trình khoá cho thấy mỗi khoá được tạo từ gì, và điều đó quyết định kẻ tấn công làm được gì với một bản ghi.',
+      ),
+      scenarios: [
+        { id: 'full', label: L('First visit', 'Lần đầu'), description: L('Fresh keys, a certificate, and a ticket for next time.', 'Khoá mới, một chứng chỉ, và một ticket cho lần sau.'), build: () => sessionScenario('full') },
+        { id: 'resumed', label: L('Resumption', 'Nối lại phiên'), description: L('PSK plus a new key exchange, without a certificate.', 'PSK cộng với trao đổi khoá mới, không cần chứng chỉ.'), build: () => sessionScenario('resumed') },
+        { id: 'replay', label: L('0-RTT, replayed', '0-RTT, bị gửi lại'), description: L('An attacker copies the first flight and an order is placed twice.', 'Kẻ tấn công sao chép lượt gửi đầu và một đơn hàng bị đặt hai lần.'), build: () => sessionScenario('replay') },
+      ],
+    },
+    'networking.tls-lighthouse.session-ticket-lab': { kind: 'lab', lab: sessionLab },
+    'networking.tls-lighthouse.the-oversized-hello': { kind: 'challenge', challenge: silentHello },
   },
 };

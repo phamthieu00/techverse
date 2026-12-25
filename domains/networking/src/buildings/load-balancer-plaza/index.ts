@@ -3,6 +3,9 @@ import { L, type LocalizedText } from '@techverse/i18n';
 import { idleBackends } from './idle-backends';
 import { ringLab } from './ring';
 import { healthScenario, l4Scenario, l7Scenario } from './scenarios';
+import { siteFailoverLab } from './site-failover-lab';
+import { anycastScenario, failoverScenario, resolverScenario, SITE_SCENARIO_TEXT } from './site-scenarios';
+import { strandedRegion } from './stranded-region';
 
 const SCENARIO_TEXT: Record<'l4' | 'l7' | 'health', { label: LocalizedText; description: LocalizedText }> = {
   l4: { label: L('Layer 4: one connection, one server', 'Tầng 4: một kết nối, một máy chủ'), description: L('Three HTTP/2 requests through `mode tcp` all land on the server that got the connection.', 'Ba yêu cầu HTTP/2 qua `mode tcp` đều rơi vào máy chủ đã nhận kết nối.') },
@@ -31,5 +34,24 @@ export const content: BuildingContent = {
     },
     'networking.load-balancer-plaza.hash-ring-lab': { kind: 'lab', lab: ringLab },
     'networking.load-balancer-plaza.the-idle-backends': { kind: 'challenge', challenge: idleBackends },
+    'networking.load-balancer-plaza.steering-between-sites': theoryUnit({
+      en: () => import('./lessons/steering-between-sites.en'),
+      vi: () => import('./lessons/steering-between-sites.vi'),
+    }),
+    'networking.load-balancer-plaza.ways-to-a-site': {
+      kind: 'visualization',
+      view: 'topology',
+      intro: L(
+        'Three sites on three continents. First they share one **anycast** address: see which site BGP picks, and what happens to an upload when a route changes. Then DNS does the steering, and the position of the resolver matters more than that of the user. Finally a site fails, and you can watch who moves after 90 seconds, who after five minutes, and who not at all.',
+        'Ba site trên ba châu lục. Đầu tiên chúng dùng chung một địa chỉ **anycast**: hãy xem BGP chọn site nào, và một lần tải lên gặp chuyện gì khi route thay đổi. Sau đó DNS làm việc điều hướng, và vị trí của resolver quan trọng hơn vị trí của người dùng. Cuối cùng một site hỏng, và bạn xem được ai chuyển đi sau 90 giây, ai sau năm phút, và ai không bao giờ chuyển.',
+      ),
+      scenarios: [
+        { id: 'anycast', ...SITE_SCENARIO_TEXT.anycast, build: anycastScenario },
+        { id: 'resolver', ...SITE_SCENARIO_TEXT.resolver, build: resolverScenario },
+        { id: 'failover', ...SITE_SCENARIO_TEXT.failover, build: failoverScenario },
+      ],
+    },
+    'networking.load-balancer-plaza.site-failover-lab': { kind: 'lab', lab: siteFailoverLab },
+    'networking.load-balancer-plaza.the-stranded-region': { kind: 'challenge', challenge: strandedRegion },
   },
 };

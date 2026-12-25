@@ -1,7 +1,10 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { overlayLab } from './overlay-lab';
+import { deliveredScenario, OVERLAY_TEXT, staleScenario, tooBigScenario } from './overlay-scenarios';
 import { outboundScenario, publishedScenario, SCENARIO_TEXT, switchedScenario } from './scenarios';
 import { silentSandboxes } from './silent-sandboxes';
+import { smallTalkOnly } from './small-talk-only';
 import { wiringLab } from './wiring-lab';
 
 export const content: BuildingContent = {
@@ -25,5 +28,24 @@ export const content: BuildingContent = {
     },
     'networking.linux-networking-workshop.wiring-lab': { kind: 'lab', lab: wiringLab },
     'networking.linux-networking-workshop.the-silent-sandboxes': { kind: 'challenge', challenge: silentSandboxes },
+    'networking.linux-networking-workshop.overlay-networks': theoryUnit({
+      en: () => import('./lessons/overlay-networks.en'),
+      vi: () => import('./lessons/overlay-networks.vi'),
+    }),
+    'networking.linux-networking-workshop.between-two-hosts': {
+      kind: 'visualization',
+      view: 'topology',
+      intro: L(
+        'Two pods on two hosts, and a network in between that knows nothing about pods. Follow a ping through three lookups into a **VXLAN** tunnel and out again. Then see what happens when one table entry is out of date, and when a pod sends packets as large as the host’s.',
+        'Hai pod trên hai host, và ở giữa là một mạng không biết gì về pod. Hãy theo một gói ping qua ba lần tra bảng, vào một tunnel **VXLAN** rồi đi ra. Sau đó xem chuyện gì xảy ra khi một mục trong bảng đã cũ, và khi pod gửi những gói lớn ngang với gói của host.',
+      ),
+      scenarios: [
+        { id: 'delivered', ...OVERLAY_TEXT.delivered, build: deliveredScenario },
+        { id: 'stale', ...OVERLAY_TEXT.stale, build: staleScenario },
+        { id: 'too-big', ...OVERLAY_TEXT.tooBig, build: tooBigScenario },
+      ],
+    },
+    'networking.linux-networking-workshop.overlay-lab': { kind: 'lab', lab: overlayLab },
+    'networking.linux-networking-workshop.small-talk-only': { kind: 'challenge', challenge: smallTalkOnly },
   },
 };

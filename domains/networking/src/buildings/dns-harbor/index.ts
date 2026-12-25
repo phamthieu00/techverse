@@ -29,6 +29,9 @@ import {
   type ServerId,
   type ZoneEntry,
 } from '../../sim';
+import { absenceScenario, forgedScenario, secureScenario } from './chain-scenes';
+import { halfBrokenDomain } from './half-broken-domain';
+import { zoneMoveLab } from './zone-move-lab';
 
 const ip = (text: string) => parseIp(text) ?? 0;
 const LANES = ['laptop', 'edge', 'internet', 'resolver', 'root', 'tld', 'auth'];
@@ -415,5 +418,24 @@ export const content: BuildingContent = {
     },
     'networking.dns-harbor.dns-failure-lab': { kind: 'lab', lab: dnsLab },
     'networking.dns-harbor.the-vanished-domain': { kind: 'challenge', challenge: vanishedDomain },
+    'networking.dns-harbor.dns-trust-and-moves': theoryUnit({
+      en: () => import('./lessons/dns-trust-and-moves.en'),
+      vi: () => import('./lessons/dns-trust-and-moves.vi'),
+    }),
+    'networking.dns-harbor.chain-of-trust': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'A resolver that validates follows two chains at once: the delegation, which tells it whom to ask, and the keys, which tell it whether to believe the answer. Watch the chain of trust being completed link by link, then see it reject a changed address, and finally prove that a name does not exist.',
+        'Resolver có xác thực lần theo hai chuỗi cùng lúc: chuỗi uỷ quyền cho biết phải hỏi ai, và chuỗi khoá cho biết có nên tin câu trả lời hay không. Hãy xem chuỗi tin cậy được nối từng mắt xích, rồi xem nó loại bỏ một địa chỉ đã bị sửa, và cuối cùng chứng minh một tên không tồn tại.',
+      ),
+      scenarios: [
+        { id: 'secure', label: L('A complete chain', 'Một chuỗi đầy đủ'), description: L('From the root key to the address, and the AD flag at the end.', 'Từ khoá root tới địa chỉ, và cờ AD ở cuối.'), build: secureScenario },
+        { id: 'forged', label: L('A changed address', 'Địa chỉ bị sửa'), description: L('Somebody on the path swaps the address. The lookup fails on purpose.', 'Kẻ đứng giữa đường tráo địa chỉ. Lần tra cứu thất bại có chủ đích.'), build: forgedScenario },
+        { id: 'absence', label: L('A name that does not exist', 'Một tên không tồn tại'), description: L('NSEC proves the gap, and gives away the names around it.', 'NSEC chứng minh khoảng trống, và để lộ các tên xung quanh.'), build: absenceScenario },
+      ],
+    },
+    'networking.dns-harbor.zone-move-lab': { kind: 'lab', lab: zoneMoveLab },
+    'networking.dns-harbor.the-half-broken-domain': { kind: 'challenge', challenge: halfBrokenDomain },
   },
 };

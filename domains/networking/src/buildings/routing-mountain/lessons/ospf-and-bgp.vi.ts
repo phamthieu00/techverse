@@ -1,0 +1,186 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'Static route dừng lại ở đâu' },
+    {
+      type: 'p',
+      text: 'Bài học về bảng định tuyến nhập route bằng tay. Cách đó ổn với vài router. Khi mạng lớn lên, nó thất bại vì hai lý do. **Công sức**: với 30 router và 200 prefix, một subnet mới có thể đòi hỏi sửa trên mọi router, và một lỗi gõ tạo ra hố đen hoặc vòng lặp. **Sự cố**: static route không biết đường phía sau nó đã hỏng. Nếu một liên kết cách đó hai chặng bị đứt, route vẫn nằm trong bảng và gói tin vẫn đi vào đó. **Giao thức định tuyến** giải quyết cả hai. Các router báo cho nhau những gì mình tới được, chọn một route tốt nhất cho mỗi prefix, rồi cài nó vào chính bảng định tuyến mà bạn đã biết. Longest-prefix match sau đó hoạt động y như trước.',
+    },
+    {
+      type: 'table',
+      head: ['', 'OSPF', 'BGP'],
+      rows: [
+        ['Dùng ở đâu', 'Bên trong một tổ chức (giao thức nội bộ, IGP)', 'Giữa các tổ chức, và bên trong các mạng lớn'],
+        ['Router trao đổi gì', 'Bản đồ: mọi router và liên kết, kèm cost', 'Các prefix tới được, mỗi prefix kèm một danh sách thuộc tính'],
+        ['Chọn đường thế nào', 'Tổng cost thấp nhất, tính bằng Dijkstra', 'Chính sách trước, rồi một danh sách tiêu chí phân định cố định'],
+        ['Mức tin cậy', 'Mọi router thuộc cùng một đội', 'Láng giềng là công ty khác, và có thể sai'],
+        ['Chạy trên', 'IP protocol 89', 'TCP cổng 179'],
+        ['Quy mô', 'Hàng trăm router mỗi area', 'Cả Internet: khoảng một triệu prefix IPv4'],
+      ],
+    },
+    { type: 'heading', text: 'OSPF: ai cũng giữ cùng một bản đồ' },
+    {
+      type: 'p',
+      text: 'OSPF là giao thức **link-state** (trạng thái liên kết). Mỗi router tự mô tả mình trong một **link-state advertisement** (LSA): láng giềng là ai, giữ những prefix nào, và cost của từng liên kết. LSA được **flood** (phát lan): router nhận một LSA mới sẽ chuyển nó cho mọi láng giềng còn lại, nên chỉ trong chốc lát mọi router đều có cùng một **link-state database** (LSDB). Sau đó mỗi router chạy thuật toán Dijkstra trên bản đồ ấy với chính nó làm gốc và giữ lại chặng đầu tiên của mỗi đường ngắn nhất. Không ai hỏi láng giềng xem đường dài bao nhiêu; họ chia sẻ dữ kiện rồi tự tính.',
+    },
+    {
+      type: 'terms',
+      items: [
+        { term: 'Hello và dead interval', definition: 'Mặc định các láng giềng chào nhau mỗi 10 giây. Sau 40 giây im lặng, láng giềng bị coi là chết. Hai giá trị này phải khớp ở hai đầu, nếu không quan hệ láng giềng (adjacency) sẽ không hình thành.' },
+        { term: 'Cost', definition: 'Mặc định bằng băng thông tham chiếu chia cho băng thông liên kết, tối thiểu là 1. Giá trị tham chiếu cổ điển là 100 Mbit/s, nên liên kết 100 Mbit/s, 1 Gbit/s và 100 Gbit/s đều có cost 1. Hãy tăng nó bằng `auto-cost reference-bandwidth` trên **mọi** router, hoặc đặt cost bằng tay.' },
+        { term: 'Area', definition: 'Một nhóm router dùng chung một LSDB. Mọi area đều nối vào area 0, tức backbone.' },
+        { term: 'ABR (area border router)', definition: 'Router có liên kết trong hai area trở lên. Nó chuyển tiếp các prefix kèm cost, không chuyển bản đồ phía sau chúng.' },
+        { term: 'Hội tụ (convergence)', definition: 'Khoảng thời gian từ lúc có thay đổi tới khi mọi router lại thống nhất.' },
+      ],
+    },
+    {
+      type: 'p',
+      text: 'Area giới hạn việc tin xấu lan đi bao xa. Khi một liên kết trong area 1 chập chờn, mọi router trong area 1 phải chạy lại Dijkstra, còn router ở area khác chỉ thấy cost của một prefix thay đổi. Nếu ABR **tóm tắt** area của nó (`area 1 range 10.1.0.0/16`), chúng thường không thấy gì cả. Cái giá là độ chính xác: các area khác không còn biết đi lối nào trong area đó thì ngắn hơn. Một mạng vài chục router hiện đại thường chỉ cần mỗi area 0 là đủ.',
+    },
+    {
+      type: 'code',
+      title: 'Góc nhìn của một router (FRR)',
+      code: [
+        'r1# show ip route ospf',
+        'O>* 10.40.0.0/16 [110/20] via 10.0.12.2, eth1, weight 1, 00:14:07',
+        '',
+        '# 110 là administrative distance của OSPF, 20 là tổng cost.',
+        '# Distance xếp hạng nguồn gốc route (connected 0, static 1, eBGP 20, OSPF 110, iBGP 200)',
+        '# và chỉ được so giữa các route tới cùng một prefix.',
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Phát hiện mới là phần chậm',
+      text: 'Flood và Dijkstra thường xong trong chưa tới một giây. Nhận ra sự cố thì có thể mất 40 giây. Nếu cổng chuyển sang down, OSPF phản ứng ngay, nhưng khi giữa hai router có một switch hoặc thiết bị của nhà mạng thì cổng vẫn up và chỉ việc thiếu Hello mới lộ ra chỗ đứt. **BFD** sinh ra cho việc này: các gói rất nhỏ gửi mỗi vài trăm mili giây, và với mặc định của FRR (300 ms, hệ số 3) một đường chết được báo sau khoảng 0,9 giây. Cũng hãy lường trước **micro-loop** khi các router chưa thống nhất: một router đã dùng bản đồ mới, láng giềng của nó vẫn dùng bản đồ cũ, và gói tin nảy qua nảy lại giữa hai bên tới khi hết TTL hoặc hội tụ xong.',
+    },
+    { type: 'heading', text: 'BGP: đường đi, không phải bản đồ' },
+    {
+      type: 'p',
+      text: 'Internet không có bản đồ chung, và các thành viên của nó cũng sẽ không thống nhất được về cost. Nó gồm các **autonomous system** (AS, hệ tự trị): những mạng do một bên quản lý, mỗi mạng có một số hiệu. Router BGP trao đổi những phát biểu như “tôi tới được `2001:db8:a000::/36`, qua AS 64501, rồi 64503, rồi 64508”. Danh sách đó là **AS path**. Mỗi AS thêm số của mình vào đầu trước khi chuyển route đi tiếp. Đường đi này có hai nhiệm vụ: router thấy số của chính mình trong đó sẽ từ chối route, nhờ vậy tránh được vòng lặp, và đường ngắn hơn được ưu tiên khi không có gì quan trọng hơn quyết định.',
+    },
+    {
+      type: 'p',
+      text: 'Phiên giữa hai AS là **eBGP**; giữa các router cùng một AS là **iBGP**. Hai quy tắc của iBGP gây ra phần lớn rắc rối trong ngày đầu. Thứ nhất, route học qua iBGP không được chuyển tiếp cho láng giềng iBGP khác, nên mọi router trong AS phải có phiên với nhau, hoặc với một **route reflector** được phép phá lệ. Thứ hai, **next hop** không bị thay đổi: edge2 học route từ edge1 với next hop là địa chỉ của nhà mạng. Nếu edge2 không có route tới địa chỉ đó, route bị đánh dấu inaccessible và bị bỏ qua. Cách chữa thường dùng là `next-hop-self` trên phiên iBGP.',
+    },
+    { type: 'heading', text: 'BGP chọn đường tốt nhất như thế nào' },
+    {
+      type: 'p',
+      text: 'Với mỗi prefix, router đi dọc một danh sách và dừng ở điểm khác biệt đầu tiên. Đây là thứ tự trong FRR, đã rút gọn; các hãng khác có phần cốt lõi giống vậy. Route có next hop không tới được thì không bao giờ được tham gia so sánh.',
+    },
+    {
+      type: 'table',
+      head: ['Bước', 'Ưu tiên', 'Do ai đặt', 'Dùng để làm gì'],
+      rows: [
+        ['1. Weight', 'Cao hơn', 'Router này, không bao giờ gửi đi', 'Hiếm khi: chỉ một router'],
+        ['2. Local preference', 'Cao hơn (mặc định 100)', 'AS của bạn, gửi qua iBGP', 'Lưu lượng **chiều ra**: ta dùng lối ra nào'],
+        ['3. Tự khởi tạo', 'Của mình', 'Tự động', ''],
+        ['4. Độ dài AS path', 'Ngắn hơn', 'Mọi AS trên đường', 'Gợi ý cho **chiều vào**: prepend AS của chính mình'],
+        ['5. Origin', 'IGP, rồi EGP, rồi incomplete', 'Router đầu tiên', 'Hiếm khi'],
+        ['6. MED', 'Thấp hơn', 'AS láng giềng', 'Một gợi ý: nên dùng liên kết nào trong nhiều liên kết **tới cùng một AS**'],
+        ['7. Loại phiên', 'eBGP hơn iBGP', 'Tự động', 'Rời khỏi mạng thật sớm (hot potato)'],
+        ['8. IGP cost tới next hop', 'Thấp hơn', 'Cost OSPF của bạn', 'Lối ra gần nhất'],
+        ['9. Router ID', 'Thấp hơn', 'Tự động', 'Tiêu chí phân định cuối cùng, không phải một kế hoạch'],
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'Chiều ra bạn quyết định, chiều vào bạn chỉ gợi ý được',
+      text: 'Local preference quyết định lưu lượng chiều ra, vì chính router của bạn đưa ra lựa chọn đó. Chiều vào do router của người khác chọn, dựa trên những gì bạn quảng bá. **Prepending** làm một đường trông dài hơn, nhưng đó là bước 4, còn phần lớn nhà mạng đặt local preference (bước 2) cao hơn cho route từ khách hàng trả tiền. Vì vậy khách hàng của chính nhà mạng đó sẽ luôn tới bạn qua nhà mạng đó, dù bạn prepend bao nhiêu lần. Nhiều nhà mạng công bố các **community**, tức nhãn bạn gắn vào route để nhờ họ hạ mức ưu tiên.',
+    },
+    { type: 'heading', text: 'Bộ lọc: chỉ nói điều bạn định nói' },
+    {
+      type: 'p',
+      text: 'Với hai nhà mạng và không có bộ lọc chiều ra, router của bạn làm đúng việc mà BGP sinh ra để làm: nó kể cho nhà mạng B mọi thứ học được từ nhà mạng A. B ưu tiên route từ khách hàng và bắt đầu gửi lưu lượng của mình qua bạn. Đó là **route leak** (rò route), và nó có thể nhấn chìm một mạng nhỏ trong vài phút. Vì vậy RFC 8212 quy định rằng một phiên eBGP không có chính sách rõ ràng thì không được nhận cũng không được quảng bá route. FRR tuân theo điều này theo mặc định (`bgp ebgp-requires-policy`). Hãy viết bộ lọc dưới dạng danh sách những gì được phép:',
+    },
+    {
+      type: 'code',
+      title: 'edge2: về phía nhà mạng dự phòng (FRR)',
+      code: [
+        'ipv6 prefix-list OUR-PREFIXES seq 5 permit 2001:db8:4000::/36',
+        '!',
+        'route-map TO-ISP permit 10',
+        ' match ipv6 address prefix-list OUR-PREFIXES',
+        ' set as-path prepend 64500 64500',
+        '!',
+        'route-map FROM-ISP deny 5',
+        ' match rpki invalid',
+        'route-map FROM-ISP permit 10',
+        ' set local-preference 100',
+        '!',
+        'router bgp 64500',
+        ' neighbor 2001:db8:2:1::1 remote-as 64502',
+        ' address-family ipv6 unicast',
+        '  network 2001:db8:4000::/36',
+        '  neighbor 2001:db8:2:1::1 activate',
+        '  neighbor 2001:db8:2:1::1 route-map TO-ISP out',
+        '  neighbor 2001:db8:2:1::1 route-map FROM-ISP in',
+        '  neighbor 2001:db8:2:1::1 maximum-prefix 300000',
+      ].join('\n'),
+    },
+    {
+      type: 'list',
+      items: [
+        '**Chiều ra**: chỉ prefix của chính bạn. Route-map kết thúc bằng một lệnh deny ngầm, nên thứ gì không có trong danh sách sẽ ở lại bên trong.',
+        '**Chiều vào**: bỏ dải địa chỉ của chính bạn, các dải private, các prefix dài hơn /24 (IPv4) hoặc /48 (IPv6) mà phần lớn mạng vốn cũng từ chối, và các route RPKI Invalid.',
+        '**`maximum-prefix`** đóng phiên khi láng giềng đột nhiên gửi nhiều route hơn hẳn dự kiến. Nó là một chiếc cầu chì. Hãy đặt cao hơn số lượng bình thường, chừa chỗ cho tăng trưởng.',
+      ],
+    },
+    { type: 'heading', text: 'Rò route và chiếm đoạt: prefix dài hơn sẽ thắng' },
+    {
+      type: 'p',
+      text: 'Việc chọn đường tốt nhất chỉ so sánh các route tới **một** prefix. /38 và /36 là hai prefix khác nhau: cả hai đều là tốt nhất, cả hai đều được cài, và longest-prefix match gửi mọi gói tin tới /38. Không local preference nào trên /36 thay đổi được điều đó. Vì vậy quảng bá nguy hiểm là quảng bá **cụ thể hơn**. Trong một vụ **hijack** (chiếm đoạt), ai đó quảng bá dải địa chỉ không phải của mình, cố ý hoặc do gõ nhầm. Trong một vụ **leak**, AS gốc là đúng nhưng route đã đi tới nơi nó không nên tới. Tháng 6/2019, một công ty nhỏ ở Pennsylvania chuyển tiếp các route cụ thể hơn mà “BGP optimizer” của một nhà mạng đã tạo ra để dùng nội bộ. Verizon nhận chúng từ khách hàng này mà không lọc, và lưu lượng tới Cloudflare, Amazon cùng nhiều nơi khác cố chen qua đường truyền của công ty đó.',
+    },
+    { type: 'heading', text: 'RPKI: ai được phép quảng bá prefix này' },
+    {
+      type: 'p',
+      text: 'Với **RPKI**, người giữ một khối địa chỉ ký một **ROA** (route origin authorization): prefix, độ dài tối đa, AS gốc. Router lấy danh sách đã xác minh từ một validator và phân loại từng route nhận được. **Valid**: có ROA khớp cả AS gốc lẫn độ dài. **Invalid**: có ROA phủ prefix đó, nhưng không cái nào khớp. **NotFound**: không ROA nào phủ. Router thực hiện **route origin validation** sẽ bỏ route Invalid. Route NotFound thì phải nhận, vì một phần lớn Internet vẫn chưa có ROA.',
+    },
+    {
+      type: 'code',
+      title: 'ROA cho phép 2001:db8:4000::/36, độ dài tối đa 36, AS 64500',
+      code: [
+        'Quảng bá                   AS gốc     Trạng thái  Lý do',
+        '2001:db8:4000::/36         AS 64500   Valid       khớp prefix, độ dài và AS gốc',
+        '2001:db8:4100::/48         AS 64511   Invalid     sai AS gốc, và quá dài',
+        '2001:db8:4000::/37         AS 64500   Invalid     đúng AS gốc, nhưng dài hơn 36',
+        '2001:db8:6000::/36         AS 64506   NotFound    không ROA nào phủ prefix này',
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Điều RPKI không chứng minh',
+      text: 'Kiểm tra AS gốc chỉ xem AS cuối cùng trong đường đi, không xem cả đường đi. Kẻ tấn công có thể gắn số AS của bạn vào cuối và trông như hợp lệ. Nếu ROA của bạn có độ dài tối đa quá rộng rãi, họ làm được điều đó với một /48 mà bạn không hề quảng bá, và thắng ở mọi nơi. Vì vậy RFC 9319 khuyến nghị **ROA tối thiểu**: ký đúng những gì bạn quảng bá và tránh đặt độ dài tối đa lớn hơn. Thứ tự cũng quan trọng: trước khi quảng bá một prefix mới cụ thể hơn, hãy công bố ROA của nó trước, nếu không chính route của bạn sẽ là Invalid.',
+    },
+  ],
+  check: [
+    {
+      question: 'edge1 nhận một /36 từ nhà mạng A với local preference 300, còn edge2 nhận một /38 nằm trong đó từ nhà mạng B với local preference 50. Hai router trao đổi route qua iBGP. Gói tin tới một địa chỉ thuộc /38 sẽ đi đâu?',
+      options: ['Tới A, vì local preference là điểm khác biệt đầu tiên', 'Tới B, vì /38 khớp dài hơn và hai route không bao giờ được so với nhau', 'Tới A, vì edge1 có router ID nhỏ hơn', 'Được chia giữa A và B theo tỷ lệ local preference'],
+      answer: 1,
+      explanation: 'Local preference xếp hạng các route tới cùng một prefix. /36 và /38 là hai prefix khác nhau, nên cả hai đều được cài và việc chuyển tiếp dùng tiền tố khớp dài nhất.',
+    },
+    {
+      question: 'Nhà mạng dự phòng tính tiền theo lưu lượng. Bạn prepend số AS của mình năm lần về phía họ, vậy mà một phần lưu lượng chiều vào vẫn đi qua đó. Lý do có khả năng nhất là gì?',
+      options: ['Prepending cần tới 24 giờ để lan đi', 'Prepending chỉ tác động tới lưu lượng chiều ra', 'Năm lần là quá ít, router bỏ qua mọi giá trị dưới mười', 'Nhà mạng đó ưu tiên route của khách hàng bằng local preference, vốn được so trước độ dài đường đi'],
+      answer: 3,
+      explanation: 'Nhà mạng đó và các khách hàng khác của họ xem bạn là khách hàng trả tiền, và local preference thắng độ dài AS path. Nếu cần kiểm soát nhiều hơn, hãy hỏi họ về community dùng để hạ mức ưu tiên.',
+    },
+    {
+      question: 'Một sợi quang bị đứt phía sau switch của nhà mạng. Lưu lượng đi theo OSPF bị mất khoảng 40 giây rồi phục hồi. Điều gì rút ngắn sự cố nhiều nhất?',
+      options: ['Bật BFD trên liên kết, để đường chết được nhận ra trong khoảng một giây', 'CPU nhanh hơn, để Dijkstra chạy xong sớm hơn', 'Chia mạng thành nhiều area hơn', 'Hạ cost OSPF trên liên kết dự phòng'],
+      answer: 0,
+      explanation: '40 giây đó là dead interval: cổng vẫn up và chỉ việc thiếu Hello mới lộ ra sự cố. Tính lại đường đi chỉ chiếm một phần rất nhỏ. Area và cost không giúp phát hiện nhanh hơn.',
+    },
+    {
+      question: 'ROA của bạn là 2001:db8:4000::/36 với độ dài tối đa 36. Khi bị tấn công, bạn quảng bá 2001:db8:4100::/48 từ chính AS của mình để kéo lưu lượng về một trung tâm lọc. Chuyện gì xảy ra?',
+      options: ['Nó là Valid, vì AS gốc là của bạn', 'Nó là NotFound, vì không ROA nào ghi /48 đó', 'Nó là Invalid, và các mạng có kiểm tra sẽ bỏ nó', 'Nó được chấp nhận ở mọi nơi, vì route cụ thể hơn không phải qua kiểm tra'],
+      answer: 2,
+      explanation: 'ROA của /36 phủ /48 này, nhưng quảng bá dài hơn độ dài tối đa nên không ROA nào khớp: Invalid. Hãy công bố ROA cho /48 trước khi cần tới nó.',
+    },
+  ],
+};

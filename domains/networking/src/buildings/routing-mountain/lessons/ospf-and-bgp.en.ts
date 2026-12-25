@@ -1,0 +1,186 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'Where static routes stop' },
+    {
+      type: 'p',
+      text: 'The routing tables lesson typed routes in by hand. That works for a handful of routers. It fails for two reasons as the network grows. **Work**: with 30 routers and 200 prefixes, one new subnet can mean an edit on every router, and one typo makes a black hole or a loop. **Failure**: a static route does not know that the path behind it is broken. If a link two hops away dies, the route stays in the table and packets keep going there. A **routing protocol** solves both. Routers tell each other what they can reach, choose a best route per prefix, and install it in the same table that you already know. Longest-prefix match then works exactly as before.',
+    },
+    {
+      type: 'table',
+      head: ['', 'OSPF', 'BGP'],
+      rows: [
+        ['Used', 'Inside one organisation (an interior protocol, IGP)', 'Between organisations, and inside large ones'],
+        ['What routers exchange', 'The map: every router and link, with costs', 'Reachable prefixes, each with a list of attributes'],
+        ['How a path is chosen', 'Lowest total cost, computed with Dijkstra', 'Policy first, then a fixed list of tie-breakers'],
+        ['Trust', 'All routers belong to one team', 'Neighbours are other companies, and can be wrong'],
+        ['Runs over', 'IP protocol 89', 'TCP port 179'],
+        ['Scale', 'Hundreds of routers per area', 'The whole internet: roughly a million IPv4 prefixes'],
+      ],
+    },
+    { type: 'heading', text: 'OSPF: everybody holds the same map' },
+    {
+      type: 'p',
+      text: 'OSPF is a **link-state** protocol. Each router describes itself in a **link-state advertisement** (LSA): who its neighbours are, which prefixes it holds, and the cost of each link. LSAs are **flooded**: a router that receives a new one passes it on to all its other neighbours, so within moments every router has the same **link-state database** (LSDB). Each router then runs Dijkstra’s algorithm on that map with itself as the root and keeps the first hop of each shortest path. Nobody asks a neighbour for an opinion about distance; they share facts and compute alone.',
+    },
+    {
+      type: 'terms',
+      items: [
+        { term: 'Hello and dead interval', definition: 'Neighbours greet each other every 10 seconds by default. After 40 seconds of silence the neighbour is declared dead. Both values must match on the two sides, or no adjacency forms.' },
+        { term: 'Cost', definition: 'By default a reference bandwidth divided by the link bandwidth, with a minimum of 1. The classic reference is 100 Mbit/s, so 100 Mbit/s, 1 Gbit/s and 100 Gbit/s links all cost 1. Raise it with `auto-cost reference-bandwidth` on **every** router, or set costs by hand.' },
+        { term: 'Area', definition: 'A group of routers that share one LSDB. All areas attach to area 0, the backbone.' },
+        { term: 'ABR (area border router)', definition: 'A router with links in two or more areas. It passes on prefixes with a cost, not the map behind them.' },
+        { term: 'Convergence', definition: 'The time from a change until all routers agree again.' },
+      ],
+    },
+    {
+      type: 'p',
+      text: 'Areas limit how far bad news travels. When a link flaps in area 1, every router in area 1 runs Dijkstra again, while routers in other areas only see that the cost of a prefix changed. If the ABR **summarises** its area (`area 1 range 10.1.0.0/16`), they often see nothing at all. The price is precision: other areas no longer know which way inside the area is shorter. A network of a few dozen modern routers is usually fine with area 0 alone.',
+    },
+    {
+      type: 'code',
+      title: 'One router’s view (FRR)',
+      code: [
+        'r1# show ip route ospf',
+        'O>* 10.40.0.0/16 [110/20] via 10.0.12.2, eth1, weight 1, 00:14:07',
+        '',
+        '# 110 is the administrative distance of OSPF, 20 the total cost.',
+        '# Distance ranks sources (connected 0, static 1, eBGP 20, OSPF 110, iBGP 200)',
+        '# and is compared only between routes to the same prefix.',
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Detection is the slow part',
+      text: 'Flooding and Dijkstra usually finish well within a second. Noticing the failure can take 40. If the port goes down, OSPF reacts at once, but when a switch or a carrier sits between two routers the port stays up and only missing Hellos reveal the break. **BFD** exists for this: tiny packets every few hundred milliseconds, and with FRR’s defaults (300 ms, multiplier 3) a dead path is reported after about 0.9 seconds. Also expect a **micro-loop** while routers disagree: one already uses the new map, its neighbour still the old one, and packets bounce between them until TTL or convergence ends it.',
+    },
+    { type: 'heading', text: 'BGP: paths, not maps' },
+    {
+      type: 'p',
+      text: 'The internet has no shared map, and its members would not agree on costs. It consists of **autonomous systems** (AS): networks under one administration, each with a number. BGP routers exchange statements such as “I can reach `2001:db8:a000::/36`, through AS 64501, then 64503, then 64508”. That list is the **AS path**. Every AS puts its own number in front before passing a route on. The path has two jobs: a router that finds its own number in it rejects the route, which prevents loops, and a shorter path is preferred when nothing more important decides.',
+    },
+    {
+      type: 'p',
+      text: 'A session between two ASes is **eBGP**; between routers of one AS it is **iBGP**. Two rules of iBGP cause most first-day problems. First, a route learned over iBGP is not passed on to another iBGP neighbour, so all routers of the AS need sessions with each other, or with a **route reflector** that is allowed to break the rule. Second, the **next hop** is not changed: edge2 learns a route from edge1 with the provider’s address as next hop. If edge2 has no route to that address, the route is marked inaccessible and ignored. The usual cure is `next-hop-self` on the iBGP session.',
+    },
+    { type: 'heading', text: 'How BGP picks the best path' },
+    {
+      type: 'p',
+      text: 'For each prefix, a router walks down a list and stops at the first difference. This is the order in FRR, shortened; other vendors have the same core. A route whose next hop cannot be reached never enters the race.',
+    },
+    {
+      type: 'table',
+      head: ['Step', 'Preferred', 'Set by', 'Use it for'],
+      rows: [
+        ['1. Weight', 'Higher', 'This router, never sent', 'Rarely: one router only'],
+        ['2. Local preference', 'Higher (default 100)', 'Your AS, sent over iBGP', '**Outbound** traffic: which exit we use'],
+        ['3. Locally originated', 'Ours', 'Automatic', ''],
+        ['4. AS path length', 'Shorter', 'Every AS on the way', '**Inbound** hint: prepend your own AS'],
+        ['5. Origin', 'IGP, then EGP, then incomplete', 'The first router', 'Rarely'],
+        ['6. MED', 'Lower', 'The neighbouring AS', 'A hint: which of several links **to the same AS** to use'],
+        ['7. Session type', 'eBGP over iBGP', 'Automatic', 'Leave the network soon (hot potato)'],
+        ['8. IGP cost to the next hop', 'Lower', 'Your OSPF costs', 'Nearest exit'],
+        ['9. Router ID', 'Lower', 'Automatic', 'A last tie-breaker, not a plan'],
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'You control what leaves, you can only suggest what arrives',
+      text: 'Local preference decides your outbound traffic, because your routers make that choice. Inbound traffic is chosen by the routers of others from what you announce. **Prepending** makes one path look longer, yet it is step 4, and most providers set a higher local preference (step 2) for routes from paying customers. A provider’s own customers will therefore reach you through that provider, however often you prepend. Many providers publish **communities**, tags you attach to a route to ask them for a lower preference.',
+    },
+    { type: 'heading', text: 'Filters: say what you mean to say' },
+    {
+      type: 'p',
+      text: 'With two providers and no outbound filter, your router does what BGP is for: it tells provider B about everything it learned from provider A. B prefers routes from customers and starts to send its traffic through you. That is a **route leak**, and it can bury a small network in minutes. RFC 8212 therefore says that an eBGP session without explicit policy must neither accept nor announce routes. FRR follows it by default (`bgp ebgp-requires-policy`). Write the filters as lists of what is allowed:',
+    },
+    {
+      type: 'code',
+      title: 'edge2: towards the backup provider (FRR)',
+      code: [
+        'ipv6 prefix-list OUR-PREFIXES seq 5 permit 2001:db8:4000::/36',
+        '!',
+        'route-map TO-ISP permit 10',
+        ' match ipv6 address prefix-list OUR-PREFIXES',
+        ' set as-path prepend 64500 64500',
+        '!',
+        'route-map FROM-ISP deny 5',
+        ' match rpki invalid',
+        'route-map FROM-ISP permit 10',
+        ' set local-preference 100',
+        '!',
+        'router bgp 64500',
+        ' neighbor 2001:db8:2:1::1 remote-as 64502',
+        ' address-family ipv6 unicast',
+        '  network 2001:db8:4000::/36',
+        '  neighbor 2001:db8:2:1::1 activate',
+        '  neighbor 2001:db8:2:1::1 route-map TO-ISP out',
+        '  neighbor 2001:db8:2:1::1 route-map FROM-ISP in',
+        '  neighbor 2001:db8:2:1::1 maximum-prefix 300000',
+      ].join('\n'),
+    },
+    {
+      type: 'list',
+      items: [
+        '**Out**: only your own prefixes. A route-map ends with an implicit deny, so anything not listed stays inside.',
+        '**In**: drop your own address space, private ranges, prefixes longer than /24 (IPv4) or /48 (IPv6), which most networks refuse anyway, and RPKI Invalid routes.',
+        '**`maximum-prefix`** closes the session when a neighbour suddenly sends far more routes than expected. It is a fuse. Set it above the normal count, with room for growth.',
+      ],
+    },
+    { type: 'heading', text: 'Leaks and hijacks: the longer prefix wins' },
+    {
+      type: 'p',
+      text: 'Best-path selection compares routes to **one** prefix. A /38 and a /36 are different prefixes: both become best, both are installed, and longest-prefix match sends every packet to the /38. No local preference on the /36 can change that. This is why the dangerous announcement is the **more specific** one. In a **hijack** somebody announces space that is not theirs, on purpose or by typo. In a **leak** the origin is right but the route went where it should not. In June 2019 a small company in Pennsylvania passed on more-specific routes that a provider’s “BGP optimizer” had created for internal use. Verizon accepted them from this customer without a filter, and traffic for Cloudflare, Amazon and others tried to squeeze through that company’s links.',
+    },
+    { type: 'heading', text: 'RPKI: who may announce this' },
+    {
+      type: 'p',
+      text: 'With **RPKI**, the holder of an address block signs a **ROA** (route origin authorization): prefix, maximum length, origin AS. Routers get the verified list from a validator and classify every route they receive. **Valid**: a ROA matches origin and length. **Invalid**: ROAs cover the prefix, but none matches. **NotFound**: no ROA covers it. Routers that do **route origin validation** drop Invalid routes. NotFound routes must be accepted, because much of the internet has no ROA yet.',
+    },
+    {
+      type: 'code',
+      title: 'The ROA allows 2001:db8:4000::/36, maximum length 36, AS 64500',
+      code: [
+        'Announcement               Origin     State     Why',
+        '2001:db8:4000::/36         AS 64500   Valid     prefix, length and origin match',
+        '2001:db8:4100::/48         AS 64511   Invalid   wrong origin, and too long',
+        '2001:db8:4000::/37         AS 64500   Invalid   right origin, but longer than 36',
+        '2001:db8:6000::/36         AS 64506   NotFound  no ROA covers this prefix',
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'What RPKI does not prove',
+      text: 'Origin validation checks the last AS in the path, not the path. An attacker can append your AS number and look legitimate. If your ROA has a generous maximum length, they can do that with a /48 you never announce and win everywhere. RFC 9319 therefore recommends **minimal ROAs**: sign exactly what you announce and avoid a longer maximum length. Order matters too: before you announce a new, more specific prefix, publish its ROA first, or your own route is Invalid.',
+    },
+  ],
+  check: [
+    {
+      question: 'edge1 receives a /36 from provider A with local preference 300 and edge2 receives a /38 inside it from provider B with local preference 50. Both edges exchange routes over iBGP. Where does a packet for an address in the /38 go?',
+      options: ['To A, because local preference is the first thing that differs', 'To B, because the /38 is a longer match and the two routes are never compared', 'To A, because edge1 has the lower router ID', 'It is shared between A and B in proportion to local preference'],
+      answer: 1,
+      explanation: 'Local preference ranks routes to the same prefix. The /36 and the /38 are different prefixes, so both are installed and forwarding uses the longest match.',
+    },
+    {
+      question: 'Your backup provider is billed by volume. You prepend your AS number five times towards it, yet some inbound traffic still arrives there. What is the most likely reason?',
+      options: ['Prepending needs up to 24 hours to spread', 'Prepending affects only outbound traffic', 'Five copies are too few, routers ignore anything under ten', 'That provider prefers its customers’ routes with local preference, which is compared before path length'],
+      answer: 3,
+      explanation: 'The provider and its other customers see you as a paying customer, and local preference beats AS path length. Ask the provider for a community that lowers the preference if you need more control.',
+    },
+    {
+      question: 'A fibre is cut behind a carrier’s switch. OSPF traffic is lost for about 40 seconds, then recovers. What shortens the outage most?',
+      options: ['BFD on the link, so that a dead path is noticed in about a second', 'A faster CPU, so that Dijkstra finishes sooner', 'Splitting the network into more areas', 'A lower OSPF cost on the backup link'],
+      answer: 0,
+      explanation: 'The 40 seconds are the dead interval: the port stayed up and only missing Hellos revealed the failure. Recalculation takes a small fraction of that. Areas and costs do not make detection faster.',
+    },
+    {
+      question: 'Your ROA is 2001:db8:4000::/36 with maximum length 36. During an attack you announce 2001:db8:4100::/48 from your own AS to pull traffic to a scrubbing site. What happens?',
+      options: ['It is Valid, because the origin AS is yours', 'It is NotFound, because no ROA names the /48', 'It is Invalid, and networks that validate drop it', 'It is accepted everywhere, because more specific routes skip validation'],
+      answer: 2,
+      explanation: 'The /36 ROA covers the /48, but the announcement is longer than the maximum length, so no ROA matches: Invalid. Publish a ROA for the /48 before you need it.',
+    },
+  ],
+};

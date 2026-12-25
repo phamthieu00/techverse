@@ -1,0 +1,215 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'Two windows, two different questions' },
+    {
+      type: 'p',
+      text: 'TCP does not send as fast as the network card allows. It keeps a limited amount of data **in flight**, sent but not yet acknowledged, and waits for ACKs before it sends more. Two limits decide how much. The **receive window** (`rwnd`) comes from the other end and says how much free buffer space it has: this is **flow control**, and it protects a slow reader. The **congestion window** (`cwnd`) is the sender’s own estimate of what the path can carry: this is **congestion control**, and it protects the network between them. The sender always obeys the smaller of the two, and its own send buffer is a third ceiling.',
+    },
+    {
+      type: 'table',
+      head: ['', 'Receive window', 'Congestion window'],
+      rows: [
+        ['Who sets it', 'The receiver, in the header of every ACK', 'The sender, by watching ACKs and losses'],
+        ['Visible in a capture', 'Yes: the `window` field times the scale factor', 'No: it never appears on the wire'],
+        ['Grows when', 'The application reads, and the kernel enlarges the buffer', 'Data is acknowledged without loss'],
+        ['Shrinks when', 'The application is slower than the network', 'Segments are lost, or marked by ECN'],
+        ['When it is the limit', 'Look at the receiving host: buffer, options, slow reader', 'Look at the path: loss, queues, algorithm'],
+      ],
+    },
+    { type: 'heading', text: 'Bandwidth-delay product: how much fits in the pipe' },
+    {
+      type: 'p',
+      text: 'Think of the path as a pipe. Its capacity is the bandwidth of the narrowest link multiplied by the round-trip time: the **bandwidth-delay product** (BDP). At 1 Gbps and 160 ms it is 1,000,000,000 × 0.160 / 8 = **20 MB**. If fewer than 20 MB are in flight, the link stands idle for part of every round trip. If more are in flight, the surplus does not travel faster; it waits in a router’s queue. From this follows the most useful formula in this lesson: **one connection cannot exceed window / RTT**, however fast the link is.',
+    },
+    {
+      type: 'table',
+      head: ['Window', 'RTT 1 ms (same data centre)', 'RTT 20 ms (same country)', 'RTT 160 ms (between continents)'],
+      rows: [
+        ['64 KB (no window scaling)', '524 Mbps', '26 Mbps', '3.3 Mbps'],
+        ['208 KB', '1.7 Gbps', '85 Mbps', '10.6 Mbps'],
+        ['3 MB', '25 Gbps', '1.3 Gbps', '157 Mbps'],
+        ['32 MB', '268 Gbps', '13 Gbps', '1.7 Gbps'],
+      ],
+    },
+    {
+      type: 'p',
+      text: 'That table explains why a setting that nobody notices inside a data centre ruins a copy across an ocean. The window field in the TCP header has only 16 bits, so 65,535 bytes is all it can say on its own. The **window scale** option (RFC 7323) multiplies it by a power of two, with a shift of up to 14, which reaches about 1 GiB. The factor is announced once, in the SYN and the SYN-ACK, and cannot change afterwards. Two practical consequences: a middlebox that strips the option leaves you with 64 KB, and a capture that begins after the handshake shows absurdly small windows, because the tool does not know the factor.',
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'A fixed SO_RCVBUF is usually a smaller window, not a bigger one',
+      text: 'Linux tunes the receive buffer by itself, from 128 KB up to the third value of `net.ipv4.tcp_rmem`: 6 MB by default up to Linux 6.15, 32 MB since 6.16 (less on machines with little memory). Roughly half of the buffer becomes window. An application that calls `setsockopt(SO_RCVBUF)` switches this tuning **off** for its socket, and the value it asks for is silently cut to `net.core.rmem_max`, which was only 212,992 bytes before Linux 6.18. The same holds for `SO_SNDBUF`, `tcp_wmem` (4 MB by default) and `wmem_max`. Unless you want to limit a connection, leave the option alone.',
+    },
+    { type: 'heading', text: 'Finding the speed of an unknown path' },
+    {
+      type: 'p',
+      text: 'A new connection knows nothing about the path, so it probes. It starts with 10 segments (RFC 6928), about 14 KB. In **slow start** every acknowledged segment adds one to `cwnd`, so the window doubles each round trip. The name is misleading: this is exponential growth, slow only compared with sending everything at once. It ends at the first loss, at the threshold `ssthresh`, or when the sender notices that round trips are getting longer (HyStart in Linux). After that comes **congestion avoidance**, which grows carefully because the limit must be near.',
+    },
+    {
+      type: 'sequence',
+      title: 'Slow start over a 160 ms path: 150 KB need four round trips, whatever the bandwidth',
+      actors: ['Server', 'Browser'],
+      messages: [
+        { from: 0, to: 1, label: '10 segments (14 KB)', note: 'round trip 1, cwnd 10' },
+        { from: 1, to: 0, label: 'ACKs', note: '160 ms' },
+        { from: 0, to: 1, label: '20 segments (43 KB so far)', note: 'round trip 2, cwnd 20' },
+        { from: 1, to: 0, label: 'ACKs', note: '320 ms' },
+        { from: 0, to: 1, label: '40 segments (101 KB so far)', note: 'round trip 3, cwnd 40' },
+        { from: 1, to: 0, label: 'ACKs', note: '480 ms' },
+        { from: 0, to: 1, label: 'the last 49 KB', note: 'round trip 4' },
+      ],
+    },
+    {
+      type: 'p',
+      text: 'This is why small responses are governed by latency and not by bandwidth, and why reusing a connection is worth so much: a warm connection has a large window already. By default Linux forgets that window when a connection has been idle for longer than its retransmission timeout (`net.ipv4.tcp_slow_start_after_idle = 1`). For long-lived connections that send in bursts over long paths, setting it to 0 on the sender removes a repeated ramp-up.',
+    },
+    { type: 'heading', text: 'Loss: how it is noticed and what it costs' },
+    {
+      type: 'p',
+      text: 'A receiver that gets segment 5 but not segment 4 repeats its last ACK, and each later segment produces another copy. Three **duplicate ACKs** trigger a **fast retransmit**: the sender resends the segment without waiting for a timer, about one round trip after the loss. The **SACK** option makes this precise. It lists the ranges that arrived behind the hole, so the sender can repair many holes in one round trip and does not resend what is already there. Linux also uses time (RACK): a segment counts as lost when one sent clearly later has been acknowledged. If the **last** segments of a burst are lost, nothing follows them and no duplicates come. The sender then relies on a tail loss probe, and finally on the retransmission timeout, at least 200 ms on Linux and doubled each time, after which `cwnd` restarts from 1.',
+    },
+    {
+      type: 'bitfield',
+      title: 'A SACK option with one block, padded with two NOPs: “I also have bytes 5793 to 14480”',
+      width: 32,
+      fields: [
+        { label: 'NOP', bits: 8, tone: 'muted' },
+        { label: 'NOP', bits: 8, tone: 'muted' },
+        { label: 'Kind = 5', bits: 8, tone: 'accent' },
+        { label: 'Length = 10', bits: 8, tone: 'accent' },
+        { label: 'Left edge = 5793', bits: 32, tone: 'good' },
+        { label: 'Right edge = 14481 (first byte not covered)', bits: 32, tone: 'good' },
+      ],
+    },
+    { type: 'heading', text: 'CUBIC and BBR read the path differently' },
+    {
+      type: 'p',
+      text: 'Classic TCP (Reno) halves the window on loss and adds one segment per round trip. On a 20 MB pipe that is hopeless: recovering 7,000 segments at one per 160 ms takes 18 minutes. **CUBIC** (RFC 9438), the Linux default, multiplies the window by 0.7 on loss and then grows along a cubic curve measured in **seconds**, not round trips: fast back towards the size at which the loss happened, flat around it, then faster again. It still treats every loss as congestion. With random loss at a rate `p`, its average window is about 1.054 × RTT^0.75 / p^0.75 segments. One lost segment in 100,000 at 160 ms gives about 1,500 segments, or 109 Mbps, on a link of any speed.',
+    },
+    {
+      type: 'p',
+      text: '**BBR** builds a model instead. It takes the highest delivery rate of the last ten round trips and the lowest RTT of the last ten seconds, sends at that rate, and keeps no more than about two BDPs in flight. A single lost segment does not change the estimate, so the rate holds. The mainline Linux module `tcp_bbr` is still version 1, which has known costs: in shallow queues it causes many retransmissions, and beside CUBIC flows it can take much more or much less than its share. Test it on your own path before you make it the default of a fleet.',
+    },
+    {
+      type: 'table',
+      head: ['', 'CUBIC', 'BBR version 1'],
+      rows: [
+        ['Signal', 'Loss (and ECN)', 'Measured delivery rate and minimum RTT'],
+        ['On one lost segment', 'Window × 0.7', 'Resend it, rate unchanged'],
+        ['Queue at the bottleneck', 'Fills it until it overflows', 'About empty, with short bursts while probing'],
+        ['Strong on', 'Clean paths, sharing fairly with other CUBIC flows', 'Long paths with random loss, oversized queues'],
+        ['Weak on', 'Long paths with even slight random loss', 'Shallow queues, fairness beside CUBIC'],
+        ['Set on', 'The sender: it is the side that decides', 'The sender: the receiver needs no support'],
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'tip',
+      title: 'More in flight is not more speed',
+      text: 'Beyond one BDP the extra data only stands in a queue, and everyone who shares the link waits behind it. This is **bufferbloat**: a bulk copy at full speed and a video call that suddenly has 60 ms of extra delay. The cure is on the sender: pace it slightly below the bottleneck, for example `tc qdisc replace dev eth0 root fq maxrate 900mbit`, which caps each flow. You give up 10% of the speed and the queue disappears.',
+    },
+    { type: 'heading', text: 'Reading ss -ti' },
+    {
+      type: 'code',
+      title: 'Run it on the sender, during the transfer: here a CUBIC stream limited by loss',
+      code: [
+        '$ ss -tin dst 203.0.113.30',
+        'State  Recv-Q  Send-Q      Local Address:Port      Peer Address:Port',
+        'ESTAB  0       6125040     198.51.100.20:41822     203.0.113.30:8730',
+        '\t cubic wscale:11,11 rto:361 rtt:160.4/0.3 mss:1448 pmtu:1500 rcvmss:536 advmss:1448',
+        '\t cwnd:2115 ssthresh:2055 bytes_retrans:28960 send 153Mbps pacing_rate 183Mbps',
+        '\t delivery_rate 152Mbps busy:52100ms unacked:2115 retrans:0/20 minrtt:160 snd_wnd:33554432',
+      ].join('\n'),
+    },
+    {
+      type: 'terms',
+      items: [
+        { term: 'cwnd, unacked', definition: 'Segments allowed by congestion control, and segments really in flight. Equal: congestion control is the limit. `unacked` clearly lower: something else is.' },
+        { term: 'rwnd_limited, sndbuf_limited', definition: 'Time (and share of `busy`) in which the sender had to wait for the receive window or for its own send buffer. They are printed only when they are not zero, so their absence is an answer too.' },
+        { term: 'retrans:0/20, bytes_retrans', definition: 'Segments being retransmitted now, and the total since the connection opened. Compare the total with the segments sent.' },
+        { term: 'rtt, minrtt', definition: 'Smoothed round trip and its variation, and the lowest value seen. `rtt` far above `minrtt` means that you are waiting in a queue, often your own.' },
+        { term: 'delivery_rate', definition: 'What the network really delivered in the latest sample. `app_limited` beside it means that the application did not offer enough data to judge.' },
+        { term: 'ssthresh', definition: 'Printed once slow start has ended, through a loss or because HyStart saw the round trip grow. It is no proof of loss: check `retrans`. Below it the window doubles, above it it grows carefully.' },
+      ],
+    },
+    {
+      type: 'table',
+      head: ['What you see on the sender', 'What limits the stream', 'Where to act'],
+      rows: [
+        ['`rwnd_limited` high, `unacked` × `mss` ≈ `snd_wnd`', 'Receive window', 'Receiver: `tcp_rmem`, a fixed `SO_RCVBUF`, a reader that is too slow'],
+        ['`sndbuf_limited` high', 'Send buffer', 'Sender: `tcp_wmem`, a fixed `SO_SNDBUF`'],
+        ['`unacked` = `cwnd`, `retrans` rising, `rtt` ≈ `minrtt`', 'Random loss', 'Find the lossy link; BBR or parallel streams on the sender'],
+        ['`unacked` = `cwnd`, `rtt` far above `minrtt`', 'The bottleneck is full', 'Nothing to gain in speed: pace, or buy bandwidth'],
+        ['`app_limited`, `Send-Q` near 0', 'The application', 'Disk, CPU, or a protocol that waits for replies'],
+      ],
+    },
+    {
+      type: 'code',
+      title: 'A host prepared for long paths, and the proof that the settings are in use',
+      code: [
+        '$ cat /etc/sysctl.d/60-long-path.conf',
+        '# largest BDP we serve is 20 MB: twice that as window, twice again as buffer',
+        'net.ipv4.tcp_rmem = 4096 131072 67108864',
+        'net.ipv4.tcp_wmem = 4096 16384 67108864',
+        '',
+        '$ sudo sysctl --system',
+        '$ sysctl net.ipv4.tcp_available_congestion_control',
+        'net.ipv4.tcp_available_congestion_control = reno cubic',
+        '$ sudo modprobe tcp_bbr && sudo sysctl -w net.ipv4.tcp_congestion_control=bbr',
+        'net.ipv4.tcp_congestion_control = bbr',
+        "$ ss -tin dst 203.0.113.30 | grep -o 'bbr:([^)]*)'     # new connections only",
+        'bbr:(bw:942Mbps,mrtt:160.1,pacing_gain:1,cwnd_gain:2)',
+      ].join('\n'),
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'What this building simplifies',
+      text: 'The model in the visualization, the lab and the challenge advances one round trip at a time. All streams start together, random loss takes exactly one segment in every 100,000, a buffer gives half its size as window, slow start runs without HyStart, and BBR never enters its PROBE_RTT phase, in which it drops to four segments for about 200 ms every ten seconds. Real transfers are noisier. The order of the limits and the size of the effects are the same.',
+    },
+  ],
+  check: [
+    {
+      question: 'A single connection over a 10 Gbps path with a round trip of 100 ms has a receive window of 2.5 MB. No packet is lost. What rate can it reach at most?',
+      options: ['10 Gbps, because nothing is lost', 'About 2 Gbps', 'About 200 Mbps', 'About 25 Mbps'],
+      answer: 2,
+      explanation: 'One window per round trip: 2.5 MB × 8 / 0.1 s = 200 Mbps. The bandwidth of the link does not appear in the calculation until the window is larger than the bandwidth-delay product, which is 125 MB here.',
+    },
+    {
+      question: 'On the sender, `ss -ti` shows `cwnd:5120 unacked:147 retrans:0/0 rwnd_limited:118800ms(99.2%)`. What is the sensible next step?',
+      options: [
+        'Examine the receiving socket: its buffer limits, a fixed `SO_RCVBUF`, and whether the application reads fast enough',
+        'Switch the sender to BBR',
+        'Look for the lossy link on the path',
+        'Raise the initial congestion window',
+      ],
+      answer: 0,
+      explanation: 'The sender may send 5,120 segments and has 147 in flight, and it spent 99% of its time waiting for the receive window. Nothing was retransmitted, so neither loss nor the algorithm plays a part.',
+    },
+    {
+      question: 'A path loses one segment in 100,000 at random. The link has 1 Gbps, the round trip is 160 ms and all buffers are large. Why does one CUBIC stream average far below 1 Gbps?',
+      options: [
+        'Because resending the lost segments uses up most of the bandwidth',
+        'Because the receiver discards everything that arrives after a hole',
+        'Because SACK needs a round trip for every segment',
+        'Because CUBIC reads each loss as congestion and cuts its window to 0.7, and the next loss comes before the window has recovered',
+      ],
+      answer: 3,
+      explanation: 'The retransmissions are 0.001% of the traffic. The cost is the reaction: a pipe of 13,800 segments sees a loss about every seven round trips when it is full, so the window can never stay there. It settles near 1,500 segments.',
+    },
+    {
+      question: 'A bulk copy runs at the full speed of the link, and `ss -ti` shows `rtt:224/3` with `minrtt:160`. Users complain about their video calls. What helps?',
+      options: [
+        'Larger socket buffers on the sender',
+        'Pacing the copy slightly below the speed of the link, so that the queue it keeps full can drain',
+        'More parallel streams',
+        'Disabling SACK',
+      ],
+      answer: 1,
+      explanation: 'The 64 ms between `minrtt` and `rtt` are spent in a queue that the copy itself keeps full, and every other packet waits there too. Less data in flight costs almost no throughput. Bigger buffers and more streams put more into the queue.',
+    },
+  ],
+};

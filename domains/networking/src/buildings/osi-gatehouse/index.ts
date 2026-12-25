@@ -1,5 +1,8 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { breakingCalls } from './breaking-calls';
+import { bloatScenario, farScenario, nearScenario } from './latency-scenes';
+import { queueLab } from './queue-lab';
 import { encapsulationScenario, fragmentationScenario, pmtudScenario, SCENARIO_TEXT } from './scenarios';
 import { stalledClone } from './stalled-clone';
 import { tunnelLab } from './tunnel-lab';
@@ -25,5 +28,24 @@ export const content: BuildingContent = {
     },
     'networking.osi-gatehouse.tunnel-mtu-lab': { kind: 'lab', lab: tunnelLab },
     'networking.osi-gatehouse.the-stalled-clone': { kind: 'challenge', challenge: stalledClone },
+    'networking.osi-gatehouse.where-latency-comes-from': theoryUnit({
+      en: () => import('./lessons/where-latency-comes-from.en'),
+      vi: () => import('./lessons/where-latency-comes-from.vi'),
+    }),
+    'networking.osi-gatehouse.latency-up-close': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'The same page twice, first from a server 14,000 km away and then through an edge nearby: count the round trips and see which of them get shorter. The third scenario leaves distance aside. A single upload fills the buffer of a modem, and a phone call has to wait behind it.',
+        'Cùng một trang, hai lần: lần đầu từ máy chủ cách 14.000 km, lần sau qua một edge ở gần. Hãy đếm số vòng khứ hồi và xem vòng nào ngắn lại. Kịch bản thứ ba bỏ khoảng cách sang một bên. Chỉ một lần tải lên đã lấp đầy bộ đệm của modem, và cuộc gọi phải chờ phía sau nó.',
+      ),
+      scenarios: [
+        { id: 'far', label: L('A distant server', 'Máy chủ ở xa'), description: L('Six round trips, and hardly any time spent on bandwidth.', 'Sáu vòng khứ hồi, và gần như không tốn thời gian cho băng thông.'), build: farScenario },
+        { id: 'near', label: L('A nearby edge', 'Edge ở gần'), description: L('Short handshakes, but the way to the origin remains.', 'Bắt tay ngắn lại, nhưng đường tới máy chủ gốc vẫn còn.'), build: nearScenario },
+        { id: 'bufferbloat', label: L('A full buffer', 'Bộ đệm đầy'), description: L('An upload ruins a call on a healthy line.', 'Một lần tải lên phá hỏng cuộc gọi trên đường truyền khoẻ mạnh.'), build: bloatScenario },
+      ],
+    },
+    'networking.osi-gatehouse.queue-control-lab': { kind: 'lab', lab: queueLab },
+    'networking.osi-gatehouse.the-breaking-calls': { kind: 'challenge', challenge: breakingCalls },
   },
 };

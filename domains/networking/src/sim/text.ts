@@ -20,3 +20,6 @@ export function join(...parts: (LocalizedText | undefined | false)[]): Localized
 }
 
 export const plain = (text: string): LocalizedText => ({ en: text, vi: text });
+
+/** A number written the English way, `1,234.5`, and the same number the Vietnamese way, `1.234,5`. */
+export const num = (text: string): LocalizedText => ({ en: text, vi: text.replace(/[.,]/g, (mark) => (mark === '.' ? ',' : '.')) });

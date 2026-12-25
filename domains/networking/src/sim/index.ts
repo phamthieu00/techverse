@@ -7,5 +7,5 @@ export * from './networks';
 export * from './diagnostics';
 export * from './tls';
 export * from './http';
-export { join, plain, say, type SayVars } from './text';
+export { join, num, plain, say, type SayVars } from './text';
 export * from './dns';
