@@ -1,7 +1,10 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
 import { integrateLab } from './integrate-lab';
+import { lostRemerge } from './lost-remerge';
+import { mergeDayLab } from './merge-day-lab';
 import { conflict, fastForward, threeWay } from './scenarios';
+import { mergeQueue, staleGreen, upToDate } from './team-scenarios';
 import { vanishedCommit } from './vanished-commit';
 
 export const content: BuildingContent = {
@@ -25,5 +28,24 @@ export const content: BuildingContent = {
     },
     'devops.git-forge.integrate-and-push': { kind: 'lab', lab: integrateLab },
     'devops.git-forge.vanished-commit': { kind: 'challenge', challenge: vanishedCommit },
+    'devops.git-forge.trunk-and-pull-requests': theoryUnit({
+      en: () => import('./lessons/trunk-and-pull-requests.en'),
+      vi: () => import('./lessons/trunk-and-pull-requests.vi'),
+    }),
+    'devops.git-forge.two-green-one-red': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'Lan renames a function. Minh, at the same time, writes a new file that calls it by its old name. Both pull requests are green and Git sees no conflict. Land the same pair under three rules and watch where the mistake shows up: on main, on the pull request, or in the queue.',
+        'Lan đổi tên một hàm. Cùng lúc đó, Minh viết một file mới gọi hàm ấy bằng tên cũ. Cả hai pull request đều xanh và Git không thấy xung đột nào. Hãy đưa cùng cặp thay đổi này lên main theo ba quy tắc và xem lỗi lộ ra ở đâu: trên main, trên pull request, hay trong hàng đợi.',
+      ),
+      scenarios: [
+        { id: 'stale', label: L('Green once is enough', 'Xanh một lần là đủ'), description: L('Both ticks are about a main that has moved on: main turns red.', 'Cả hai dấu xanh nói về một main đã cũ: main chuyển đỏ.'), build: staleGreen },
+        { id: 'up-to-date', label: L('Branch must be up to date', 'Nhánh phải cập nhật'), description: L('The check runs again on the current main and fails where it is cheap.', 'Check chạy lại trên main hiện tại và thất bại ở chỗ ít tốn kém.'), build: upToDate },
+        { id: 'queue', label: L('Merge queue', 'Merge queue'), description: L('The queue tests the main that would exist after each merge.', 'Hàng đợi test đúng cái main sẽ có sau mỗi lượt merge.'), build: mergeQueue },
+      ],
+    },
+    'devops.git-forge.merge-policy': { kind: 'lab', lab: mergeDayLab },
+    'devops.git-forge.lost-remerge': { kind: 'challenge', challenge: lostRemerge },
   },
 };

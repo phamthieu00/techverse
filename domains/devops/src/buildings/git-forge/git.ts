@@ -465,16 +465,22 @@ export function cherryPick(store: Store, repo: Repo, sha: string): { ok: boolean
   return { ok: true, commit, output: [`[${repo.branch} ${commit.sha}] ${pick.message}`, diffStat(before, commit.files)].join('\n') };
 }
 
-export function revert(store: Store, repo: Repo, sha: string, author: string): { ok: boolean; output: string } {
+/**
+ * `git revert <sha>`. A merge commit has two parents, so Git needs `-m 1` to know which side is the
+ * mainline to go back to. Reverting a revert is titled `Reapply "…"`, as Git does since 2.43.
+ */
+export function revert(store: Store, repo: Repo, sha: string, author: string, mainline?: 1): { ok: boolean; output: string; commit?: Commit } {
   const target = getCommit(store, sha);
+  if (target.parents.length > 1 && mainline === undefined) return { ok: false, output: `error: commit ${sha} is a merge but no -m option was given.\nfatal: revert failed` };
   const parent = target.parents[0];
   const before = getCommit(store, head(repo)).files;
   const result = merge3(target.files, before, parent ? getCommit(store, parent).files : {});
   if (result.conflicts.length > 0) return { ok: false, output: `error: could not revert ${sha}... ${target.message}` };
-  const message = `Revert "${target.message}"`;
+  const undone = /^Revert "(.*)"$/.exec(target.message);
+  const message = undone ? `Reapply "${undone[1]}"` : `Revert "${target.message}"`;
   const commit = makeCommit(store, [head(repo)], message, author, result.files);
   moveHead(store, repo, commit.sha, `revert: ${message}`);
-  return { ok: true, output: [`[${repo.branch} ${commit.sha}] ${message}`, diffStat(before, result.files)].join('\n') };
+  return { ok: true, commit, output: [`[${repo.branch} ${commit.sha}] ${message}`, diffStat(before, result.files)].join('\n') };
 }
 
 export function resetHard(store: Store, repo: Repo, revision: string): string {

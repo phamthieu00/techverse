@@ -90,6 +90,13 @@ export const scene: IslandScene = {
     { type: 'box', site: 'terraform-hall', at: [4.4, 1.9], z: 0.45, size: [0.9, 0.9, 0.45], color: '#8b7bff' },
     { type: 'crane', site: 'terraform-hall', at: [6.0, 1.4], h: 2.7, reach: 1.9, color: GOLD },
 
+    // Ansible Yard: a workshop in the middle of the island, wired to a row of servers in front of it.
+    { type: 'box', site: 'ansible-yard', at: [-1.2, -1.9], size: [2.2, 1.4, 1.0], color: '#7a3b4a', roof: { kind: 'hip', color: '#ff6b6b', height: 0.7 }, windows: { rows: 1, cols: 2, color: GOLD }, door: true },
+    ...[-1.5, -0.4, 0.7].flatMap((x): ScenePart[] => [
+      { type: 'cable', site: 'ansible-yard', points: [[-0.1, -0.5], [x + 0.35, 0.3]], color: '#ff6b6b', width: 1.6, flow: true },
+      { type: 'box', site: 'ansible-yard', at: [x, 0.3], size: [0.7, 0.6, 0.9], color: STEEL_DARK, windows: { rows: 3, cols: 1, color: '#7df9c9' } },
+    ]),
+
     // Cluster Harbor.
     { type: 'ground', site: 'cluster-harbor', shape: ring(CLUSTER[0], CLUSTER[1], 2.5, 7, 0.2), color: '#263a78' },
     { type: 'cyl', site: 'cluster-harbor', at: CLUSTER, r: 0.75, h: 1.1, color: KUBE, cap: { kind: 'dome', color: '#9fc0ff', height: 0.5 } },
@@ -113,7 +120,6 @@ export const scene: IslandScene = {
     { type: 'beacon', site: 'ops-room', at: [5.6, 4.0], z: 2.3, color: '#ff4f6d' },
 
     // Tanks, sheds and scrap.
-    { type: 'cyl', at: [1.3, 1.7], r: 0.45, h: 0.9, color: '#6a5a7c', bands: 2, bandColor: GOLD },
     { type: 'cyl', at: [3.6, 7.0], r: 0.5, h: 1.0, color: '#6a5a7c', bands: 2, bandColor: AMBER },
     { type: 'mast', at: [1.0, 7.2], h: 2.0, color: '#cfd8ff', signal: AMBER },
     { type: 'rock', at: [7.4, 3.2], size: 0.8, color: STEEL },

@@ -1,6 +1,9 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { brokenTrail } from './broken-trail';
 import { burnLab } from './burn-lab';
+import { contextCarried, contextLost, halvesJudged } from './journey-scenarios';
+import { requestTrailLab } from './request-trail-lab';
 import { counterScenario, quantileScenario, trailScenario } from './scenarios';
 import { silentPager } from './silent-pager';
 
@@ -25,5 +28,24 @@ export const content: BuildingContent = {
     },
     'devops.observability-tower.burn-rate': { kind: 'lab', lab: burnLab },
     'devops.observability-tower.silent-pager': { kind: 'challenge', challenge: silentPager },
+    'devops.observability-tower.one-request': theoryUnit({
+      en: () => import('./lessons/one-request.en'),
+      vi: () => import('./lessons/one-request.vi'),
+    }),
+    'devops.observability-tower.across-the-queue': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'A customer pays and gets an answer in 180 ms. The invoice is made later by a worker, and this time it fails. Watch the trace context on its way through a table and a queue: once it arrives, once it is lost, and once it arrives but the Collectors judge only pieces of the trace.',
+        'Một khách trả tiền và nhận câu trả lời trong 180 ms. Hoá đơn được một worker làm sau đó, và lần này nó thất bại. Hãy xem trace context đi qua một cái bảng và một hàng đợi: một lần tới nơi, một lần bị mất, và một lần tới nơi nhưng các Collector chỉ xét từng mảnh của trace.',
+      ),
+      scenarios: [
+        { id: 'carried', label: L('The context arrives', 'Context tới nơi'), description: L('Stored next to the order, sent in the message header.', 'Lưu cạnh đơn hàng, gửi trong header của message.'), build: contextCarried },
+        { id: 'lost', label: L('The trace breaks', 'Trace bị gãy'), description: L('A message without traceparent, and an error without a beginning.', 'Một message không có traceparent, và một lỗi không có phần đầu.'), build: contextLost },
+        { id: 'halves', label: L('Judged in pieces', 'Bị xét từng mảnh'), description: L('Spans spread over Collectors, then a wait that is too short.', 'Span rải ra các Collector, rồi một thời gian chờ quá ngắn.'), build: halvesJudged },
+      ],
+    },
+    'devops.observability-tower.request-trail': { kind: 'lab', lab: requestTrailLab },
+    'devops.observability-tower.broken-trail': { kind: 'challenge', challenge: brokenTrail },
   },
 };

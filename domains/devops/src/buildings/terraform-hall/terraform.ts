@@ -172,7 +172,7 @@ const SCHEMAS: Record<string, Schema> = {
     seconds: { create: '13s', update: '1m4s', destroy: '41s' },
   },
   aws_db_instance: {
-    forceNew: ['engine', 'db_subnet_group_name'],
+    forceNew: ['engine', 'storage_encrypted'],
     computed: ['arn', 'endpoint', 'id'],
     optionalComputed: [],
     hidden: 52,
