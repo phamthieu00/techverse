@@ -21,8 +21,8 @@ const targets: ScenePart[] = [0, 1, 2, 3].map((index) => ({
 /**
  * AI Laboratory: the model core hums at the centre under a floating orb.
  * Around it: an archive of knowledge, an observatory mapping meaning into
- * space, a studio for prompts, a control centre for agents and a dock where
- * tools plug in.
+ * space, a studio for prompts, a control centre for agents, a dock where tools
+ * plug in and a forge where a model is reshaped.
  */
 export const scene: IslandScene = {
   base: {
@@ -42,6 +42,7 @@ export const scene: IslandScene = {
     synapse([[-2.2, 4.0], [-0.8, 1.2]]),
     synapse([[4.2, 3.4], [1.4, 0.8]], CYAN),
     synapse([[0.4, 5.0], [0.2, 1.6]], MAGENTA),
+    synapse([[0.4, -4.9], [0.2, -3.2]], '#ff9f6b'),
 
     // LLM Core.
     { type: 'ground', site: 'llm-core', shape: [[-2.4, -1.4], [-1.2, -3.2], [0.8, -3.4], [2.2, -2.0], [2.0, 0.2], [0.6, 1.6], [-1.4, 1.2]], color: '#2a1a44' },
@@ -60,6 +61,13 @@ export const scene: IslandScene = {
     { type: 'cyl', site: 'agent-control-center', at: [5.0, -3.9], z: 1.4, r: 0.6, h: 2.2, color: SHELL_DARK, bands: 2, bandColor: MAGENTA, cap: { kind: 'dome', color: '#6a4aa8', height: 0.5 } },
     { type: 'mast', site: 'agent-control-center', at: [5.0, -3.9], z: 4.1, h: 1.2, color: PEARL, signal: MAGENTA },
     { type: 'lattice', site: 'agent-control-center', at: [2.6, -6.2], layers: [2, 3, 3, 1], width: 2.0, height: 1.5, color: MAGENTA },
+
+    // Tuning Forge: a furnace at the back, its finished adapters stacked beside it.
+    { type: 'ground', site: 'tuning-forge', shape: [[-1.0, -7.0], [1.4, -7.2], [2.0, -5.2], [-0.6, -4.8]], color: '#2a1a44' },
+    { type: 'box', site: 'tuning-forge', at: [-0.6, -6.8], size: [1.5, 1.4, 1.1], color: '#5b2f63', roof: { kind: 'hip', color: '#ff9f6b', height: 0.6 }, windows: { rows: 1, cols: 2, color: '#ffb36b' }, door: true },
+    { type: 'chimney', site: 'tuning-forge', at: [-0.2, -6.5], z: 1.3, h: 1.3, color: '#4a3a70', smoke: true },
+    { type: 'stack', site: 'tuning-forge', at: [1.1, -6.0], cols: 1, rows: 1, levels: 2, colors: ['#ff9f6b', LILAC] },
+    { type: 'orb', site: 'tuning-forge', at: [0.2, -5.1], z: 0.5, r: 0.28, color: '#ff9f6b' },
 
     // RAG Archive.
     { type: 'box', site: 'rag-archive', at: [-7.0, -0.4], size: [3.0, 2.2, 1.6], color: '#5a3f8c', roof: { kind: 'gable', color: LILAC, height: 1.0 }, windows: { rows: 1, cols: 4, color: '#ffe9a8' }, door: true },
@@ -86,8 +94,8 @@ export const scene: IslandScene = {
     { type: 'tree', at: [6.4, -0.6], kind: 'crystal', color: MAGENTA },
     { type: 'tree', at: [7.0, 0.4], kind: 'crystal', color: LILAC, size: 0.8 },
     { type: 'tree', at: [-6.6, 3.6], kind: 'crystal', color: CYAN },
-    { type: 'tree', at: [-0.6, -6.6], kind: 'crystal', color: LILAC },
-    { type: 'tree', at: [0.6, -7.2], kind: 'crystal', color: MAGENTA, size: 0.7 },
+    { type: 'tree', at: [-2.0, -7.2], kind: 'crystal', color: LILAC },
+    { type: 'tree', at: [2.4, -7.4], kind: 'crystal', color: MAGENTA, size: 0.7 },
     { type: 'tree', at: [-2.6, 6.6], kind: 'crystal', color: LILAC, size: 0.8 },
     { type: 'orb', at: [6.2, -5.2], z: 1.6, r: 0.4, color: CYAN },
     { type: 'rock', at: [-7.4, -2.8], size: 0.8, color: SHELL },

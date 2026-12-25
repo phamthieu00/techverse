@@ -1,7 +1,10 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
 import { doubleRefundChallenge } from './double-refund';
+import { frozenServiceChallenge } from './frozen-service';
 import { harnessLab } from './harness-lab';
+import { longrunLab } from './longrun-lab';
+import { growingBill, leadAndWorkers, lostInSummary } from './longrun-scenarios';
 import { agentLoop, gates, slowOrStuck } from './scenarios';
 
 export const content: BuildingContent = {
@@ -40,5 +43,39 @@ export const content: BuildingContent = {
     },
     'ai.agent-control-center.harness-tuning': { kind: 'lab', lab: harnessLab },
     'ai.agent-control-center.double-refund': { kind: 'challenge', challenge: doubleRefundChallenge },
+    'ai.agent-control-center.long-tasks-primer': theoryUnit({
+      en: () => import('./lessons/long-tasks-primer.en'),
+      vi: () => import('./lessons/long-tasks-primer.vi'),
+    }),
+    'ai.agent-control-center.context-over-time': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'One job, 24 or more services, and a context window that does not grow with it. First watch the size of each request until one no longer fits, and then the same job with old results cleared. Next, see a summary drop the only sentence that mattered. Last, a lead agent hands the work to three workers, once carelessly and once properly, and a crash in the middle has to be survived.',
+        'Một công việc, 24 dịch vụ trở lên, và một context window không lớn lên theo. Trước tiên hãy xem kích thước từng yêu cầu cho tới khi có một cái không còn vừa, rồi xem cùng công việc đó khi các kết quả cũ được xoá. Tiếp theo, xem một bản tóm tắt bỏ mất đúng câu quan trọng nhất. Cuối cùng, một agent điều phối giao việc cho ba worker, một lần qua loa và một lần đàng hoàng, và phải vượt qua một lần sập giữa chừng.',
+      ),
+      scenarios: [
+        {
+          id: 'growing-bill',
+          label: L('The growing request', 'Yêu cầu ngày càng lớn'),
+          description: L('Keep everything until it no longer fits, or clear old results and keep notes.', 'Giữ tất cả tới khi không còn vừa, hoặc xoá kết quả cũ và giữ ghi chú.'),
+          build: growingBill,
+        },
+        {
+          id: 'lost-in-summary',
+          label: L('Lost in the summary', 'Mất trong bản tóm tắt'),
+          description: L('A rule from the first message is gone after compaction, and nobody notices.', 'Một luật ở tin nhắn đầu tiên biến mất sau compaction, và không ai để ý.'),
+          build: lostInSummary,
+        },
+        {
+          id: 'lead-and-workers',
+          label: L('A lead and three workers', 'Một điều phối và ba worker'),
+          description: L('A short brief, a full brief, and a crash after a change was sent.', 'Giao việc sơ sài, giao việc đầy đủ, và một lần sập sau khi đã gửi thay đổi.'),
+          build: leadAndWorkers,
+        },
+      ],
+    },
+    'ai.agent-control-center.long-run-plan': { kind: 'lab', lab: longrunLab },
+    'ai.agent-control-center.frozen-service': { kind: 'challenge', challenge: frozenServiceChallenge },
   },
 };

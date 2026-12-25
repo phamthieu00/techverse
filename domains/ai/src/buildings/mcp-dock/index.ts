@@ -1,6 +1,9 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { borrowedTokenChallenge } from './borrowed-token';
 import { dockAndCall, olderServer, twoKindsOfError } from './scenarios';
+import { serverLab } from './server-lab';
+import { confusedDeputy, findingTheDoor, resultsForAReader } from './server-scenarios';
 import { silentExportChallenge } from './silent-export';
 import { trustLab } from './trust-lab';
 
@@ -40,5 +43,39 @@ export const content: BuildingContent = {
     },
     'ai.mcp-dock.trust-policy': { kind: 'lab', lab: trustLab },
     'ai.mcp-dock.silent-export': { kind: 'challenge', challenge: silentExportChallenge },
+    'ai.mcp-dock.server-primer': theoryUnit({
+      en: () => import('./lessons/server-primer.en'),
+      vi: () => import('./lessons/server-primer.vi'),
+    }),
+    'ai.mcp-dock.remote-server': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'Three views of a remote MCP server. First a client that knows only an address finds the login and gets a token made for this one server. Then a proxy is talked into using its good name for an attacker. Finally one long list shows what a tool result looks like from the side of the model.',
+        'Ba góc nhìn về một MCP server từ xa. Đầu tiên, một client chỉ biết địa chỉ tự tìm ra nơi đăng nhập và nhận một token dành riêng cho server này. Sau đó, một proxy bị lừa dùng uy tín của mình cho kẻ tấn công. Cuối cùng, một danh sách dài cho thấy kết quả tool trông ra sao từ phía mô hình.',
+      ),
+      scenarios: [
+        {
+          id: 'door',
+          label: L('Finding the login', 'Tìm nơi đăng nhập'),
+          description: L('401, metadata, a token with an audience, and a scope added later.', '401, metadata, một token có audience, và một scope được thêm sau.'),
+          build: findingTheDoor,
+        },
+        {
+          id: 'deputy',
+          label: L('The confused deputy', 'Confused deputy'),
+          description: L('A remembered consent opens the door for a stranger.', 'Một sự đồng ý được ghi nhớ mở cửa cho người lạ.'),
+          build: confusedDeputy,
+        },
+        {
+          id: 'results',
+          label: L('Results a model can use', 'Kết quả mà mô hình dùng được'),
+          description: L('A list that is cut, pages with a cursor, and two error texts.', 'Một danh sách bị cắt, các trang có con trỏ, và hai cách viết lỗi.'),
+          build: resultsForAReader,
+        },
+      ],
+    },
+    'ai.mcp-dock.server-design': { kind: 'lab', lab: serverLab },
+    'ai.mcp-dock.borrowed-token': { kind: 'challenge', challenge: borrowedTokenChallenge },
   },
 };

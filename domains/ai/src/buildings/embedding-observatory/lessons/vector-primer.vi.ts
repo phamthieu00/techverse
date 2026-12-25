@@ -76,7 +76,7 @@ kiểm tra  L2(d2)² = 0.08 = 2 − 2 × 0.96`,
       head: ['Index', 'Cách tìm kiếm', 'Nút chỉnh', 'Đánh đổi'],
       rows: [
         ['Flat', 'chấm điểm mọi vector', 'không có', 'chính xác; chi phí tuyến tính; là ground truth để đo các index khác'],
-        ['IVF-Flat', 'k-means chia vector thành `nlist` list; truy vấn quét `nprobe` list có centroid gần nhất', '`nlist` lúc dựng; `nprobe` lúc truy vấn (FAISS mặc định 1, `ivfflat.probes` của pgvector mặc định 1)', 'cần dữ liệu để huấn luyện; láng giềng nằm ngay bên kia ranh giới list bị bỏ sót khi `nprobe` thấp'],
+        ['IVF-Flat', 'k-means chia vector thành `nlist` list; truy vấn quét `nprobe` list có centroid gần nhất', '`nlist` lúc dựng; `nprobe` lúc truy vấn (FAISS mặc định 1, `ivfflat.probes` của pgvector mặc định `sqrt(lists)` từ bản 1.0, trước đó là 1)', 'cần dữ liệu để huấn luyện; láng giềng nằm ngay bên kia ranh giới list bị bỏ sót khi `nprobe` thấp'],
         ['HNSW', 'đi tham lam trên một đồ thị lân cận nhiều tầng, giữ một danh sách ứng viên cỡ `ef_search`', '`M` và `ef_construction` lúc dựng; `ef_search` lúc truy vấn (`hnsw.ef_search` của pgvector mặc định 40)', 'recall cao với độ trễ thấp; tốn bộ nhớ hơn và dựng chậm hơn'],
       ],
     },
@@ -109,7 +109,7 @@ for nprobe in (1, 4, 8, 16):
       type: 'callout',
       tone: 'info',
       title: 'Lọc trước hay sau khi tìm ANN?',
-      text: 'Post-filter là xin index top k rồi bỏ đi các dòng không qua bộ lọc, nên một bộ lọc có tính chọn lọc cao có thể để lại cho bạn ít hơn k kết quả rất nhiều. README của pgvector đưa ra phép tính: nếu một điều kiện khớp 10% số dòng, với HNSW và `hnsw.ef_search` mặc định là 40, trung bình chỉ khoảng 4 dòng khớp. Các cách sửa, từ tổng quát nhất trở xuống: để engine áp bộ lọc ngay trong lúc quét index; chuyển sang tìm kiếm chính xác trên các dòng khớp khi bộ lọc chọn lọc cao (Qdrant và Weaviate tự làm việc này khi dưới một ngưỡng); dùng iterative index scan (`hnsw.iterative_scan`, pgvector 0.8 trở lên); hoặc phân vùng index theo khoá lọc, chẳng hạn mỗi tenant một phân vùng.',
+      text: 'Post-filter là xin index top k rồi bỏ đi các dòng không qua bộ lọc, nên một bộ lọc có tính chọn lọc cao có thể để lại cho bạn ít hơn k kết quả rất nhiều. README của pgvector đưa ra phép tính: nếu một điều kiện khớp 10% số dòng, với HNSW và `hnsw.ef_search` mặc định là 40 và không dùng iterative scan, trung bình chỉ khoảng 4 dòng khớp. Các cách sửa, từ tổng quát nhất trở xuống: để engine áp bộ lọc ngay trong lúc quét index; chuyển sang tìm kiếm chính xác trên các dòng khớp khi bộ lọc chọn lọc cao (Qdrant và Weaviate tự làm việc này khi dưới một ngưỡng); dùng iterative index scan (`hnsw.iterative_scan`, pgvector 0.8 trở lên, bật sẵn cho HNSW từ bản 1.0); hoặc phân vùng index theo khoá lọc, chẳng hạn mỗi tenant một phân vùng.',
     },
     {
       type: 'list',

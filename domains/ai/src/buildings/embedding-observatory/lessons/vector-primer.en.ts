@@ -76,7 +76,7 @@ check     L2(d2)² = 0.08 = 2 − 2 × 0.96`,
       head: ['Index', 'How it searches', 'Knobs', 'Trade-off'],
       rows: [
         ['Flat', 'scores every vector', 'none', 'exact; linear cost; the ground truth for measuring others'],
-        ['IVF-Flat', 'k-means splits vectors into `nlist` lists; a query scans the `nprobe` lists with the closest centroids', '`nlist` at build; `nprobe` at query (FAISS default 1, pgvector `ivfflat.probes` default 1)', 'needs training data; neighbours just across a list boundary are missed at low `nprobe`'],
+        ['IVF-Flat', 'k-means splits vectors into `nlist` lists; a query scans the `nprobe` lists with the closest centroids', '`nlist` at build; `nprobe` at query (FAISS default 1, pgvector `ivfflat.probes` default `sqrt(lists)` since 1.0, 1 before)', 'needs training data; neighbours just across a list boundary are missed at low `nprobe`'],
         ['HNSW', 'greedy walk over a layered proximity graph, keeping a candidate list of size `ef_search`', '`M` and `ef_construction` at build; `ef_search` at query (pgvector `hnsw.ef_search` default 40)', 'high recall at low latency; more memory and slower builds'],
       ],
     },
@@ -109,7 +109,7 @@ for nprobe in (1, 4, 8, 16):
       type: 'callout',
       tone: 'info',
       title: 'Filter before or after the ANN search?',
-      text: 'Post-filtering asks the index for the top k and then removes rows that fail the filter, so a selective filter can leave you with far fewer than k results. The pgvector README gives the arithmetic: if a condition matches 10% of rows, with HNSW and the default `hnsw.ef_search` of 40, only about 4 rows will match on average. Fixes, from most to least general: let the engine apply the filter during the index scan; switch to exact search over the matching rows when the filter is selective (Qdrant and Weaviate do this automatically below a threshold); use iterative index scans (`hnsw.iterative_scan`, pgvector 0.8+); or partition the index by the filter key, such as one partition per tenant.',
+      text: 'Post-filtering asks the index for the top k and then removes rows that fail the filter, so a selective filter can leave you with far fewer than k results. The pgvector README gives the arithmetic: if a condition matches 10% of rows, with HNSW and the default `hnsw.ef_search` of 40 and no iterative scan, only about 4 rows will match on average. Fixes, from most to least general: let the engine apply the filter during the index scan; switch to exact search over the matching rows when the filter is selective (Qdrant and Weaviate do this automatically below a threshold); use iterative index scans (`hnsw.iterative_scan`, pgvector 0.8+, on by default for HNSW since 1.0); or partition the index by the filter key, such as one partition per tenant.',
     },
     {
       type: 'list',

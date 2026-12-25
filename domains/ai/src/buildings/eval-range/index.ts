@@ -1,6 +1,9 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
 import { alwaysGreenChallenge } from './always-green';
+import { flatteringJudgeChallenge } from './flattering-judge';
+import { liveLab } from './live-lab';
+import { luckyStart, shadowThenCanary, whoAnswers } from './live-scenarios';
 import { releaseLab } from './release-lab';
 import { betterOrLucky, judgeTheJudge, retrievalMetrics } from './scenarios';
 
@@ -40,5 +43,39 @@ export const content: BuildingContent = {
     },
     'ai.eval-range.release-gate': { kind: 'lab', lab: releaseLab },
     'ai.eval-range.always-green': { kind: 'challenge', challenge: alwaysGreenChallenge },
+    'ai.eval-range.after-release-primer': theoryUnit({
+      en: () => import('./lessons/after-release-primer.en'),
+      vi: () => import('./lessons/after-release-primer.vi'),
+    }),
+    'ai.eval-range.live-quality': {
+      kind: 'visualization',
+      view: 'topology',
+      intro: L(
+        'Three stories from the time after the release. A test that is checked every day finds a winner that does not exist. Then see whose opinion reaches you through thumbs, and how a mixed sample gets its true rate back. Finally a new prompt goes from shadow traffic to a canary and back again.',
+        'Ba câu chuyện từ thời gian sau khi phát hành. Một thí nghiệm bị xem mỗi ngày tìm ra một người thắng không tồn tại. Sau đó, xem ý kiến của ai tới được bạn qua nút đánh giá, và một mẫu trộn lấy lại tỷ lệ đúng bằng cách nào. Cuối cùng, một prompt mới đi từ lưu lượng shadow tới canary rồi quay lại.',
+      ),
+      scenarios: [
+        {
+          id: 'peeking',
+          label: L('The winner of day six', 'Người thắng của ngày thứ sáu'),
+          description: L('An A/B test of a change without any effect, read every day.', 'Một A/B test cho thay đổi không có tác động, bị xem mỗi ngày.'),
+          build: luckyStart,
+        },
+        {
+          id: 'feedback',
+          label: L('Whom you hear from', 'Bạn đang nghe ai nói'),
+          description: L('Thumbs, behaviour, and a sample with weights.', 'Lượt đánh giá, hành vi, và một mẫu có trọng số.'),
+          build: whoAnswers,
+        },
+        {
+          id: 'canary',
+          label: L('Shadow, canary, test case', 'Shadow, canary, ca test'),
+          description: L('What a copy of the traffic can show, and what it cannot.', 'Bản sao của lưu lượng cho thấy được gì, và không cho thấy được gì.'),
+          build: shadowThenCanary,
+        },
+      ],
+    },
+    'ai.eval-range.live-experiment': { kind: 'lab', lab: liveLab },
+    'ai.eval-range.flattering-judge': { kind: 'challenge', challenge: flatteringJudgeChallenge },
   },
 };
