@@ -1,6 +1,6 @@
 # Bộ mô phỏng mạng
 
-Mười trong mười một toà nhà của đảo Mạng máy tính chạy trên một bộ mô phỏng gói tin trong `domains/networking/src/sim`. Toà thứ mười một, Phòng Tủ Rack, có mô hình riêng: xem [bộ mô phỏng văn phòng](#bộ-mô-phỏng-văn-phòng).
+Mười trong mười hai toà nhà của đảo Mạng máy tính chạy trên một bộ mô phỏng gói tin trong `domains/networking/src/sim`. Những chủ đề nó không bao quát, như BGP hay IPv6, chạy trên các mô hình nhỏ trong toà nhà của chúng. Phòng Tủ Rack cũng có mô hình riêng: xem [bộ mô phỏng văn phòng](#bộ-mô-phỏng-văn-phòng).
 
 Bộ mô phỏng gói tin là TypeScript thuần, không đồng hồ, không ngẫu nhiên: cùng một mạng và cùng các lời gọi luôn cho ra cùng một trace. Mọi chuyển động của gói tin, mọi bảng trong phần soi gói tin và mọi dòng đầu ra của lệnh chẩn đoán đều đến từ nó, không phải từ kịch bản viết tay.
 

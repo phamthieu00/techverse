@@ -28,6 +28,8 @@ export default defineConfig(({ mode }) => ({
             { name: 'motion', test: /node_modules[\\/](motion|motion-dom|motion-utils|framer-motion)[\\/]/, priority: 2 },
             { name: 'flow', test: /node_modules[\\/](@xyflow|d3-[a-z-]+|classcat)[\\/]/, priority: 1 },
             { name: 'yaml', test: /node_modules[\\/]yaml[\\/]/, priority: 1 },
+            // The names and summaries of every unit. The map needs them, and they grow with the content, not with the app.
+            { name: 'catalog', test: /domains[\\/][a-z-]+[\\/]src[\\/]manifest\.ts$/, priority: 1 },
           ],
         },
       },

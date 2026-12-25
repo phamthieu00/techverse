@@ -1,6 +1,6 @@
 # Networking simulator
 
-Ten of the eleven buildings on Networking Island are backed by a packet simulator in `domains/networking/src/sim`. The eleventh, the Rack Room, has a model of its own: see [the office simulator](#the-office-simulator).
+Ten of the twelve buildings on Networking Island are backed by a packet simulator in `domains/networking/src/sim`. Subjects it does not cover, such as BGP or IPv6, run on small models in their own buildings. The Rack Room has a model of its own as well: see [the office simulator](#the-office-simulator).
 
 The packet simulator is plain TypeScript with no clock and no randomness: the same network and the same calls always produce the same trace. Every packet animation, every table in the inspector and every line of diagnostic output comes from it, not from hand-written scripts.
 

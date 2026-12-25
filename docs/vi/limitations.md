@@ -4,7 +4,7 @@ Những gì bản phát hành này chưa làm, và các điểm còn thô mà ch
 
 ## Phạm vi
 
-- **Một bộ mô phỏng tổng quát, nhiều mô hình nhỏ.** Cả 69 toà nhà trên chín đảo đều đã mở, nhưng chúng không dùng chung một engine. Phần lớn đảo Mạng chạy trên một bộ mô phỏng gói tin tổng quát, còn Phòng Tủ Rack chạy trên mô hình của một văn phòng. Các toà nhà ở tám đảo còn lại dùng những mô hình nhỏ viết riêng (lịch sử Git, bộ đánh giá IAM, engine MVCC, bộ embed đồ chơi, một cluster Kubernetes). Mỗi mô hình chỉ bao quát đúng những gì bài học, lab và thử thách của nó cần, không hơn.
+- **Một bộ mô phỏng tổng quát, nhiều mô hình nhỏ.** Cả 78 toà nhà trên chín đảo đều đã mở, nhưng chúng không dùng chung một engine. Phần lớn đảo Mạng chạy trên một bộ mô phỏng gói tin tổng quát, còn Phòng Tủ Rack chạy trên mô hình của một văn phòng. Các toà nhà ở tám đảo còn lại dùng những mô hình nhỏ viết riêng (lịch sử Git, bộ đánh giá IAM, engine MVCC, bộ embed đồ chơi, một cluster Kubernetes). Mỗi mô hình chỉ bao quát đúng những gì bài học, lab và thử thách của nó cần, không hơn.
 - **Chỉ có mô phỏng.** Lab chạy trong trình duyệt bằng driver `frontend-simulation`. Các driver `docker`, `linux`, `network`, `kubernetes` và `cloud` mới được khai báo, chưa được hiện thực, và Live Capture mới chỉ là interface.
 - **Phòng Tủ Rack là một văn phòng cố định.** Người học chuyển dây mạng, phích điện và đổi thiết lập của cổng, địa chỉ, Spanning Tree, nhưng không thêm được thiết bị, không cấu hình được Wi-Fi và không sửa được luật tường lửa. Chỉ có một router, một bộ lưu điện, và thời gian được làm chậm lại để nhìn thấy khung tin. Xem [bộ mô phỏng văn phòng](networking-simulator.md#bộ-mô-phỏng-văn-phòng). Giống nhiệm vụ trong Phòng Hacker, nhiệm vụ ở đây sống trong thẻ trình duyệt.
 - **Phòng Hacker không phải là một máy Linux.** Shell, các file và ba máy chủ của nó là một mô hình trong trình duyệt, và không gì được gửi ra mạng. Nó biết khoảng 70 lệnh với các tuỳ chọn thường gặp, cùng biến, pipe, chuyển hướng, `&&`, `||` `$(…)`, here-document và `for`, nhưng không có `while` hay câu điều kiện. Nó từ chối mọi mục tiêu nằm ngoài dải địa chỉ của lab. Một nhiệm vụ sống trong thẻ trình duyệt: đóng thẻ là phải làm lại từ đầu, còn kết quả hoàn thành thì được giữ.
@@ -13,7 +13,7 @@ Những gì bản phát hành này chưa làm, và các điểm còn thô mà ch
 
 ## Bộ mô phỏng
 
-Bộ mô phỏng dạy cơ chế thay vì hiệu năng. Nó chỉ xử lý IPv4, mỗi đích một đường đi, không có kiểm soát tắc nghẽn và không có mật mã thật. Xem [những gì được giản lược](networking-simulator.md#những-gì-được-giản-lược) để có danh sách đầy đủ.
+Bộ mô phỏng dạy cơ chế thay vì hiệu năng. Nó chỉ xử lý IPv4 (Đài quan sát IPv6 có mô hình riêng), mỗi đích một đường đi, không có kiểm soát tắc nghẽn và không có mật mã thật. Xem [những gì được giản lược](networking-simulator.md#những-gì-được-giản-lược) để có danh sách đầy đủ.
 
 ## Đồng bộ
 
@@ -23,9 +23,9 @@ Bộ mô phỏng dạy cơ chế thay vì hiệu năng. Nó chỉ xử lý IPv4,
 
 ## Giao diện
 
-- Bản đồ thế giới tải khoảng 780 kB JavaScript (khoảng 260 kB khi nén gzip), chia thành các chunk ứng dụng, React và Motion. React Flow (khoảng 250 kB) và nội dung từng toà nhà chỉ tải khi mở một toà nhà. Lớn nhất là engine của phòng lab vận hành (khoảng 480 kB, cộng 100 kB cho YAML), dùng chung cho hai toà nhà của nó. Không chunk nào vượt ngưỡng cảnh báo 500 kB của Vite, nhưng lần tải đầu vẫn có thể nhỏ hơn, ví dụ bằng cách tải lười bảng tìm kiếm.
+- Bản đồ thế giới tải khoảng 940 kB JavaScript (khoảng 315 kB khi nén gzip), chia thành các chunk ứng dụng, danh mục, React và Motion. Danh mục (khoảng 410 kB) mô tả mọi đảo, toà nhà và bài học, và lớn dần theo nội dung. React Flow (khoảng 250 kB) và nội dung từng toà nhà chỉ tải khi mở một toà nhà. Lớn nhất là engine của phòng lab vận hành (khoảng 480 kB, cộng 100 kB cho YAML), dùng chung cho hai toà nhà của nó. Không chunk nào vượt ngưỡng cảnh báo 500 kB của Vite, nhưng lần tải đầu vẫn có thể nhỏ hơn, ví dụ bằng cách chỉ tải mô tả bài học khi mở một đảo.
 - Dòng ghi công của React Flow được hiển thị trên các sơ đồ mạng, như giấy phép của nó yêu cầu với dự án không có gói trả phí.
-- Trong repository chưa có bộ test end-to-end tự động trên trình duyệt. Với bản phát hành này, các script dùng một lần đã mở các bài trong trình duyệt thật bằng hai ngôn ngữ, đi qua từng bước của các bài trực quan, chạy các lab với thiết lập mặc định, giải các thử thách và gõ lời giải mẫu của mọi nhiệm vụ trong Phòng Hacker và trên Boong Vận hành. Phần còn lại (bản đồ, bay tới đảo, bố cục di động, đồng bộ giữa hai phiên) được duyệt thủ công. Một thay đổi về sau có thể làm hỏng những thứ này mà không test nào phát hiện.
+- Trong repository chưa có bộ test end-to-end tự động trên trình duyệt. Với 298 bài đầu tiên, các script dùng một lần đã mở từng bài trong trình duyệt thật bằng hai ngôn ngữ, đi qua từng bước của các bài trực quan, chạy các lab với thiết lập mặc định, giải các thử thách và gõ lời giải mẫu của mọi nhiệm vụ trong Phòng Hacker và trên Boong Vận hành. Với 296 bài thêm vào tháng 12/2026, một script dùng một lần đã mở từng bài bằng cả hai ngôn ngữ, ở bề rộng máy tính và điện thoại, và chạy mỗi lab một lần với thiết lập mặc định; các bước trực quan và thử thách của chúng được unit test kiểm tra, không phải trên trình duyệt. Phần còn lại (bản đồ, bay tới đảo, bố cục di động, đồng bộ giữa hai phiên) được duyệt thủ công. Một thay đổi về sau có thể làm hỏng những thứ này mà không test nào phát hiện.
 - Trên màn hình hẹp không đủ chỗ cho hai cột nhãn bên cạnh hòn đảo đang chọn, nên toà nhà hiện dưới dạng ghim biểu tượng (có tên cho trình đọc màn hình), và danh sách đầy đủ nằm ở bảng phía dưới.
 
 ## Nội dung
