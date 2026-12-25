@@ -1,8 +1,11 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
 import { accessDeniedChallenge } from './access-denied-challenge';
+import { bothSidesScenario, confusedDeputyScenario, oneSideScenario } from './crossing-scenarios';
+import { guardrailsLab } from './guardrails-lab';
 import { leastPrivilegeLab } from './least-privilege-lab';
 import { policyScenario } from './scenarios';
+import { strangerRoleChallenge } from './stranger-role-challenge';
 
 export const content: BuildingContent = {
   units: {
@@ -25,5 +28,24 @@ export const content: BuildingContent = {
     },
     'cloud.iam-gatehouse.least-privilege': { kind: 'lab', lab: leastPrivilegeLab },
     'cloud.iam-gatehouse.access-denied': { kind: 'challenge', challenge: accessDeniedChallenge },
+    'cloud.iam-gatehouse.many-accounts': theoryUnit({
+      en: () => import('./lessons/many-accounts.en'),
+      vi: () => import('./lessons/many-accounts.vi'),
+    }),
+    'cloud.iam-gatehouse.crossing-accounts': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'Three requests cross the border between two accounts. A pipeline assumes a role in production: its own account allows the question, production allows the answer. Then a bucket policy tries to let another account in on its own, and fails. Finally a trusted vendor is tricked into using our role for a stranger, until the trust policy asks for an external ID.',
+        'Ba yêu cầu đi qua biên giới giữa hai tài khoản. Một pipeline assume role trong production: tài khoản của nó cho phép câu hỏi, production cho phép câu trả lời. Rồi một bucket policy thử một mình mở cửa cho tài khoản khác, và thất bại. Cuối cùng, một nhà cung cấp đáng tin bị lừa dùng role của ta cho người lạ, cho tới khi trust policy đòi external ID.',
+      ),
+      scenarios: [
+        { id: 'both-sides', label: L('Both accounts allow', 'Cả hai tài khoản cho phép'), description: L('AssumeRole into production, then a write as a principal of production.', 'AssumeRole sang production, rồi ghi với tư cách principal của production.'), build: bothSidesScenario },
+        { id: 'one-side', label: L('Only the bucket policy allows', 'Chỉ bucket policy cho phép'), description: L('Enough within one account, not enough from another one.', 'Đủ trong cùng một tài khoản, không đủ khi đến từ tài khoản khác.'), build: oneSideScenario },
+        { id: 'confused-deputy', label: L('The confused deputy', 'Confused deputy'), description: L('A stranger borrows a vendor\'s access, and the external ID that stops it.', 'Một người lạ mượn quyền của nhà cung cấp, và external ID chặn chuyện đó.'), build: confusedDeputyScenario },
+      ],
+    },
+    'cloud.iam-gatehouse.organization-guardrails': { kind: 'lab', lab: guardrailsLab },
+    'cloud.iam-gatehouse.stranger-role': { kind: 'challenge', challenge: strangerRoleChallenge },
   },
 };

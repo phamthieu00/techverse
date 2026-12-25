@@ -12,7 +12,7 @@ export const lesson: Lesson = {
       items: [
         { term: 'Instance type', definition: 'A fixed bundle of vCPUs, memory, network bandwidth and sometimes local disks, such as `m7i.large`: 2 vCPU, 8 GiB.' },
         { term: 'AMI', definition: 'Amazon Machine Image: a snapshot of a root volume plus metadata such as the CPU architecture (`x86_64` or `arm64`) and the boot mode.' },
-        { term: 'EBS volume', definition: 'Elastic Block Store: a network-attached disk in one AZ that lives independently of the instance. `gp3` is the default type: 3000 IOPS and 125 MiB/s included.' },
+        { term: 'EBS volume', definition: 'Elastic Block Store: a network-attached disk that lives independently of the instance, in one AZ unless you create it as a Multi-AZ volume, which keeps a synchronous standby copy in a second one. `gp3` is the default type: 3000 IOPS and 125 MiB/s included.' },
         { term: 'Instance store', definition: 'NVMe disks physically in the host, on types with a `d` in the name. Fast and free, and gone when the instance stops or terminates.' },
         { term: 'User data', definition: 'Up to 16 KB you pass at launch. cloud-init on the instance reads it on first boot and runs it if it is a script or a cloud-config document.' },
         { term: 'IMDS', definition: 'The instance metadata service at `169.254.169.254`: instance ID, user data, and the temporary credentials of the instance\'s role.' },

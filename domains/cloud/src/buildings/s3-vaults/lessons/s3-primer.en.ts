@@ -40,7 +40,7 @@ export const lesson: Lesson = {
     },
     {
       type: 'p',
-      text: 'Because a folder is only a shared prefix, "renaming a folder" means copying and deleting every object under it, and an empty folder exists only if something created a zero-byte object whose key ends in `/`. A single PUT can carry up to 5 GB; anything larger must be a multipart upload. S3 scales request rates per prefix, at least 3,500 writes and 5,500 reads a second each, so spreading hot keys over several prefixes raises the ceiling. Since **December 2020 S3 is strongly consistent**: after a successful PUT or DELETE, every following GET, HEAD and LIST sees the change, in every region and at no extra cost. Code that sleeps or retries to "wait for S3" dates from before that.',
+      text: 'Because a folder is only a shared prefix, "renaming a folder" means copying and deleting every object under it, and an empty folder exists only if something created a zero-byte object whose key ends in `/`. A single PUT can carry up to 5 GB; anything larger must be a multipart upload. S3 scales request rates per prefix, at least 3,500 writes and 11,000 reads a second each, so spreading hot keys over several prefixes raises the ceiling. Since **December 2020 S3 is strongly consistent**: after a successful PUT or DELETE, every following GET, HEAD and LIST sees the change, in every region and at no extra cost. Code that sleeps or retries to "wait for S3" dates from before that.',
     },
     { type: 'heading', text: 'Storage classes and lifecycle rules' },
     {

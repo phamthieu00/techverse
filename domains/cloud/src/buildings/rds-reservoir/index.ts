@@ -3,6 +3,9 @@ import { L } from '@techverse/i18n';
 import { failoverLab } from './failover-lab';
 import { pendingRebootChallenge } from './pending-reboot-challenge';
 import { failoverScenario, replicaScenario, restoreScenario } from './scenarios';
+import { slowUpgradeChallenge } from './slow-upgrade-challenge';
+import { upgradeLab } from './upgrade-lab';
+import { degradedScenario, quorumScenario, tierScenario } from './upgrade-scenarios';
 
 export const content: BuildingContent = {
   units: {
@@ -25,5 +28,24 @@ export const content: BuildingContent = {
     },
     'cloud.rds-reservoir.survive-the-failover': { kind: 'lab', lab: failoverLab },
     'cloud.rds-reservoir.pending-reboot': { kind: 'challenge', challenge: pendingRebootChallenge },
+    'cloud.rds-reservoir.aurora-and-upgrades': theoryUnit({
+      en: () => import('./lessons/aurora-and-upgrades.en'),
+      vi: () => import('./lessons/aurora-and-upgrades.vi'),
+    }),
+    'cloud.rds-reservoir.quorum-tier-switch': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'Three moments in which a managed database changes under your application. Aurora storage loses a whole zone, then one copy more, and you count who can still confirm a write. A failover promotes a reader by its tier, not by its size. And a blue/green upgrade is stopped by a migration that had nothing to do with it.',
+        'Ba thời điểm một cơ sở dữ liệu được quản lý thay đổi ngay dưới ứng dụng của bạn. Tầng lưu trữ Aurora mất trọn một zone, rồi thêm một bản nữa, và bạn đếm xem ai còn xác nhận được lệnh ghi. Một lần failover promote reader theo tier chứ không theo kích cỡ. Và một đợt nâng cấp blue/green bị chặn bởi một migration chẳng liên quan gì tới nó.',
+      ),
+      scenarios: [
+        { id: 'quorum', label: L('A zone and one copy more', 'Một zone và thêm một bản'), description: L('Six copies, a write quorum of four, a read quorum of three.', 'Sáu bản sao, quorum ghi là bốn, quorum đọc là ba.'), build: quorumScenario },
+        { id: 'promotion-tier', label: L('Promoted by tier', 'Promote theo tier'), description: L('A small reporting reader takes over from a large writer.', 'Một reader báo cáo nhỏ lên thay một writer lớn.'), build: tierScenario },
+        { id: 'replication-degraded', label: L('One ALTER TABLE too many', 'Thừa một lệnh ALTER TABLE'), description: L('Rows reach the green side, a new column does not.', 'Các dòng tới được phía green, cột mới thì không.'), build: degradedScenario },
+      ],
+    },
+    'cloud.rds-reservoir.switchover-night': { kind: 'lab', lab: upgradeLab },
+    'cloud.rds-reservoir.slow-after-upgrade': { kind: 'challenge', challenge: slowUpgradeChallenge },
   },
 };

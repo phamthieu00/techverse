@@ -44,7 +44,8 @@ const buckets: ScenePart[] = [
 /**
  * Cloud Kingdom: a city riding on clouds. A walled virtual network sits at the
  * centre with its public and private subnets; around it stand the identity
- * gate, the instance foundry, storage buckets and a database reservoir.
+ * gate, the instance foundry, storage buckets, a database reservoir and a port
+ * for functions.
  */
 export const scene: IslandScene = {
   base: {
@@ -64,6 +65,7 @@ export const scene: IslandScene = {
     link([[1.9, -0.4], [4.0, -1.0]]),
     link([[-2.4, 0.4], [-4.1, 0.6]]),
     link([[-1.6, 2.2], [-3.4, 3.6]]),
+    link([[2.0, 1.4], [3.4, 2.4]]),
 
     // VPC Citadel: a walled enclosure with a public and a private subnet.
     { type: 'ground', site: 'vpc-citadel', shape: [[-2.4, -2.4], [2.0, -2.4], [2.0, 0.0], [-2.4, 0.0]], color: '#9cc9f5' },
@@ -106,13 +108,20 @@ export const scene: IslandScene = {
     { type: 'cyl', site: 'iam-gatehouse', at: [1.5, 5.0], r: 0.5, h: 2.2, color: MARBLE_SHADE, cap: { kind: 'cone', color: '#ffb86b', height: 0.9 } },
     { type: 'flag', site: 'iam-gatehouse', at: [1.5, 5.0], z: 3.1, color: '#ffb86b' },
 
+    // Serverless Skyport: a landing pad, a control tower, and small craft that hover until they are needed.
+    { type: 'ground', site: 'serverless-skyport', shape: [[3.0, 2.2], [5.4, 1.8], [6.2, 3.2], [5.2, 4.9], [3.2, 4.7], [2.7, 3.4]], color: '#8b93e8' },
+    { type: 'cyl', site: 'serverless-skyport', at: [4.0, 3.2], r: 0.4, h: 1.9, color: MARBLE, bands: 2, bandColor: '#ffb86b', cap: { kind: 'dome', color: SKY, height: 0.5 } },
+    { type: 'beacon', site: 'serverless-skyport', at: [4.0, 3.2], z: 2.7, color: '#ffb86b' },
+    { type: 'box', site: 'serverless-skyport', at: [4.8, 2.3], size: [1.0, 0.8, 0.6], color: '#6f7be0', windows: { rows: 1, cols: 3, color: SUN } },
+    { type: 'orb', site: 'serverless-skyport', at: [3.3, 4.0], z: 0.7, r: 0.26, color: '#ffb86b' },
+    { type: 'orb', site: 'serverless-skyport', at: [4.5, 4.4], z: 1.0, r: 0.26, color: SKY },
+    { type: 'orb', site: 'serverless-skyport', at: [5.7, 3.2], z: 1.6, r: 0.26, color: SUN },
+
     // Drifting cloud banks and a few sky gardens.
-    { type: 'cloud', at: [6.6, 2.6], size: 1.6 },
-    { type: 'cloud', at: [3.0, 5.6], size: 1.3 },
+    { type: 'cloud', at: [7.4, 3.2], size: 1.4 },
+    { type: 'cloud', at: [3.4, 6.3], size: 1.2 },
     { type: 'cloud', at: [-7.0, -3.6], size: 1.4 },
     { type: 'cloud', at: [0.4, -7.4], z: 0.4, size: 1.1 },
-    { type: 'tree', at: [3.4, 2.6], kind: 'round', color: '#8fd6b8' },
-    { type: 'tree', at: [4.4, 3.6], kind: 'round', color: '#8fd6b8', size: 0.8 },
     { type: 'tree', at: [-5.6, -3.0], kind: 'round', color: '#8fd6b8', size: 0.9 },
     { type: 'mast', at: [6.6, 0.8], h: 2.4, color: '#f3f6ff', signal: SKY },
   ],

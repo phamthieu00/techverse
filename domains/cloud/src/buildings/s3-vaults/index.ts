@@ -1,8 +1,11 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { driftScenario, lockedScenario, loopScenario } from './copy-scenarios';
 import { expiredLinksChallenge } from './expired-links-challenge';
 import { lifecycleLab } from './lifecycle-lab';
 import { abandonedUploadScenario, multipartScenario, versionedDeleteScenario } from './scenarios';
+import { secondVaultLab } from './second-vault-lab';
+import { staleCatalogueChallenge } from './stale-catalogue-challenge';
 
 export const content: BuildingContent = {
   units: {
@@ -25,5 +28,24 @@ export const content: BuildingContent = {
     },
     'cloud.s3-vaults.lifecycle-ledger': { kind: 'lab', lab: lifecycleLab },
     'cloud.s3-vaults.expired-links': { kind: 'challenge', challenge: expiredLinksChallenge },
+    'cloud.s3-vaults.copies-and-locks': theoryUnit({
+      en: () => import('./lessons/copies-and-locks.en'),
+      vi: () => import('./lessons/copies-and-locks.vi'),
+    }),
+    'cloud.s3-vaults.after-the-put': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'S3 has answered 200. What happens next? Follow a replication rule that copies one object, skips the next and keeps a delete to itself. Watch an attacker with administrator rights fail against a locked version. Then see one uploaded photo start a function that starts itself.',
+        'S3 đã trả lời 200. Chuyện gì xảy ra tiếp theo? Hãy theo một quy tắc replication chép object này, bỏ qua object kia và giữ lệnh xoá cho riêng mình. Xem một kẻ tấn công có quyền quản trị thất bại trước một version bị khoá. Rồi xem một tấm ảnh tải lên khởi chạy một function tự khởi chạy chính nó.',
+      ),
+      scenarios: [
+        { id: 'replica-drift', label: L('A copy that drifts', 'Bản sao lệch dần'), description: L('A plain PUT, an encrypted PUT and a DELETE under one replication rule.', 'Một PUT thường, một PUT có mã hoá và một DELETE dưới cùng một quy tắc replication.'), build: driftScenario },
+        { id: 'locked-version', label: L('A locked version', 'Một version bị khoá'), description: L('Delete by name, delete by version, and the way back.', 'Xoá theo tên, xoá theo version, và đường quay lại.'), build: lockedScenario },
+        { id: 'event-loop', label: L('A function that wakes itself', 'Function tự đánh thức mình'), description: L('One photo, one bucket, about sixteen invocations.', 'Một tấm ảnh, một bucket, khoảng mười sáu lần gọi.'), build: loopScenario },
+      ],
+    },
+    'cloud.s3-vaults.second-vault': { kind: 'lab', lab: secondVaultLab },
+    'cloud.s3-vaults.stale-catalogue': { kind: 'challenge', challenge: staleCatalogueChallenge },
   },
 };

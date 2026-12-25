@@ -12,7 +12,7 @@ export const lesson: Lesson = {
       items: [
         { term: 'Instance type', definition: 'Một gói cố định gồm vCPU, bộ nhớ, băng thông mạng và đôi khi cả ổ đĩa cục bộ, ví dụ `m7i.large`: 2 vCPU, 8 GiB.' },
         { term: 'AMI', definition: 'Amazon Machine Image: snapshot của một root volume cùng metadata như kiến trúc CPU (`x86_64` hoặc `arm64`) và chế độ khởi động.' },
-        { term: 'EBS volume', definition: 'Elastic Block Store: một ổ đĩa gắn qua mạng trong một AZ, sống độc lập với instance. `gp3` là loại mặc định: kèm sẵn 3000 IOPS và 125 MiB/s.' },
+        { term: 'EBS volume', definition: 'Elastic Block Store: một ổ đĩa gắn qua mạng, sống độc lập với instance, nằm trong một AZ trừ khi bạn tạo nó dưới dạng volume Multi-AZ, loại giữ thêm một bản dự phòng đồng bộ ở AZ thứ hai. `gp3` là loại mặc định: kèm sẵn 3000 IOPS và 125 MiB/s.' },
         { term: 'Instance store', definition: 'Ổ NVMe nằm ngay trong host, có ở các loại instance mang chữ `d` trong tên. Nhanh và miễn phí, và biến mất khi instance stop hoặc bị kết thúc.' },
         { term: 'User data', definition: 'Tối đa 16 KB bạn truyền vào lúc khởi chạy. cloud-init trên instance đọc nó ở lần khởi động đầu và chạy nó nếu đó là một script hoặc một tài liệu cloud-config.' },
         { term: 'IMDS', definition: 'Dịch vụ metadata của instance tại `169.254.169.254`: instance ID, user data, và credential tạm thời của role gắn với instance.' },

@@ -15,11 +15,13 @@ import { say } from '../../text';
  * Statements match on Action (case-insensitive, `*` and `?` wildcards),
  * Resource (case-sensitive wildcards), Principal for resource-based policies,
  * and a few condition operators. A condition key that is missing from the
- * request fails every operator except the negated ones, as in AWS.
+ * request fails every operator except the negated ones and the `...IfExists`
+ * ones, as in AWS. What changes when a request crosses into another account of
+ * an organization is in `organization.ts`.
  */
 
 export type Effect = 'Allow' | 'Deny';
-export type ConditionOperator = 'StringEquals' | 'StringNotEquals' | 'StringLike' | 'Bool';
+export type ConditionOperator = 'StringEquals' | 'StringNotEquals' | 'StringLike' | 'Bool' | 'StringNotEqualsIfExists' | 'BoolIfExists';
 
 export interface Condition {
   operator: ConditionOperator;
@@ -31,13 +33,15 @@ export interface Statement {
   sid?: string;
   effect: Effect;
   actions: string[];
+  /** `NotAction`: the statement covers every action except these, and `actions` is ignored. */
+  notActions?: string[];
   resources: string[];
-  /** Resource-based policies only: `*` or a role ARN. */
+  /** Resource-based policies only: `*`, a role or account ARN, a service, or the unique ID of a deleted role. */
   principal?: string;
   conditions?: Condition[];
 }
 
-export type PolicyKind = 'identity' | 'resource' | 'boundary' | 'scp';
+export type PolicyKind = 'identity' | 'resource' | 'boundary' | 'scp' | 'rcp' | 'trust';
 
 export interface Policy {
   id: string;
@@ -100,15 +104,17 @@ function contextValue(caller: Caller, request: AuthRequest, key: string): string
 
 function conditionHolds(condition: Condition, caller: Caller, request: AuthRequest): boolean {
   const value = contextValue(caller, request, condition.key);
-  if (value === undefined) return condition.operator === 'StringNotEquals';
+  if (value === undefined) return condition.operator === 'StringNotEquals' || condition.operator.endsWith('IfExists');
   switch (condition.operator) {
     case 'StringEquals':
       return condition.values.includes(value);
     case 'StringNotEquals':
+    case 'StringNotEqualsIfExists':
       return !condition.values.includes(value);
     case 'StringLike':
       return condition.values.some((pattern) => resourceMatches(pattern, value));
     case 'Bool':
+    case 'BoolIfExists':
       return condition.values.some((expected) => expected.toLowerCase() === value.toLowerCase());
   }
 }
@@ -118,8 +124,11 @@ export function statementApplies(policy: Policy, statement: Statement, caller: C
     const principal = statement.principal ?? '*';
     if (principal !== '*' && principal !== caller.roleArn && principal !== caller.sessionArn) return false;
   }
+  const actionCovered = statement.notActions
+    ? !statement.notActions.some((pattern) => actionMatches(pattern, request.action))
+    : statement.actions.some((pattern) => actionMatches(pattern, request.action));
   return (
-    statement.actions.some((pattern) => actionMatches(pattern, request.action)) &&
+    actionCovered &&
     statement.resources.some((pattern) => resourceMatches(pattern, request.resource)) &&
     (statement.conditions ?? []).every((condition) => conditionHolds(condition, caller, request))
   );
@@ -164,6 +173,12 @@ export function deniedMessage(caller: Caller, request: AuthRequest, evaluation: 
 
 const one = (values: string[]) => (values.length === 1 ? values[0] : values);
 
+/** The `Principal` element: everyone, a service, or an AWS account, role or unique ID. */
+function principalJson(principal: string | undefined): string | Record<string, string> {
+  if (!principal || principal === '*') return '*';
+  return principal.endsWith('.amazonaws.com') ? { Service: principal } : { AWS: principal };
+}
+
 export function statementJson(statement: Statement, kind: PolicyKind): Record<string, unknown> {
   const conditions: Record<string, Record<string, string | string[]>> = {};
   for (const condition of statement.conditions ?? []) {
@@ -172,9 +187,10 @@ export function statementJson(statement: Statement, kind: PolicyKind): Record<st
   return {
     ...(statement.sid ? { Sid: statement.sid } : {}),
     Effect: statement.effect,
-    ...(kind === 'resource' ? { Principal: statement.principal === '*' || !statement.principal ? '*' : { AWS: statement.principal } } : {}),
-    Action: one(statement.actions),
-    Resource: one(statement.resources),
+    ...(kind === 'resource' || kind === 'rcp' || kind === 'trust' ? { Principal: principalJson(statement.principal) } : {}),
+    ...(statement.notActions ? { NotAction: one(statement.notActions) } : { Action: one(statement.actions) }),
+    // A role trust policy is attached to the role it speaks about, so it has no Resource element.
+    ...(kind === 'trust' ? {} : { Resource: one(statement.resources) }),
     ...(statement.conditions?.length ? { Condition: conditions } : {}),
   };
 }

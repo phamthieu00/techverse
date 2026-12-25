@@ -1,8 +1,11 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { edgeLab } from './edge-lab';
+import { failoverScenario, originErrorScenario, staleAssetScenario } from './edge-scenarios';
 import { hotZoneChallenge } from './hot-zone-challenge';
 import { listenerLab } from './listener-lab';
 import { httpsScenario, keepAliveScenario, scaleInScenario } from './scenarios';
+import { wrongPageChallenge } from './wrong-page-challenge';
 
 export const content: BuildingContent = {
   units: {
@@ -25,5 +28,24 @@ export const content: BuildingContent = {
     },
     'cloud.load-balancer-spire.production-listener': { kind: 'lab', lab: listenerLab },
     'cloud.load-balancer-spire.hot-zone': { kind: 'challenge', challenge: hotZoneChallenge },
+    'cloud.load-balancer-spire.the-edge': theoryUnit({
+      en: () => import('./lessons/the-edge.en'),
+      vi: () => import('./lessons/the-edge.vi'),
+    }),
+    'cloud.load-balancer-spire.cache-and-failover': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'What happens before a request reaches the load balancer. First, a **release that nobody sees**, because the edge still has the old file under the same name. Then an **origin that fails** for a minute: one visitor does not notice, another gets an error that outlives its cause. Finally, a **failover that never happens**, because the health check asks the wrong question.',
+        'Chuyện xảy ra trước khi một yêu cầu tới load balancer. Đầu tiên là một **bản phát hành không ai thấy**, vì biên vẫn giữ file cũ dưới cùng một tên. Tiếp theo là một **origin bị lỗi** trong một phút: một khách không nhận ra gì, khách khác nhận một lỗi sống lâu hơn nguyên nhân của nó. Cuối cùng là một **lần failover không bao giờ tới**, vì health check hỏi sai câu.',
+      ),
+      scenarios: [
+        { id: 'stale-asset', label: L('A release under an old name', 'Bản phát hành dưới tên cũ'), description: L('Miss, hit, deployment, and the old file for another day; then the same release with versioned names.', 'Miss, hit, triển khai, và file cũ thêm một ngày nữa; rồi vẫn bản đó với tên có phiên bản.'), build: staleAssetScenario },
+        { id: 'origin-errors', label: L('Errors in the cache', 'Lỗi nằm trong cache'), description: L('An expired page saves one visitor, and a cached 503 meets another after the origin has recovered.', 'Một trang hết hạn cứu một vị khách, còn một lỗi 503 trong cache đón vị khách khác khi origin đã hồi phục.'), build: originErrorScenario },
+        { id: 'no-failover', label: L('A failover that never happens', 'Lần failover không bao giờ tới'), description: L('The database is gone, the health check asks /ping, and the standby Region stays idle.', 'Cơ sở dữ liệu không còn, health check hỏi /ping, và Region dự phòng ngồi không.'), build: failoverScenario },
+      ],
+    },
+    'cloud.load-balancer-spire.ready-at-the-edge': { kind: 'lab', lab: edgeLab },
+    'cloud.load-balancer-spire.wrong-page': { kind: 'challenge', challenge: wrongPageChallenge },
   },
 };

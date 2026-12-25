@@ -40,7 +40,7 @@ export const lesson: Lesson = {
     },
     {
       type: 'p',
-      text: 'Vì thư mục chỉ là một prefix dùng chung, "đổi tên thư mục" nghĩa là sao chép rồi xoá từng object bên dưới, còn một thư mục rỗng chỉ tồn tại khi có ai đó tạo một object không byte nào với key kết thúc bằng `/`. Một lần PUT mang được tối đa 5 GB; lớn hơn thì phải dùng multipart upload. S3 mở rộng tốc độ request theo từng prefix, mỗi prefix ít nhất 3.500 lần ghi và 5.500 lần đọc mỗi giây, nên trải các key nóng ra nhiều prefix sẽ nâng trần lên. Từ **tháng 12/2020, S3 nhất quán mạnh**: sau một PUT hay DELETE thành công, mọi GET, HEAD và LIST sau đó đều thấy thay đổi, ở mọi region và không tốn thêm phí. Code ngủ hoặc thử lại để "chờ S3" là di sản từ trước thời điểm đó.',
+      text: 'Vì thư mục chỉ là một prefix dùng chung, "đổi tên thư mục" nghĩa là sao chép rồi xoá từng object bên dưới, còn một thư mục rỗng chỉ tồn tại khi có ai đó tạo một object không byte nào với key kết thúc bằng `/`. Một lần PUT mang được tối đa 5 GB; lớn hơn thì phải dùng multipart upload. S3 mở rộng tốc độ request theo từng prefix, mỗi prefix ít nhất 3.500 lần ghi và 11.000 lần đọc mỗi giây, nên trải các key nóng ra nhiều prefix sẽ nâng trần lên. Từ **tháng 12/2020, S3 nhất quán mạnh**: sau một PUT hay DELETE thành công, mọi GET, HEAD và LIST sau đó đều thấy thay đổi, ở mọi region và không tốn thêm phí. Code ngủ hoặc thử lại để "chờ S3" là di sản từ trước thời điểm đó.',
     },
     { type: 'heading', text: 'Lớp lưu trữ và lifecycle rule' },
     {
