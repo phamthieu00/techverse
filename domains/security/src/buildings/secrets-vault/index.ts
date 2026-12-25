@@ -1,6 +1,9 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { sealedVaultLab } from './lease-lab';
+import { sealedNight, transitRotation, wrappedHandover } from './lease-scenarios';
 import { leakedKeyChallenge } from './leak-challenge';
+import { lostLogin } from './lost-login-challenge';
 import { dualCredentialLab } from './rotation-lab';
 import { dynamicCredentials, secretKms, secretPlaintext } from './scenarios';
 
@@ -40,5 +43,24 @@ export const content: BuildingContent = {
     },
     'security.secrets-vault.dual-credential-rotation': { kind: 'lab', lab: dualCredentialLab },
     'security.secrets-vault.leaked-key-in-image': { kind: 'challenge', challenge: leakedKeyChallenge },
+    'security.secrets-vault.dynamic-secrets-primer': theoryUnit({
+      en: () => import('./lessons/dynamic-secrets-primer.en'),
+      vi: () => import('./lessons/dynamic-secrets-primer.vi'),
+    }),
+    'security.secrets-vault.vault-nights': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'What Vault does when things do not go as planned. A first secret is handed over in a wrapper, and somebody else opens it. A reboot leaves Vault sealed for four hours, and two applications find out how much time they had left. An encryption key is replaced under a table full of data without anybody ever seeing it.',
+        'Vault làm gì khi mọi chuyện không theo kế hoạch. Một secret đầu tiên được giao trong lớp bọc, và kẻ khác mở nó. Một lần khởi động lại khiến Vault bị niêm phong bốn giờ, và hai ứng dụng biết được mình còn lại bao nhiêu thời gian. Một khoá mã hoá được thay dưới một bảng đầy dữ liệu mà không ai từng nhìn thấy khoá.',
+      ),
+      scenarios: [
+        { id: 'wrapped', label: L('A wrapper opened by the wrong hands', 'Lớp bọc bị mở bởi nhầm người'), description: L('Response wrapping does not stop the thief. It tells you about him.', 'Response wrapping không chặn kẻ trộm. Nó cho bạn biết về hắn.'), build: wrappedHandover },
+        { id: 'sealed', label: L('Four hours sealed', 'Bốn giờ bị niêm phong'), description: L('Who keeps working while Vault cannot answer, and who does not.', 'Ai vẫn chạy khi Vault không trả lời được, và ai thì không.'), build: sealedNight },
+        { id: 'transit', label: L('Transit: rotate a key under live data', 'Transit: thay khoá dưới dữ liệu đang dùng'), description: L('Encrypt, rotate, rewrap, and close the old version.', 'Mã hoá, xoay vòng, rewrap, rồi khép phiên bản cũ.'), build: transitRotation },
+      ],
+    },
+    'security.secrets-vault.survive-sealed-vault': { kind: 'lab', lab: sealedVaultLab },
+    'security.secrets-vault.lost-login': { kind: 'challenge', challenge: lostLogin },
   },
 };

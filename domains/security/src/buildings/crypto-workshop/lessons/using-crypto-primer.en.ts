@@ -1,0 +1,162 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'Five tools, five promises' },
+    {
+      type: 'p',
+      text: 'Hardly anybody breaks AES. What breaks is the use of it: the wrong tool for the promise, a nonce used twice, a key made from a word, a check that is skipped when it is inconvenient. This lesson is about choosing and connecting the parts. Begin with the promise you need. Must nobody **read** it? Must nobody **change** it? Must others be able to check **who** wrote it, without being able to write it themselves? Each question has its own tool, and mixing them up is the oldest mistake of all.',
+    },
+    {
+      type: 'table',
+      head: ['Tool', 'Key', 'Promise', 'What it does not promise'],
+      rows: [
+        ['Encoding: Base64, hex', 'none', 'Bytes survive transport', 'Any secrecy. Base64 is a spelling, not a lock'],
+        ['Hash: SHA-256', 'none', 'Equal digest means equal content', 'Who made it. An attacker who changes the file changes the digest too'],
+        ['MAC: HMAC-SHA-256', 'one shared key', 'Unchanged, and made by somebody with the key', 'Secrecy, and which of the key holders it was'],
+        ['Encryption with authentication: AES-GCM, ChaCha20-Poly1305', 'one shared key', 'Unreadable and unchanged', 'That it is recent, or in the right place, unless you bind that in'],
+        ['Signature: Ed25519, ECDSA', 'private to sign, public to verify', 'Made by the owner of the private key, and anybody can check', 'Secrecy'],
+      ],
+    },
+    { type: 'heading', text: 'Encrypt: AEAD and nothing else' },
+    {
+      type: 'p',
+      text: '**AEAD** means authenticated encryption with associated data. It takes a key, a **nonce** (a number used once), the plaintext and the **associated data**, and returns the ciphertext with a **tag**. Opening checks the tag first: one changed bit anywhere, and there is an error instead of a plaintext. The associated data is not encrypted and usually not even stored; it says where the value belongs, for example `customers/1042/iban`. Without it, somebody with write access to the database can copy a perfectly valid ciphertext from one row to another.',
+    },
+    {
+      type: 'code',
+      title: 'AES-256-GCM in Node.js',
+      code: [
+        "import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';",
+        '',
+        'function seal(key, plaintext, aad) {',
+        '  const nonce = randomBytes(12);                       // new for every message, stored in the open',
+        "  const cipher = createCipheriv('aes-256-gcm', key, nonce).setAAD(Buffer.from(aad));",
+        "  const body = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);",
+        '  return Buffer.concat([nonce, body, cipher.getAuthTag()]);',
+        '}',
+        '',
+        'function open(key, sealed, aad) {',
+        "  const decipher = createDecipheriv('aes-256-gcm', key, sealed.subarray(0, 12), { authTagLength: 16 });",
+        '  decipher.setAAD(Buffer.from(aad)).setAuthTag(sealed.subarray(-16));',
+        '  const plaintext = decipher.update(sealed.subarray(12, -16));   // not verified yet: do not use',
+        "  return Buffer.concat([plaintext, decipher.final()]).toString('utf8');",
+        "}   // wrong key, bit or row: 'Unsupported state or unable to authenticate data'",
+      ].join('\n'),
+    },
+    {
+      type: 'bitfield',
+      title: 'What to store: the key id first, the tag last',
+      width: 32,
+      fields: [
+        { label: 'version and key id', bits: 32, tone: 'accent' },
+        { label: 'nonce (96 bits)', bits: 96, tone: 'primary' },
+        { label: 'ciphertext (as long as the plaintext)', bits: 64, tone: 'good' },
+        { label: 'tag (128 bits)', bits: 128, tone: 'warn' },
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Never the same nonce twice under one key',
+      text: 'GCM and ChaCha20 encrypt by XOR with a keystream that key and nonce select. Use the same pair twice and the keystream cancels out: whoever knows or guesses one message reads the other. With GCM the attacker can then forge tags as well. The typical causes are ordinary: a counter that restarts with the process, two replicas counting from zero, a restored virtual machine, a constant from an example. Take 12 random bytes each time and change the key **before 2^32 messages**, where random nonces of this size become risky. If you need more, look at XChaCha20-Poly1305 with its 24-byte nonce. AES-GCM-SIV forgives a repeated nonce, except that equal messages become visible.',
+    },
+    {
+      type: 'p',
+      text: 'Two older modes still turn up in reviews. **ECB** encrypts each block by itself, so equal blocks give equal ciphertext: a table encrypted with it shows which customers share a value. **CBC** hides that, but notices no change. Flipping a bit in one block damages it and flips the same bit in the next one, and a server that reacts differently to bad padding can be questioned until it has decrypted the whole message (a padding oracle). CBC with a separate HMAC over IV and ciphertext is sound; AEAD gives you the same without the assembly.',
+    },
+    { type: 'heading', text: 'Authenticate: HMAC over the bytes' },
+    {
+      type: 'p',
+      text: 'An HMAC answers "does this come from somebody who has our key?", for webhooks, signed URLs and cookies. Three habits make it hold. **Sign the bytes** that travel, and check them before any parser has touched them: JSON that is read and written again has the same meaning and other bytes. **Put the time in**, as `timestamp.body`, and refuse old messages, or a captured one works for ever. **Compare in constant time**: `===` may stop at the first difference, and the time it takes tells how many characters were right. And do not build your own from a hash: `SHA-256(key + message)` can be extended by an attacker who does not know the key, which is precisely why HMAC exists.',
+    },
+    {
+      type: 'code',
+      title: 'Verify a webhook, parse afterwards',
+      code: [
+        "app.post('/webhooks/pay', express.raw({ type: 'application/json' }), (req, res) => {",
+        '  const { timestamp, signature } = readHeader(req);      // hex signature',
+        "  const expected = createHmac('sha256', secret).update(`${timestamp}.`).update(req.body).digest();",
+        "  const received = Buffer.from(signature, 'hex');",
+        '',
+        '  const recent = Math.abs(Date.now() / 1000 - Number(timestamp)) < 300;',
+        '  // timingSafeEqual throws when the lengths differ',
+        '  const genuine = received.length === expected.length && timingSafeEqual(received, expected);',
+        '  if (!recent || !genuine) return res.sendStatus(400);',
+        '',
+        '  const event = JSON.parse(req.body);                    // only now',
+      ].join('\n'),
+    },
+    { type: 'heading', text: 'Sign: when the checker must not be able to forge' },
+    {
+      type: 'p',
+      text: 'With an HMAC, everyone who can check can also create. If many parties verify, or the verifier is not fully trusted, use a **signature**: software updates, tokens that ten services read, certificates. **Ed25519** is the good default: small keys, 64-byte signatures, and nothing to configure. **ECDSA** on P-256 is as strong and required by some standards and hardware, but each signature needs a fresh secret number. If that number ever repeats, two signatures reveal the **private key**; a games console lost its signing key this way in 2010. Libraries that derive the number from key and message (RFC 6979) remove the danger. When verifying, decide yourself which key and algorithm you accept. Never let the message choose.',
+    },
+    { type: 'heading', text: 'Keys: random, derived, or guessed' },
+    {
+      type: 'table',
+      head: ['You have', 'You want', 'Use'],
+      rows: [
+        ['Nothing yet', 'A key, a token, a nonce', '`randomBytes(32)`, never `Math.random()`, a timestamp or a UUID of unknown origin'],
+        ['One strong random key', 'Several keys for several purposes', '**HKDF**, with a different `info` for each. Fast, and that is fine'],
+        ['A password somebody typed', 'To check it at login', '**Argon2id** (at least 19 MiB, 2 passes, 1 lane), a random salt for each user'],
+        ['A password somebody typed', 'A key for a file', 'Argon2id once per file, then AEAD'],
+        ['A random token of 32 bytes', 'To store it safely', 'Plain SHA-256: there is no list to try'],
+      ],
+    },
+    {
+      type: 'p',
+      text: 'The table has one idea in it: **slow functions protect weak secrets, and strong secrets do not need them**. Fast hashes such as SHA-256 can be tried billions of times a second on graphics cards, so a password, or a key made from one, falls to a list of common choices. Argon2id makes each try cost memory and time. It would be a waste on a random key, and on a request path it would cost you a whole CPU core for a few dozen reads a second. HKDF is the reverse: it neither slows an attacker down nor adds strength. It only splits what is already strong.',
+    },
+    { type: 'heading', text: 'Change the key without losing the data' },
+    {
+      type: 'list',
+      ordered: true,
+      items: [
+        '**Store a key id** with every ciphertext, from the first day. Retrofitting it means trying all keys on every read.',
+        '**Add the new key everywhere for reading**, wait until every instance has it, and only then write with it. The other order gives errors during the rollout.',
+        '**Keep old keys for reading** as long as data or backups need them. Encrypt old rows again in the background, or on their next write.',
+        '**Remove a key** when no row carries its id. Deleting it earlier is deleting data, which is sometimes exactly what you want: one key per customer, and erasing the key erases the customer.',
+        'For large data, encrypt a data key with a key in the KMS, as the Secrets Vault shows. Then rotation touches the small keys and not the terabytes.',
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'tip',
+      title: 'Do not invent your own',
+      text: 'The parts are public, and the combination is where the experts fail too. So choose the highest level that does the job: TLS for connections, the KMS or Vault transit for values, libsodium or Google Tink for application code, and `node:crypto` with AEAD only when none of them fits. Inventing begins earlier than people think: a hash with a secret in front, a custom token format, "encrypt, then Base64, then reverse". In a review, ask three questions: which promise, where does the nonce come from, and what happens when the check fails?',
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'What the simulations simplify',
+      text: 'SHA-256, HMAC and HKDF are calculated for real. The cipher is a **toy**: blocks of 8 bytes, a small Feistel network, a keystream and a tag made with HMAC, and nonces that are the same in every run. It has the shape of ECB, CBC, CTR and GCM, and none of their strength. The step that forges GCM tags is described, not calculated. In the lab, the 25 ms for one Argon2id derivation is an assumption.',
+    },
+  ],
+  check: [
+    {
+      question: 'A download page shows the SHA-256 of a file next to the file. An attacker controls the server. What does the hash protect against?',
+      options: ['Changes by the attacker', 'Nothing the attacker does, only accidental damage', 'Reading the file on the way', 'Old versions of the file'],
+      answer: 1,
+      explanation: 'Whoever can replace the file can replace the hash beside it. A signature with a key that is not on that server closes the gap.',
+    },
+    {
+      question: 'Three replicas encrypt with the same AES-GCM key. Each builds its nonce from a counter that starts at 1 with the process. What follows?',
+      options: ['Nothing, counters never repeat', 'Decryption fails on the other replicas', 'The tags get shorter', 'The same nonces are used several times, and messages reveal each other'],
+      answer: 3,
+      explanation: 'A counter is unique only within one process and one life of it. Random nonces need no coordination, as long as the key changes before 2^32 messages.',
+    },
+    {
+      question: 'You need separate keys for cookies, exports and webhooks, and you have one random 32-byte key. What is the right tool?',
+      options: ['HKDF with a different info value for each purpose', 'Argon2id with a high memory cost', 'The first, second and third 10 bytes of the key', 'The same key for all three, since it is strong'],
+      answer: 0,
+      explanation: 'HKDF derives independent keys from a strong secret, quickly. Argon2id is for passwords. One key for several purposes ties their weaknesses and their rotation together.',
+    },
+    {
+      question: 'Ten services check a token that one service issues. Why Ed25519 and not HMAC?',
+      options: ['HMAC cannot sign JSON', 'Ed25519 encrypts the token as well', 'With HMAC, each of the ten could also issue tokens', 'HMAC-SHA-256 is considered broken'],
+      answer: 2,
+      explanation: 'An HMAC key checks and creates. With a signature, the services hold only the public key, and one compromised service cannot mint tokens for the others.',
+    },
+  ],
+};

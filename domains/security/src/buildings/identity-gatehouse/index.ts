@@ -1,7 +1,10 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { codeFlow, craftedLink, stepUp } from './oauth-scenarios';
+import { oidcClientLab } from './oidc-client-lab';
 import { refundForbidden } from './refund-challenge';
 import { requestAllowed, requestForbidden } from './scenarios';
+import { stateMismatch } from './state-mismatch-challenge';
 import { tokenVerifierLab } from './token-lab';
 
 export const content: BuildingContent = {
@@ -40,5 +43,24 @@ export const content: BuildingContent = {
     },
     'security.identity-gatehouse.token-verifier': { kind: 'lab', lab: tokenVerifierLab },
     'security.identity-gatehouse.refund-forbidden': { kind: 'challenge', challenge: refundForbidden },
+    'security.identity-gatehouse.oauth-oidc-primer': theoryUnit({
+      en: () => import('./lessons/oauth-oidc-primer.en'),
+      vi: () => import('./lessons/oauth-oidc-primer.vi'),
+    }),
+    'security.identity-gatehouse.login-code-flow': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'One login page, three situations. First a login with the authorization code flow and PKCE, where you can watch which values cross the browser and which do not. Then a crafted link against a server that matches redirect URIs by prefix: PKCE is on, and the account is lost anyway. Finally a refund, for which a valid token is not enough.',
+        'Một trang đăng nhập, ba tình huống. Đầu tiên là một lần đăng nhập bằng luồng authorization code với PKCE, nơi bạn thấy giá trị nào đi qua trình duyệt và giá trị nào không. Sau đó là một link dựng sẵn nhắm vào server so khớp redirect URI theo tiền tố: PKCE đang bật mà tài khoản vẫn mất. Cuối cùng là một lần hoàn tiền, việc mà một token hợp lệ là chưa đủ.',
+      ),
+      scenarios: [
+        { id: 'login', label: L('Code flow with PKCE', 'Luồng code với PKCE'), description: L('The code goes through the browser, the tokens never do.', 'Code đi qua trình duyệt, token thì không bao giờ.'), build: codeFlow },
+        { id: 'crafted-link', label: L('A loose redirect URI rule', 'Luật redirect URI lỏng lẻo'), description: L('The attacker starts the login, so PKCE protects the attacker.', 'Kẻ tấn công bắt đầu lần đăng nhập, nên PKCE bảo vệ chính kẻ tấn công.'), build: () => craftedLink('prefix') },
+        { id: 'step-up', label: L('Step-up for a refund', 'Step-up khi hoàn tiền'), description: L('The API asks for a passkey used in the last five minutes.', 'API đòi một passkey vừa được dùng trong năm phút gần nhất.'), build: stepUp },
+      ],
+    },
+    'security.identity-gatehouse.oidc-client-hardening': { kind: 'lab', lab: oidcClientLab },
+    'security.identity-gatehouse.login-state-mismatch': { kind: 'challenge', challenge: stateMismatch },
   },
 };

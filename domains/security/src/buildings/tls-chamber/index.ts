@@ -1,5 +1,8 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { caaRefusal, httpOrder, wildcardOrder } from './acme-scenarios';
+import { renewalAutopilotLab } from './renewal-lab';
+import { silentRenewal } from './silent-renewal-challenge';
 import { intermediateRotation } from './rotation-challenge';
 import { rotationPolicyLab } from './rotation-lab';
 import { acceptedCall, forbiddenCall, revokedCall } from './scenarios';
@@ -40,5 +43,24 @@ export const content: BuildingContent = {
     },
     'security.tls-chamber.rotation-policy': { kind: 'lab', lab: rotationPolicyLab },
     'security.tls-chamber.intermediate-rotation': { kind: 'challenge', challenge: intermediateRotation },
+    'security.tls-chamber.acme-primer': theoryUnit({
+      en: () => import('./lessons/acme-primer.en'),
+      vi: () => import('./lessons/acme-primer.vi'),
+    }),
+    'security.tls-chamber.acme-orders': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'Three orders at a public CA. The first proves a plain name with a file on port 80. The second needs a wildcard, proves it with a TXT record and never gives the web server the keys to the whole zone. The third does everything right and is refused, by a DNS record that its own company wrote three years ago.',
+        'Ba order gửi tới một CA công cộng. Order thứ nhất chứng minh một tên bình thường bằng một tệp ở cổng 80. Order thứ hai cần wildcard, chứng minh bằng bản ghi TXT mà không bao giờ giao cho web server chìa khoá của cả zone. Order thứ ba làm đúng mọi thứ nhưng vẫn bị từ chối, bởi một bản ghi DNS do chính công ty viết ba năm trước.',
+      ),
+      scenarios: [
+        { id: 'http-01', label: L('HTTP-01 for one name', 'HTTP-01 cho một tên'), description: L('Account, order, challenge, CSR, certificate.', 'Tài khoản, order, challenge, CSR, chứng chỉ.'), build: httpOrder },
+        { id: 'dns-01-wildcard', label: L('A wildcard over delegated DNS', 'Wildcard qua DNS được uỷ quyền'), description: L('A CNAME sends the CA to a small zone that the server may write to.', 'Một CNAME dẫn CA tới zone nhỏ mà server được phép ghi.'), build: wildcardOrder },
+        { id: 'caa-refused', label: L('Refused by CAA', 'Bị CAA từ chối'), description: L('Control of the name is proven, and the CA still may not issue.', 'Đã chứng minh quyền kiểm soát tên, vậy mà CA vẫn không được cấp.'), build: caaRefusal },
+      ],
+    },
+    'security.tls-chamber.renewal-autopilot': { kind: 'lab', lab: renewalAutopilotLab },
+    'security.tls-chamber.silent-renewal': { kind: 'challenge', challenge: silentRenewal },
   },
 };

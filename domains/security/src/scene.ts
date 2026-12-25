@@ -83,6 +83,12 @@ export const scene: IslandScene = {
     { type: 'cyl', site: 'identity-gatehouse', at: [2.3, 0.6], r: 0.6, h: 3.0, color: WALL_DARK, cap: { kind: 'cone', color: GOLD, height: 1.1 } },
     { type: 'flag', site: 'identity-gatehouse', at: [2.3, 0.6], z: 4.1, color: GOLD },
 
+    // Crypto Workshop: a cipher drum on the roof, tall enough to be seen over the front wall.
+    { type: 'box', site: 'crypto-workshop', at: [-4.5, 3.4], size: [1.7, 1.2, 1.9], color: '#3f4a78', windows: { rows: 2, cols: 2, color: '#8be0d4' } },
+    { type: 'cyl', site: 'crypto-workshop', at: [-3.5, 4.0], z: 1.9, r: 0.48, h: 0.7, color: '#56639c', bands: 3, bandColor: GOLD, cap: { kind: 'dome', color: '#8be0d4', height: 0.4 } },
+    { type: 'orb', site: 'crypto-workshop', at: [-3.5, 4.0], z: 3.3, r: 0.18, color: '#8be0d4' },
+    { type: 'chimney', site: 'crypto-workshop', at: [-4.25, 4.15], z: 1.9, h: 0.7, color: WALL_DARK, smoke: true },
+
     // Front walls and the perimeter gate.
     wall([5.6, -5.7], [0.5, 10.6, 1.3]),
     wall([-5.7, 4.9], [5.4, 0.5, 1.3]),

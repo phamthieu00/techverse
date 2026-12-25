@@ -1,6 +1,9 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { amplification, slowRequests, synFlood } from './flood-scenarios';
+import { originDown } from './origin-down-challenge';
 import { loginRateLimitLab } from './rate-limit-lab';
+import { saleFloodLab } from './sale-lab';
 import { cleanRequest, loginBurst, sqlInjection } from './scenarios';
 import { wafFalsePositive } from './waf-challenge';
 
@@ -40,5 +43,24 @@ export const content: BuildingContent = {
     },
     'security.perimeter-gate.login-rate-limit': { kind: 'lab', lab: loginRateLimitLab },
     'security.perimeter-gate.waf-false-positive': { kind: 'challenge', challenge: wafFalsePositive },
+    'security.perimeter-gate.ddos-primer': theoryUnit({
+      en: () => import('./lessons/ddos-primer.en'),
+      vi: () => import('./lessons/ddos-primer.vi'),
+    }),
+    'security.perimeter-gate.flood-anatomy': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'Three floods hit the same origin, and each empties a different pool. A reflection attack fills the link, so nothing on the server matters. A SYN flood is stopped by SYN cookies in one table and still wins in the next one. And a few megabits of unfinished requests take every connection slot while all the usual graphs stay green.',
+        'Ba đợt lũ đánh vào cùng một origin, và mỗi đợt làm cạn một cái bể khác nhau. Đòn phản xạ làm đầy đường truyền, nên mọi thứ trên server đều vô nghĩa. SYN flood bị SYN cookie chặn ở bảng này nhưng vẫn thắng ở bảng kế tiếp. Còn vài megabit request dở dang thì chiếm hết chỗ kết nối trong khi mọi biểu đồ quen thuộc vẫn xanh.',
+      ),
+      scenarios: [
+        { id: 'amplification', label: L('Reflection: the link is full', 'Phản xạ: đầy đường truyền'), description: L('2 Gbit/s of forged queries become 80 Gbit/s of answers.', '2 Gbit/s truy vấn giả biến thành 80 Gbit/s câu trả lời.'), build: amplification },
+        { id: 'syn-flood', label: L('SYN flood: two tables', 'SYN flood: hai cái bảng'), description: L('Cookies save the listener, the firewall table needs its own answer.', 'Cookie cứu được listener, bảng của firewall cần câu trả lời riêng.'), build: synFlood },
+        { id: 'slow-requests', label: L('Slow requests: no slot left', 'Request chậm: hết chỗ'), description: L('Hardly any traffic, a 60-second timeout, and 12,000 held connections.', 'Gần như không có lưu lượng, thời gian chờ 60 giây, và 12.000 kết nối bị giữ.'), build: () => slowRequests(60) },
+      ],
+    },
+    'security.perimeter-gate.survive-the-sale': { kind: 'lab', lab: saleFloodLab },
+    'security.perimeter-gate.origin-still-down': { kind: 'challenge', challenge: originDown },
   },
 };

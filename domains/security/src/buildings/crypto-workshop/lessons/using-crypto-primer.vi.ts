@@ -1,0 +1,162 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'Năm công cụ, năm lời hứa' },
+    {
+      type: 'p',
+      text: 'Hầu như không ai phá được AES. Thứ bị phá là cách dùng nó: sai công cụ cho lời hứa cần có, một nonce dùng hai lần, một khoá làm từ một từ thông dụng, một bước kiểm tra bị bỏ qua khi thấy phiền. Bài này nói về việc chọn và ghép các mảnh lại. Hãy bắt đầu từ lời hứa bạn cần. Không ai được **đọc**? Không ai được **sửa**? Người khác phải kiểm tra được **ai** viết ra nó, mà bản thân họ lại không viết được? Mỗi câu hỏi có công cụ riêng, và nhầm lẫn giữa chúng là lỗi lâu đời nhất.',
+    },
+    {
+      type: 'table',
+      head: ['Công cụ', 'Khoá', 'Lời hứa', 'Điều nó không hứa'],
+      rows: [
+        ['Mã hoá biểu diễn (encoding): Base64, hex', 'không có', 'Các byte đi đường an toàn', 'Bất kỳ sự bí mật nào. Base64 là một cách viết, không phải ổ khoá'],
+        ['Hash: SHA-256', 'không có', 'Digest giống nhau nghĩa là nội dung giống nhau', 'Ai làm ra nó. Kẻ sửa được tệp thì cũng sửa được digest'],
+        ['MAC: HMAC-SHA-256', 'một khoá chung', 'Không bị sửa, và do người có khoá làm ra', 'Sự bí mật, và đó là ai trong số những người có khoá'],
+        ['Mã hoá có xác thực: AES-GCM, ChaCha20-Poly1305', 'một khoá chung', 'Không đọc được và không bị sửa', 'Rằng nó còn mới, hay nằm đúng chỗ, trừ khi bạn gắn điều đó vào'],
+        ['Chữ ký số: Ed25519, ECDSA', 'khoá riêng để ký, khoá công khai để kiểm tra', 'Do chủ của khoá riêng làm ra, và ai cũng kiểm tra được', 'Sự bí mật'],
+      ],
+    },
+    { type: 'heading', text: 'Mã hoá: AEAD, và chỉ AEAD' },
+    {
+      type: 'p',
+      text: '**AEAD** là mã hoá có xác thực kèm associated data. Nó nhận một khoá, một **nonce** (số chỉ dùng một lần), plaintext và **associated data**, rồi trả về ciphertext kèm một **tag**. Khi mở, tag được kiểm tra trước: chỉ một bit thay đổi ở bất cứ đâu là bạn nhận lỗi thay vì plaintext. Associated data không được mã hoá và thường cũng không cần lưu; nó nói giá trị thuộc về đâu, ví dụ `customers/1042/iban`. Thiếu nó, ai ghi được vào database đều có thể chép một ciphertext hoàn toàn hợp lệ từ dòng này sang dòng khác.',
+    },
+    {
+      type: 'code',
+      title: 'AES-256-GCM trong Node.js',
+      code: [
+        "import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';",
+        '',
+        'function seal(key, plaintext, aad) {',
+        '  const nonce = randomBytes(12);                       // mới cho từng thông điệp, lưu công khai',
+        "  const cipher = createCipheriv('aes-256-gcm', key, nonce).setAAD(Buffer.from(aad));",
+        "  const body = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);",
+        '  return Buffer.concat([nonce, body, cipher.getAuthTag()]);',
+        '}',
+        '',
+        'function open(key, sealed, aad) {',
+        "  const decipher = createDecipheriv('aes-256-gcm', key, sealed.subarray(0, 12), { authTagLength: 16 });",
+        '  decipher.setAAD(Buffer.from(aad)).setAuthTag(sealed.subarray(-16));',
+        '  const plaintext = decipher.update(sealed.subarray(12, -16));   // chưa được kiểm tra: đừng dùng',
+        "  return Buffer.concat([plaintext, decipher.final()]).toString('utf8');",
+        "}   // sai khoá, sai bit hay sai dòng: 'Unsupported state or unable to authenticate data'",
+      ].join('\n'),
+    },
+    {
+      type: 'bitfield',
+      title: 'Lưu những gì: key id trước tiên, tag sau cùng',
+      width: 32,
+      fields: [
+        { label: 'phiên bản và key id', bits: 32, tone: 'accent' },
+        { label: 'nonce (96 bit)', bits: 96, tone: 'primary' },
+        { label: 'ciphertext (dài bằng plaintext)', bits: 64, tone: 'good' },
+        { label: 'tag (128 bit)', bits: 128, tone: 'warn' },
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Không bao giờ dùng một nonce hai lần dưới cùng một khoá',
+      text: 'GCM và ChaCha20 mã hoá bằng cách XOR với một keystream do khoá và nonce quyết định. Dùng cùng một cặp hai lần thì keystream triệt tiêu: ai biết hoặc đoán được một thông điệp sẽ đọc được cái kia. Với GCM, kẻ tấn công còn giả mạo được cả tag. Nguyên nhân thường rất đời thường: bộ đếm bắt đầu lại cùng tiến trình, hai replica cùng đếm từ không, một máy ảo được khôi phục, một hằng số chép từ ví dụ. Hãy lấy 12 byte ngẫu nhiên mỗi lần và đổi khoá **trước mốc 2^32 thông điệp**, là lúc nonce ngẫu nhiên cỡ này bắt đầu rủi ro. Nếu cần nhiều hơn, hãy xem XChaCha20-Poly1305 với nonce 24 byte. AES-GCM-SIV tha thứ cho nonce bị lặp, chỉ có điều các thông điệp giống nhau sẽ lộ ra là giống nhau.',
+    },
+    {
+      type: 'p',
+      text: 'Hai chế độ cũ vẫn hay xuất hiện khi review. **ECB** mã hoá từng khối riêng lẻ, nên khối giống nhau cho ciphertext giống nhau: bảng mã hoá bằng ECB cho thấy khách hàng nào có chung một giá trị. **CBC** che được điều đó, nhưng không nhận ra thay đổi nào. Lật một bit trong một khối thì khối đó hỏng và đúng bit đó trong khối kế tiếp bị lật, còn một server phản ứng khác đi khi padding sai có thể bị hỏi dồn cho tới lúc nó giải mã hết cả thông điệp (padding oracle). CBC kèm một HMAC riêng trên IV và ciphertext thì vững; AEAD cho bạn đúng điều đó mà không phải tự lắp ráp.',
+    },
+    { type: 'heading', text: 'Xác thực: HMAC trên chính các byte' },
+    {
+      type: 'p',
+      text: 'HMAC trả lời câu "cái này có tới từ người giữ khoá của ta không?", cho webhook, URL được ký và cookie. Ba thói quen giúp nó đứng vững. **Ký đúng các byte** đi trên đường, và kiểm tra chúng trước khi bất kỳ bộ phân tích nào chạm vào: JSON được đọc rồi viết lại vẫn cùng ý nghĩa nhưng khác byte. **Đưa thời gian vào**, dạng `timestamp.body`, và từ chối thông điệp cũ, nếu không một thông điệp bị ghi lại sẽ dùng được mãi mãi. **So sánh trong thời gian hằng**: `===` có thể dừng ở điểm khác biệt đầu tiên, và thời gian chạy tiết lộ đã đúng bao nhiêu ký tự. Và đừng tự chế từ hash: kẻ tấn công không biết khoá vẫn nối dài được `SHA-256(key + message)`, và HMAC ra đời chính vì lý do đó.',
+    },
+    {
+      type: 'code',
+      title: 'Kiểm tra webhook, rồi mới phân tích',
+      code: [
+        "app.post('/webhooks/pay', express.raw({ type: 'application/json' }), (req, res) => {",
+        '  const { timestamp, signature } = readHeader(req);      // chữ ký dạng hex',
+        "  const expected = createHmac('sha256', secret).update(`${timestamp}.`).update(req.body).digest();",
+        "  const received = Buffer.from(signature, 'hex');",
+        '',
+        '  const recent = Math.abs(Date.now() / 1000 - Number(timestamp)) < 300;',
+        '  // timingSafeEqual ném lỗi khi độ dài khác nhau',
+        '  const genuine = received.length === expected.length && timingSafeEqual(received, expected);',
+        '  if (!recent || !genuine) return res.sendStatus(400);',
+        '',
+        '  const event = JSON.parse(req.body);                    // tới giờ mới phân tích',
+      ].join('\n'),
+    },
+    { type: 'heading', text: 'Ký số: khi bên kiểm tra không được phép giả mạo' },
+    {
+      type: 'p',
+      text: 'Với HMAC, ai kiểm tra được thì cũng tạo ra được. Nếu có nhiều bên kiểm tra, hoặc bên kiểm tra không hoàn toàn đáng tin, hãy dùng **chữ ký số**: bản cập nhật phần mềm, token mà mười dịch vụ cùng đọc, chứng chỉ. **Ed25519** là mặc định tốt: khoá nhỏ, chữ ký 64 byte, và không có gì để cấu hình. **ECDSA** trên P-256 mạnh ngang vậy và được một số tiêu chuẩn cùng phần cứng yêu cầu, nhưng mỗi chữ ký cần một con số bí mật mới. Chỉ cần con số đó lặp lại một lần, hai chữ ký sẽ làm lộ **khoá riêng**; một hãng máy chơi game đã mất khoá ký theo cách này vào năm 2010. Các thư viện dẫn xuất con số đó từ khoá và thông điệp (RFC 6979) loại bỏ được mối nguy này. Khi kiểm tra, hãy tự quyết định bạn chấp nhận khoá nào và thuật toán nào. Đừng bao giờ để thông điệp chọn.',
+    },
+    { type: 'heading', text: 'Khoá: ngẫu nhiên, dẫn xuất, hay đoán được' },
+    {
+      type: 'table',
+      head: ['Bạn đang có', 'Bạn cần', 'Hãy dùng'],
+      rows: [
+        ['Chưa có gì', 'Một khoá, một token, một nonce', '`randomBytes(32)`, không bao giờ `Math.random()`, timestamp hay UUID không rõ nguồn gốc'],
+        ['Một khoá ngẫu nhiên mạnh', 'Nhiều khoá cho nhiều mục đích', '**HKDF**, mỗi mục đích một `info` khác nhau. Nó nhanh, và như vậy là ổn'],
+        ['Một mật khẩu do người gõ', 'Kiểm tra nó khi đăng nhập', '**Argon2id** (ít nhất 19 MiB, 2 lượt, 1 luồng), mỗi người dùng một salt ngẫu nhiên'],
+        ['Một mật khẩu do người gõ', 'Một khoá cho một tệp', 'Argon2id một lần cho mỗi tệp, rồi AEAD'],
+        ['Một token ngẫu nhiên 32 byte', 'Lưu nó an toàn', 'SHA-256 là đủ: không có danh sách nào để thử'],
+      ],
+    },
+    {
+      type: 'p',
+      text: 'Cả bảng trên chỉ có một ý: **hàm chậm bảo vệ bí mật yếu, còn bí mật mạnh thì không cần đến chúng**. Các hash nhanh như SHA-256 có thể bị thử hàng tỷ lần mỗi giây trên card đồ hoạ, nên một mật khẩu, hay một khoá làm từ mật khẩu, sẽ đổ trước danh sách những lựa chọn phổ biến. Argon2id khiến mỗi lần thử tốn bộ nhớ và thời gian. Dùng nó cho một khoá ngẫu nhiên là lãng phí, và đặt nó trên đường đi của request thì vài chục lần đọc mỗi giây đã ngốn trọn một nhân CPU. HKDF thì ngược lại: nó không làm kẻ tấn công chậm đi, cũng không thêm sức mạnh. Nó chỉ chia nhỏ thứ vốn đã mạnh.',
+    },
+    { type: 'heading', text: 'Đổi khoá mà không mất dữ liệu' },
+    {
+      type: 'list',
+      ordered: true,
+      items: [
+        '**Lưu key id** cùng mỗi ciphertext, ngay từ ngày đầu. Bổ sung về sau nghĩa là mỗi lần đọc phải thử mọi khoá.',
+        '**Thêm khoá mới ở khắp nơi để đọc**, chờ tới khi mọi instance đều có nó, rồi mới ghi bằng nó. Làm ngược lại sẽ sinh lỗi trong lúc triển khai.',
+        '**Giữ khoá cũ để đọc** chừng nào dữ liệu hay bản sao lưu còn cần. Mã hoá lại dòng cũ ở chế độ nền, hoặc vào lần ghi kế tiếp.',
+        '**Gỡ một khoá** khi không còn dòng nào mang id của nó. Xoá sớm hơn là xoá dữ liệu, và đôi khi đó chính là điều bạn muốn: mỗi khách hàng một khoá, xoá khoá là xoá khách hàng.',
+        'Với dữ liệu lớn, hãy mã hoá một khoá dữ liệu bằng một khoá trong KMS, như Hầm Bí mật đã trình bày. Khi đó việc xoay vòng chỉ chạm tới các khoá nhỏ chứ không phải hàng terabyte.',
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'tip',
+      title: 'Đừng tự phát minh',
+      text: 'Các mảnh ghép đều công khai, và chỗ ghép chúng lại là nơi cả chuyên gia cũng vấp. Vì vậy hãy chọn mức cao nhất làm được việc: TLS cho kết nối, KMS hoặc transit của Vault cho giá trị, libsodium hay Google Tink cho mã ứng dụng, và chỉ dùng `node:crypto` với AEAD khi không cái nào phù hợp. Việc tự phát minh bắt đầu sớm hơn người ta tưởng: một hash có secret đặt phía trước, một định dạng token tự chế, "mã hoá, rồi Base64, rồi đảo ngược". Khi review, hãy hỏi ba câu: lời hứa nào, nonce đến từ đâu, và chuyện gì xảy ra khi bước kiểm tra thất bại?',
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'Các mô phỏng đã đơn giản hoá điều gì',
+      text: 'SHA-256, HMAC và HKDF được tính thật. Bộ mã thì là **đồ chơi**: khối 8 byte, một mạng Feistel nhỏ, keystream và tag làm bằng HMAC, và nonce giống nhau ở mọi lần chạy. Nó có hình dạng của ECB, CBC, CTR và GCM, nhưng không có chút sức mạnh nào của chúng. Bước giả mạo tag của GCM chỉ được mô tả chứ không được tính. Trong lab, 25 ms cho một lần dẫn xuất Argon2id là con số giả định.',
+    },
+  ],
+  check: [
+    {
+      question: 'Một trang tải về hiển thị SHA-256 của tệp ngay cạnh tệp. Kẻ tấn công kiểm soát server đó. Hash bảo vệ trước điều gì?',
+      options: ['Những thay đổi của kẻ tấn công', 'Không gì kẻ tấn công làm, chỉ hỏng hóc ngẫu nhiên', 'Việc đọc tệp trên đường truyền', 'Các phiên bản cũ của tệp'],
+      answer: 1,
+      explanation: 'Ai thay được tệp thì cũng thay được hash bên cạnh. Một chữ ký bằng khoá không nằm trên server đó mới khép lại khe hở này.',
+    },
+    {
+      question: 'Ba replica mã hoá bằng cùng một khoá AES-GCM. Mỗi cái tạo nonce từ một bộ đếm bắt đầu từ 1 cùng tiến trình. Điều gì xảy ra?',
+      options: ['Không gì cả, bộ đếm không bao giờ lặp', 'Các replica khác giải mã thất bại', 'Tag ngắn đi', 'Cùng những nonce đó được dùng nhiều lần, và các thông điệp làm lộ lẫn nhau'],
+      answer: 3,
+      explanation: 'Bộ đếm chỉ là duy nhất trong một tiến trình và trong một vòng đời của nó. Nonce ngẫu nhiên không cần phối hợp, miễn là khoá được đổi trước 2^32 thông điệp.',
+    },
+    {
+      question: 'Bạn cần khoá riêng cho cookie, tệp xuất và webhook, và đang có một khoá ngẫu nhiên 32 byte. Công cụ nào đúng?',
+      options: ['HKDF với giá trị info khác nhau cho từng mục đích', 'Argon2id với chi phí bộ nhớ cao', '10 byte thứ nhất, thứ hai và thứ ba của khoá', 'Cùng một khoá cho cả ba, vì nó mạnh'],
+      answer: 0,
+      explanation: 'HKDF dẫn xuất nhanh các khoá độc lập từ một bí mật mạnh. Argon2id dành cho mật khẩu. Một khoá cho nhiều mục đích buộc điểm yếu và việc xoay vòng của chúng vào nhau.',
+    },
+    {
+      question: 'Mười dịch vụ kiểm tra một token do một dịch vụ cấp. Vì sao dùng Ed25519 mà không dùng HMAC?',
+      options: ['HMAC không ký được JSON', 'Ed25519 mã hoá luôn cả token', 'Với HMAC, mỗi dịch vụ trong mười cái cũng cấp được token', 'HMAC-SHA-256 bị coi là đã bị phá'],
+      answer: 2,
+      explanation: 'Khoá HMAC vừa kiểm tra vừa tạo ra. Với chữ ký số, các dịch vụ chỉ giữ khoá công khai, và một dịch vụ bị chiếm không thể tự đúc token cho các dịch vụ khác.',
+    },
+  ],
+};

@@ -1,8 +1,11 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { fiveSpellings, redirectDetour, strideWalk } from './fetcher-scenarios';
 import { browserHeadersLab } from './headers-lab';
+import { photoImporterLab } from './import-lab';
 import { invoiceBolaChallenge } from './invoice-challenge';
 import { outputEncoding, sqlInjection, ssrfGuard } from './scenarios';
+import { webhookInside } from './webhook-challenge';
 
 export const content: BuildingContent = {
   units: {
@@ -40,5 +43,24 @@ export const content: BuildingContent = {
     },
     'security.owasp-proving-ground.browser-headers': { kind: 'lab', lab: browserHeadersLab },
     'security.owasp-proving-ground.invoice-bola': { kind: 'challenge', challenge: invoiceBolaChallenge },
+    'security.owasp-proving-ground.ssrf-threat-model-primer': theoryUnit({
+      en: () => import('./lessons/ssrf-threat-model-primer.en'),
+      vi: () => import('./lessons/ssrf-threat-model-primer.vi'),
+    }),
+    'security.owasp-proving-ground.fetch-detours': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'A shop fetches URLs that its users type. The first run checks the address properly and still ends inside, because the answer is a redirect. The second writes one address in five ways and asks a list of forbidden strings about each. The third goes back to the day before the feature was built and finds both problems with a drawing and six letters.',
+        'Một shop đi tải các URL do người dùng gõ. Lượt đầu kiểm tra địa chỉ rất đàng hoàng mà vẫn kết thúc ở bên trong, vì câu trả lời là một redirect. Lượt hai viết một địa chỉ theo năm cách rồi hỏi danh sách chuỗi bị cấm về từng cách. Lượt ba quay về ngày trước khi tính năng được xây, và tìm ra cả hai vấn đề bằng một bản vẽ và sáu chữ cái.',
+      ),
+      scenarios: [
+        { id: 'redirect', label: L('Checked, then redirected', 'Kiểm tra xong, rồi bị redirect'), description: L('Two requests and one check, then the check moves to the socket.', 'Hai request và một lần kiểm tra, rồi bước kiểm tra được chuyển vào socket.'), build: redirectDetour },
+        { id: 'spellings', label: L('One address, five spellings', 'Một địa chỉ, năm cách viết'), description: L('Why a list of strings loses against a number.', 'Vì sao danh sách chuỗi thua một con số.'), build: fiveSpellings },
+        { id: 'stride', label: L('STRIDE on a small diagram', 'STRIDE trên một sơ đồ nhỏ'), description: L('Draw, mark boundaries, ask, decide.', 'Vẽ, đánh dấu ranh giới, hỏi, quyết định.'), build: strideWalk },
+      ],
+    },
+    'security.owasp-proving-ground.photo-importer': { kind: 'lab', lab: photoImporterLab },
+    'security.owasp-proving-ground.webhook-inside': { kind: 'challenge', challenge: webhookInside },
   },
 };
