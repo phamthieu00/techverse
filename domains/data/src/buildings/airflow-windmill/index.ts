@@ -2,7 +2,10 @@ import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
 import { backfillChallenge } from './backfill-challenge';
 import { backlogLab } from './backlog-lab';
+import { fleetLab } from './fleet-lab';
+import { limitsInTurn, silentConsumer, threeWaysToWait } from './fleet-scenarios';
 import { catchupRun, dailyRun, sensorTimeout } from './scenarios';
+import { sensorJamChallenge } from './sensor-jam-challenge';
 
 export const content: BuildingContent = {
   units: {
@@ -40,5 +43,24 @@ export const content: BuildingContent = {
     },
     'data.airflow-windmill.clear-the-backlog': { kind: 'lab', lab: backlogLab },
     'data.airflow-windmill.backfill-wrong-day': { kind: 'challenge', challenge: backfillChallenge },
+    'data.airflow-windmill.fleet-primer': theoryUnit({
+      en: () => import('./lessons/fleet-primer.en'),
+      vi: () => import('./lessons/fleet-primer.vi'),
+    }),
+    'data.airflow-windmill.sharing-slots': {
+      kind: 'visualization',
+      view: 'topology',
+      intro: L(
+        'Many DAGs share one set of worker slots. First see which of four limits holds a task back. Then let eight sensors wait an hour in three different modes, and compare what is left for real work. Last, schedule a DAG on data and watch what happens on the night the data does not come.',
+        'Nhiều DAG dùng chung một nhóm slot worker. Trước hết, xem giới hạn nào trong bốn giới hạn đang giữ một task lại. Sau đó cho tám sensor chờ một giờ theo ba chế độ khác nhau, và so xem còn lại bao nhiêu cho công việc thật. Cuối cùng, lên lịch một DAG theo dữ liệu và xem chuyện gì xảy ra vào đêm dữ liệu không tới.',
+      ),
+      scenarios: [
+        { id: 'limits', label: L('Which limit decides', 'Giới hạn nào quyết định'), description: L('Forty ready tasks against max_active_tasks, parallelism and a pool.', 'Bốn mươi task sẵn sàng trước max_active_tasks, parallelism và một pool.'), build: limitsInTurn },
+        { id: 'waiting', label: L('Three ways to wait', 'Ba cách chờ'), description: L('Poke, reschedule and deferrable beside twenty reports.', 'Poke, reschedule và deferrable bên cạnh hai mươi báo cáo.'), build: threeWaysToWait },
+        { id: 'assets', label: L('Scheduled by data', 'Lên lịch theo dữ liệu'), description: L('Two assets start a mart, until one of them stays away.', 'Hai asset khởi động một mart, cho tới khi một cái vắng mặt.'), build: silentConsumer },
+      ],
+    },
+    'data.airflow-windmill.thirty-four-dags': { kind: 'lab', lab: fleetLab },
+    'data.airflow-windmill.everyone-is-waiting': { kind: 'challenge', challenge: sensorJamChallenge },
   },
 };

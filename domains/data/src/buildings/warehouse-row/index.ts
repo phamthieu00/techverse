@@ -1,7 +1,10 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { buildInOrder, lateRow, slimCi } from './dbt-scenarios';
+import { incrementalLab } from './incremental-lab';
 import { lateCustomerChallenge } from './late-customer-challenge';
 import { pointInTimeLab } from './point-in-time-lab';
+import { refundDriftChallenge } from './refund-drift-challenge';
 import { measures, typeOne, typeTwo } from './scenarios';
 
 export const content: BuildingContent = {
@@ -25,5 +28,24 @@ export const content: BuildingContent = {
     },
     'data.warehouse-row.point-in-time-lab': { kind: 'lab', lab: pointInTimeLab },
     'data.warehouse-row.late-customers': { kind: 'challenge', challenge: lateCustomerChallenge },
+    'data.warehouse-row.dbt-primer': theoryUnit({
+      en: () => import('./lessons/dbt-primer.en'),
+      vi: () => import('./lessons/dbt-primer.vi'),
+    }),
+    'data.warehouse-row.build-the-graph': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'A dbt project with seven models, seen from three sides. First `dbt build` runs it in order, and one failed test protects the dashboard. Then an incremental model meets a row that arrives behind its high-water mark. Finally a pull request builds two of the seven models and defers the rest to production, which is fast and leaves one gap.',
+        'Một dự án dbt có bảy model, nhìn từ ba phía. Đầu tiên `dbt build` chạy nó theo thứ tự, và một test thất bại đã bảo vệ dashboard. Tiếp theo, một model incremental gặp một dòng tới sau lưng vạch nước cao của nó. Cuối cùng, một pull request dựng hai trong bảy model và defer phần còn lại sang production, vừa nhanh vừa để lại một khe hở.',
+      ),
+      scenarios: [
+        { id: 'build', label: L('Build in order', 'Dựng theo thứ tự'), description: L('The graph, the tests, and what a failure stops.', 'Đồ thị, các test, và một lỗi chặn được những gì.'), build: buildInOrder },
+        { id: 'late-row', label: L('A late row', 'Một dòng tới muộn'), description: L('Merge, lookback, and the order nobody sees again.', 'Merge, lookback, và đơn hàng không ai nhìn thấy nữa.'), build: lateRow },
+        { id: 'slim-ci', label: L('Slim CI', 'Slim CI'), description: L('state:modified+, --defer, and the code CI did not run.', 'state:modified+, --defer, và đoạn mã CI đã không chạy.'), build: slimCi },
+      ],
+    },
+    'data.warehouse-row.fourteen-nights': { kind: 'lab', lab: incrementalLab },
+    'data.warehouse-row.slowly-drifting': { kind: 'challenge', challenge: refundDriftChallenge },
   },
 };

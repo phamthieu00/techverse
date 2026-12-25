@@ -1,5 +1,8 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { dailyLooks, errorBars, sizeMatters } from './experiment-scenarios';
+import { lostVisitorsChallenge } from './lost-visitors-challenge';
+import { planLab } from './plan-lab';
 import { averages, axes, time } from './scenarios';
 import { twoDashboardsChallenge } from './two-dashboards-challenge';
 import { weeklyReviewLab } from './weekly-review-lab';
@@ -25,5 +28,24 @@ export const content: BuildingContent = {
     },
     'data.viz-pavilion.weekly-review-chart': { kind: 'lab', lab: weeklyReviewLab },
     'data.viz-pavilion.two-dashboards': { kind: 'challenge', challenge: twoDashboardsChallenge },
+    'data.viz-pavilion.experiment-primer': theoryUnit({
+      en: () => import('./lessons/experiment-primer.en'),
+      vi: () => import('./lessons/experiment-primer.vi'),
+    }),
+    'data.viz-pavilion.chance-at-work': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'Three stories about results that are read wrongly. The charts are made of text again: the dot is the measured value, the line is an interval, and the vertical stroke marks zero. In the first story the same data get three kinds of error bar. In the second, two identical pages compete, and somebody looks every day. In the third, a small, a huge and a planned test each need a different sentence.',
+        'Ba câu chuyện về những kết quả bị đọc sai. Biểu đồ lại làm bằng chữ: chấm tròn là giá trị đo được, đường ngang là khoảng tin cậy, và vạch đứng đánh dấu số 0. Trong chuyện đầu, cùng một dữ liệu được gắn ba loại thanh sai số. Trong chuyện thứ hai, hai trang giống hệt nhau thi đấu, và ngày nào cũng có người xem. Trong chuyện thứ ba, một thử nghiệm nhỏ, một khổng lồ và một có kế hoạch cần ba câu kết luận khác nhau.',
+      ),
+      scenarios: [
+        { id: 'error-bars', label: L('Error bars', 'Thanh sai số'), description: L('One chart, three lengths, and two intervals that overlap.', 'Một biểu đồ, ba độ dài, và hai khoảng chồng lên nhau.'), build: errorBars },
+        { id: 'daily-looks', label: L('Looking every day', 'Ngày nào cũng xem'), description: L('Two equal pages, and a winner on day eight.', 'Hai trang như nhau, và một người thắng ở ngày thứ tám.'), build: dailyLooks },
+        { id: 'size', label: L('Too small, too large', 'Quá nhỏ, quá lớn'), description: L('Compare the interval with zero and with what would be worth it.', 'So khoảng tin cậy với số 0 và với mức đáng làm.'), build: sizeMatters },
+      ],
+    },
+    'data.viz-pavilion.plan-the-test': { kind: 'lab', lab: planLab },
+    'data.viz-pavilion.the-win-that-was-not': { kind: 'challenge', challenge: lostVisitorsChallenge },
   },
 };

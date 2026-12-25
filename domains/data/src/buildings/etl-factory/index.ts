@@ -1,8 +1,11 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { logCapture, pollingMisses, replayAfterCrash } from './cdc-scenarios';
 import { incrementalLab } from './incremental-lab';
+import { replicaLab } from './replica-lab';
 import { healthyRun, schemaDriftRun } from './scenarios';
 import { timezoneChallenge } from './timezone-challenge';
+import { walDiskChallenge } from './wal-disk-challenge';
 
 export const content: BuildingContent = {
   units: {
@@ -34,5 +37,24 @@ export const content: BuildingContent = {
     },
     'data.etl-factory.incremental-load': { kind: 'lab', lab: incrementalLab },
     'data.etl-factory.midnight-in-hanoi': { kind: 'challenge', challenge: timezoneChallenge },
+    'data.etl-factory.cdc-primer': theoryUnit({
+      en: () => import('./lessons/cdc-primer.en'),
+      vi: () => import('./lessons/cdc-primer.vi'),
+    }),
+    'data.etl-factory.capture-changes': {
+      kind: 'visualization',
+      view: 'topology',
+      intro: L(
+        'The same ten changes to an orders table, captured in three ways. A polling job never fails and still loses a row and keeps two that were deleted. A log reader takes a snapshot and then receives every change in commit order. Finally the log reader crashes and repeats itself, and the way the changes are applied decides whether the replica travels back in time.',
+        'Cùng mười thay đổi trên một bảng orders, được bắt theo ba cách. Một job polling không bao giờ lỗi mà vẫn mất một dòng và giữ lại hai dòng đã bị xoá. Một trình đọc log chụp snapshot rồi nhận mọi thay đổi theo thứ tự commit. Cuối cùng, trình đọc log bị sập và lặp lại chính nó, và cách áp dụng các thay đổi quyết định bản sao có đi ngược thời gian hay không.',
+      ),
+      scenarios: [
+        { id: 'polling', label: L('Polling updated_at', 'Polling updated_at'), description: L('Two hard deletes and a transaction that commits late.', 'Hai lệnh xoá thật và một transaction commit muộn.'), build: pollingMisses },
+        { id: 'log', label: L('Reading the log', 'Đọc log'), description: L('Slot, snapshot, ordered changes and tombstones.', 'Slot, snapshot, thay đổi có thứ tự và tombstone.'), build: logCapture },
+        { id: 'replay', label: L('A crash and a replay', 'Một lần sập và phát lại'), description: L('At-least-once delivery against a guarded MERGE.', 'Giao ít nhất một lần, đối đầu với một MERGE có điều kiện.'), build: replayAfterCrash },
+      ],
+    },
+    'data.etl-factory.faithful-replica': { kind: 'lab', lab: replicaLab },
+    'data.etl-factory.disk-full-of-wal': { kind: 'challenge', challenge: walDiskChallenge },
   },
 };

@@ -79,6 +79,15 @@ export const scene: IslandScene = {
     { type: 'chimney', site: 'etl-factory', at: [-1.2, -2.2], z: 1.7, h: 2.0, color: '#5c7c8c', smoke: true },
     { type: 'cyl', site: 'etl-factory', at: [2.0, -1.4], r: 0.6, h: 1.5, color: '#5c7c8c', bands: 2, bandColor: TEAL, cap: { kind: 'dome', color: '#7fa6b4', height: 0.4 } },
 
+    // Stream River: a winding channel, a mill and a footbridge, and buoys that mark the windows.
+    { type: 'ground', site: 'stream-river', shape: [[-2.9, 1.5], [-1.5, 1.2], [-0.2, 1.9], [1.5, 2.1], [1.9, 3.0], [0.7, 3.4], [-0.8, 3.1], [-1.8, 2.4], [-3.0, 2.6]], color: '#2391c4', water: true },
+    { type: 'box', site: 'stream-river', at: [0.5, 1.15], size: [0.95, 0.8, 0.75], color: '#e3dcc8', roof: { kind: 'gable', color: '#2f9fc9', height: 0.5 }, windows: { rows: 1, cols: 1, color: '#ffe9a8' } },
+    { type: 'box', site: 'stream-river', at: [-1.7, 1.3], size: [0.35, 1.5, 0.24], color: TIMBER },
+    { type: 'cyl', site: 'stream-river', at: [-2.4, 2.0], r: 0.14, h: 0.35, color: '#ff9a3d' },
+    { type: 'cyl', site: 'stream-river', at: [-0.4, 2.5], r: 0.14, h: 0.35, color: '#ffd166' },
+    { type: 'cyl', site: 'stream-river', at: [1.2, 2.8], r: 0.14, h: 0.35, color: '#ff9a3d' },
+    { type: 'beacon', site: 'stream-river', at: [0.95, 1.55], z: 1.35, color: AQUA },
+
     // Warehouse Row.
     ...warehouses,
 
@@ -89,8 +98,8 @@ export const scene: IslandScene = {
 
     // Reeds, palms and stones.
     { type: 'tree', at: [-7.0, -3.0], kind: 'round', color: '#3fb88a' },
-    { type: 'tree', at: [-2.6, 2.4], kind: 'round', color: '#3fb88a', size: 0.9 },
-    { type: 'tree', at: [-1.4, 3.2], kind: 'round', color: '#3fb88a', size: 0.7 },
+    { type: 'tree', at: [5.2, 4.9], kind: 'round', color: '#3fb88a', size: 0.9 },
+    { type: 'tree', at: [-7.6, -2.0], kind: 'round', color: '#3fb88a', size: 0.7 },
     { type: 'tree', at: [6.8, 1.4], kind: 'round', color: '#3fb88a', size: 0.9 },
     { type: 'tree', at: [7.2, -2.4], kind: 'pine', color: '#2f8f7f', size: 0.9 },
     { type: 'tree', at: [1.6, -7.4], kind: 'pine', color: '#2f8f7f', size: 0.8 },
