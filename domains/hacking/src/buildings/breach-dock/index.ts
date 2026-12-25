@@ -1,6 +1,9 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
 import { filterBypass } from './bypass-challenge';
+import { closeTheChannelLab } from './channel-lab';
+import { guessing } from './oracle-scenarios';
+import { quietNight } from './quiet-challenge';
 import { argumentListCheck, injectedCheck, normalCheck } from './scenarios';
 import { uploadGauntletLab } from './upload-lab';
 
@@ -40,5 +43,39 @@ export const content: BuildingContent = {
     },
     'hacking.breach-dock.upload-gauntlet': { kind: 'lab', lab: uploadGauntletLab },
     'hacking.breach-dock.filter-bypass': { kind: 'challenge', challenge: filterBypass },
+    'hacking.breach-dock.blind-sqli-primer': theoryUnit({
+      en: () => import('./lessons/blind-sqli-primer.en'),
+      vi: () => import('./lessons/blind-sqli-primer.vi'),
+    }),
+    'hacking.breach-dock.yes-no-leak': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'An order status page never shows any data, only "found" or "not found". Watch how that is enough to spell out a voucher code from another table, how the same works through a page that always looks alike, and what is left of it once the value is bound.',
+        'Một trang trạng thái đơn hàng không bao giờ hiện dữ liệu, chỉ nói "tìm thấy" hoặc "không tìm thấy". Hãy xem chừng đó đủ để đánh vần ra một mã voucher nằm ở bảng khác như thế nào, cách làm ấy vẫn chạy qua một trang lúc nào cũng trông giống nhau ra sao, và còn lại gì khi giá trị được bind.',
+      ),
+      scenarios: [
+        {
+          id: 'difference',
+          label: L('Found or not found', 'Tìm thấy hay không'),
+          description: L('Two different answers, seven questions, one character.', 'Hai câu trả lời khác nhau, bảy câu hỏi, một ký tự.'),
+          build: () => guessing('difference'),
+        },
+        {
+          id: 'delay',
+          label: L('Only the clock differs', 'Chỉ đồng hồ là khác'),
+          description: L('The page always says thank you. The answer is in the waiting time.', 'Trang lúc nào cũng nói cảm ơn. Câu trả lời nằm ở thời gian chờ.'),
+          build: () => guessing('delay'),
+        },
+        {
+          id: 'parameter',
+          label: L('Bound as a parameter', 'Bind thành tham số'),
+          description: L('True or false, the page gives the same answer in the same time.', 'Đúng hay sai, trang vẫn trả lời như nhau trong cùng thời gian.'),
+          build: () => guessing('parameter'),
+        },
+      ],
+    },
+    'hacking.breach-dock.close-the-channel': { kind: 'lab', lab: closeTheChannelLab },
+    'hacking.breach-dock.quiet-night': { kind: 'challenge', challenge: quietNight },
   },
 };

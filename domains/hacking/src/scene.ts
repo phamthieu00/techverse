@@ -81,6 +81,13 @@ export const scene: IslandScene = {
     { type: 'mast', site: 'phishing-pier', at: [-2.7, 7.4], z: 0.2, h: 1.5, color: '#c9cdf0' },
     { type: 'beacon', site: 'phishing-pier', at: [-2.7, 7.4], z: 1.8, color: RED },
 
+    // Directory Keep: a wall in front, a tower behind, and one gold flag on top.
+    { type: 'cyl', site: 'directory-keep', at: [0.2, 4.7], r: 0.42, h: 1.7, color: '#4c5a8a', cap: { kind: 'cone', color: BLUE, height: 0.6 } },
+    { type: 'box', site: 'directory-keep', at: [0.5, 4.5], size: [1.7, 1.5, 1.1], color: STEEL, roof: { kind: 'crenel', color: '#4c5a8a' }, windows: { rows: 1, cols: 2, color: '#ffd166' }, door: true },
+    { type: 'box', site: 'directory-keep', at: [0.9, 4.8], z: 1.1, size: [0.8, 0.8, 0.9], color: '#4c5a8a', roof: { kind: 'crenel', color: STEEL }, windows: { rows: 1, cols: 1, color: '#ffd166' } },
+    { type: 'cyl', site: 'directory-keep', at: [2.2, 6.0], r: 0.42, h: 1.5, color: '#4c5a8a', cap: { kind: 'cone', color: BLUE, height: 0.6 } },
+    { type: 'flag', site: 'directory-keep', at: [1.3, 5.2], z: 2.2, color: '#ffd166' },
+
     // Night Watch: the light that never goes out.
     { type: 'cyl', site: 'night-watch', at: [4.3, 5.0], r: 1.05, h: 0.5, color: DARK },
     { type: 'cyl', site: 'night-watch', at: [4.3, 5.0], z: 0.5, r: 0.7, h: 2.6, color: '#d5dcff', bands: 2, bandColor: BLUE, cap: { kind: 'dome', color: BLUE, height: 0.7 } },
@@ -94,6 +101,6 @@ export const scene: IslandScene = {
     { type: 'tree', at: [7.2, 2.6], kind: 'crystal', color: NEON, size: 0.8 },
     { type: 'rock', at: [-0.8, -7.0], size: 0.9, color: STEEL },
     { type: 'rock', at: [7.4, 1.4], size: 0.7, color: STEEL },
-    { type: 'rock', at: [1.8, 6.6], size: 0.6, color: STEEL },
+    { type: 'rock', at: [2.6, 7.3], size: 0.6, color: STEEL },
   ],
 };

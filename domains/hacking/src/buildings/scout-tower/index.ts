@@ -1,8 +1,11 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { endOfCampaign } from './dangling-scenarios';
 import { forgottenServer } from './forgotten-challenge';
+import { retireInOrderLab } from './retire-lab';
 import { scanAsInstalled, scanHardened } from './scenarios';
 import { shrinkSurfaceLab } from './surface-lab';
+import { cameBack } from './takeover-challenge';
 
 export const content: BuildingContent = {
   units: {
@@ -34,5 +37,39 @@ export const content: BuildingContent = {
     },
     'hacking.scout-tower.shrink-surface': { kind: 'lab', lab: shrinkSurfaceLab },
     'hacking.scout-tower.forgotten-server': { kind: 'challenge', challenge: forgottenServer },
+    'hacking.scout-tower.dangling-dns-primer': theoryUnit({
+      en: () => import('./lessons/dangling-dns-primer.en'),
+      vi: () => import('./lessons/dangling-dns-primer.vi'),
+    }),
+    'hacking.scout-tower.name-left-behind': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'A campaign is over, and its page at a hosting provider has to go. Watch who answers for the name afterwards, who can get a certificate for it, and what the browser of a customer sends there. Only the order of two steps and one TXT record differ between the scenarios.',
+        'Một chiến dịch đã kết thúc, và trang của nó ở nhà cung cấp hosting phải bị gỡ. Hãy xem sau đó ai trả lời thay cho cái tên, ai xin được chứng chỉ cho nó, và trình duyệt của khách gửi gì tới đó. Giữa các kịch bản chỉ khác thứ tự của hai bước và một bản ghi TXT.',
+      ),
+      scenarios: [
+        {
+          id: 'orderly',
+          label: L('The record goes first', 'Xoá bản ghi trước'),
+          description: L('Record, wait, resource. A stranger still gets the site name, and it is worth nothing.', 'Bản ghi, chờ, rồi tài nguyên. Người lạ vẫn lấy được tên site, nhưng nó chẳng đáng gì.'),
+          build: () => endOfCampaign('orderly'),
+        },
+        {
+          id: 'dangling',
+          label: L('The record is forgotten', 'Bản ghi bị bỏ quên'),
+          description: L('The site is deleted, the CNAME stays. Page, certificate and session cookie end up with somebody else.', 'Site bị xoá, CNAME còn lại. Trang, chứng chỉ và session cookie rơi vào tay người khác.'),
+          build: () => endOfCampaign('dangling'),
+        },
+        {
+          id: 'verified',
+          label: L('Forgotten, but verified', 'Bị quên, nhưng đã xác minh'),
+          description: L('The same mistake at a provider that asks for proof of ownership.', 'Vẫn sai sót đó, ở một nhà cung cấp đòi bằng chứng sở hữu.'),
+          build: () => endOfCampaign('verified'),
+        },
+      ],
+    },
+    'hacking.scout-tower.retire-in-order': { kind: 'lab', lab: retireInOrderLab },
+    'hacking.scout-tower.name-that-came-back': { kind: 'challenge', challenge: cameBack },
   },
 };

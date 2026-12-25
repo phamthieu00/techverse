@@ -1,8 +1,11 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { rightCodeWrongPerson } from './code-challenge';
 import { tuneTheHashLab } from './hash-lab';
 import { argon2id, plainMd5, saltedSha256 } from './scenarios';
+import { tuneSecondFactorLab } from './second-factor-lab';
 import { lowAndSlow } from './spray-challenge';
+import { driftingClock, ordinarySignIn, relayedCode } from './totp-scenarios';
 
 export const content: BuildingContent = {
   units: {
@@ -40,5 +43,39 @@ export const content: BuildingContent = {
     },
     'hacking.password-forge.tune-the-hash': { kind: 'lab', lab: tuneTheHashLab },
     'hacking.password-forge.low-and-slow': { kind: 'challenge', challenge: lowAndSlow },
+    'hacking.password-forge.second-factor-primer': theoryUnit({
+      en: () => import('./lessons/second-factor-primer.en'),
+      vi: () => import('./lessons/second-factor-primer.vi'),
+    }),
+    'hacking.password-forge.six-digit-code': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'Where do the six digits come from, and what do they prove? Follow one code from the clock of the phone to the check on the server, then a phone whose clock is wrong, then a code that is typed into the wrong page. All codes are computed with the published test secret of RFC 6238.',
+        'Sáu chữ số ấy từ đâu ra, và chúng chứng minh điều gì? Hãy theo một mã từ đồng hồ điện thoại tới bước kiểm tra trên máy chủ, rồi một chiếc điện thoại sai giờ, rồi một mã bị gõ vào nhầm trang. Mọi mã đều được tính bằng bí mật thử nghiệm đã công bố trong RFC 6238.',
+      ),
+      scenarios: [
+        {
+          id: 'compute',
+          label: L('Computed twice, used once', 'Tính hai lần, dùng một lần'),
+          description: L('Phone and server do the same sum. The second use of the code is refused.', 'Điện thoại và máy chủ làm cùng một phép tính. Lần dùng thứ hai của mã bị từ chối.'),
+          build: ordinarySignIn,
+        },
+        {
+          id: 'drift',
+          label: L('A clock 95 seconds slow', 'Đồng hồ chậm 95 giây'),
+          description: L('Right secret, right sum, wrong moment.', 'Đúng bí mật, đúng phép tính, sai thời điểm.'),
+          build: driftingClock,
+        },
+        {
+          id: 'relay',
+          label: L('Typed into the wrong page', 'Gõ vào nhầm trang'),
+          description: L('A page in the middle passes the code on within seconds.', 'Một trang đứng giữa chuyển tiếp mã chỉ trong vài giây.'),
+          build: relayedCode,
+        },
+      ],
+    },
+    'hacking.password-forge.tune-second-factor': { kind: 'lab', lab: tuneSecondFactorLab },
+    'hacking.password-forge.right-code-wrong-person': { kind: 'challenge', challenge: rightCodeWrongPerson },
   },
 };

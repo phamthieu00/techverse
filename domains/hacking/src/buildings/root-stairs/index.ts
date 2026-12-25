@@ -1,8 +1,11 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { admissionLab } from './admission-lab';
 import { accountWithoutSudo } from './docker-challenge';
+import { uninvitedContainers } from './runner-challenge';
 import { helperRepaired, helperWithPath, lessInSudoers, lessRepaired, nightlyRepaired, writableNightly } from './scenarios';
 import { tameSudoersLab } from './sudoers-lab';
+import { wallsRemoved, wallsStand, wallsWalkedAround } from './wall-scenarios';
 
 export const content: BuildingContent = {
   units: {
@@ -28,5 +31,24 @@ export const content: BuildingContent = {
     },
     'hacking.root-stairs.tame-sudoers': { kind: 'lab', lab: tameSudoersLab },
     'hacking.root-stairs.account-without-sudo': { kind: 'challenge', challenge: accountWithoutSudo },
+    'hacking.root-stairs.container-walls-primer': theoryUnit({
+      en: () => import('./lessons/container-walls-primer.en'),
+      vi: () => import('./lessons/container-walls-primer.vi'),
+    }),
+    'hacking.root-stairs.three-containers': {
+      kind: 'visualization',
+      view: 'ladder',
+      intro: L(
+        'Three containers on one machine, and in each of them somebody else now runs the code. The first has all its walls. In the second, one word removed them. The third is hardened by the book and has a door in it. Watch which wall answers each request, and what an audit would have said beforehand.',
+        'Ba container trên cùng một máy, và trong mỗi container giờ có kẻ khác đang chạy mã. Cái thứ nhất còn đủ tường. Ở cái thứ hai, một từ đã gỡ sạch tường. Cái thứ ba được gia cố đúng sách vở nhưng lại có một cánh cửa. Hãy xem bức tường nào trả lời từng yêu cầu, và nếu rà soát từ trước thì đã thấy gì.',
+      ),
+      scenarios: [
+        { id: 'standing', label: L('All walls in place', 'Còn đủ các bức tường'), description: L('Default isolation, no extra rights, and a user namespace of its own.', 'Cách ly mặc định, không quyền thừa, và có user namespace riêng.'), build: wallsStand },
+        { id: 'privileged', label: L('The word privileged', 'Một chữ privileged'), description: L('It was meant to fix one error message.', 'Vốn chỉ để xử lý một thông báo lỗi.'), build: wallsRemoved },
+        { id: 'socket', label: L('A read-only socket', 'Một socket chỉ đọc'), description: L('A hardened container that may talk to the runtime.', 'Một container được gia cố nhưng nói chuyện được với runtime.'), build: wallsWalkedAround },
+      ],
+    },
+    'hacking.root-stairs.rules-at-the-door': { kind: 'lab', lab: admissionLab },
+    'hacking.root-stairs.uninvited-container': { kind: 'challenge', challenge: uninvitedContainers },
   },
 };
