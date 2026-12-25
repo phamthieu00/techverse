@@ -198,11 +198,11 @@ export const lesson: Lesson = {
       question: '`free -m` trên một máy database cho thấy `free 180`, `buff/cache 5900`, `available 5600`. Một service mới cần 2 GiB. Bạn kết luận gì?',
       options: [
         'Máy đã hết bộ nhớ; phải thêm RAM trước.',
-        'Vừa đủ: gần như toàn bộ buff/cache là page cache thu hồi được, và `available` đã tính tới điều đó.',
         'Phải bỏ cache trước để `free` đủ cao.',
+        'Vừa đủ: gần như toàn bộ buff/cache là page cache thu hồi được, và `available` đã tính tới điều đó.',
         'Thêm swap, vì `free` dưới 200 MiB.',
       ],
-      answer: 1,
+      answer: 2,
       explanation: '`available` ước tính lượng một chương trình mới nhận được mà không phải swap: bộ nhớ trống cộng phần cache kernel có thể bỏ. `free` thấp trên một máy đã chạy một thời gian là bình thường.',
     },
     {
@@ -219,23 +219,23 @@ export const lesson: Lesson = {
     {
       question: 'Một máy 4 CPU có load average 12.06 trong khi top báo `24.9 id` và `71.4 wa`. Nút thắt nhiều khả năng nhất là gì?',
       options: [
-        'Thiếu CPU: load gần gấp ba số CPU.',
         'Storage: Linux tính các task đang chờ I/O không thể ngắt (trạng thái D) vào load, còn CPU chủ yếu đang rảnh trong khi I/O chưa xong.',
+        'Thiếu CPU: load gần gấp ba số CPU.',
         'Bộ lập lịch, vì giá trị nice sai.',
         'Bộ nhớ: page cache đã đầy.',
       ],
-      answer: 1,
+      answer: 0,
       explanation: 'Load là số task sẵn sàng chạy cộng task ở trạng thái D. Khi CPU rảnh mà iowait cao, hãy nhìn cột `b` của `vmstat`, `iostat -x` và `/proc/pressure/io`, đừng nhìn số CPU.',
     },
     {
       question: 'Cấu hình nào bảo đảm OOM killer không bao giờ chọn `redis-server`?',
       options: [
         '`nice -n -20` cho redis-server',
-        '`OOMScoreAdjust=-1000` trong file unit của nó',
-        '`vm.swappiness = 0`',
         '`vm.overcommit_memory = 1`',
+        '`vm.swappiness = 0`',
+        '`OOMScoreAdjust=-1000` trong file unit của nó',
       ],
-      answer: 1,
+      answer: 3,
       explanation: '`oom_score_adj` bằng -1000 miễn trừ một tiến trình. Hãy dùng dè dặt: nếu chính tiến trình được miễn trừ là thứ đang phình to, OOM killer sẽ phải hạ mọi thứ khác.',
     },
     {

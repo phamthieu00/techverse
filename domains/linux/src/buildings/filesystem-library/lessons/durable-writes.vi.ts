@@ -1,0 +1,208 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'write() là lời hứa về bộ nhớ' },
+    {
+      type: 'p',
+      text: 'Khi `write()` báo thành công, kernel đã chép các byte của bạn vào **page cache** và đánh dấu các page đó là **dirty** (đã sửa, chưa ghi xuống đĩa). Mọi tiến trình khác thấy nội dung mới ngay lập tức, còn trên đĩa thì chưa có gì được ghi. Đó là một cuộc đổi chác có lợi: chương trình không phải chờ, nhiều lần ghi nhỏ gộp thành một lần lớn, và một file tạm bị xoá sớm có thể không bao giờ chạm tới đĩa. Cái giá là mất điện hoặc kernel sập sẽ làm mất mọi thứ còn đang dirty. **Chương trình** của bạn sập thì không sao: page cache thuộc về kernel.',
+    },
+    {
+      type: 'code',
+      title: 'Đĩa không nhanh đến thế',
+      code: [
+        '$ dd if=/dev/zero of=big bs=1M count=1024',
+        '1073741824 bytes (1.1 GB, 1.0 GiB) copied, 0.61 s, 1.8 GB/s',
+        "$ grep -E '^(Dirty|Writeback):' /proc/meminfo",
+        'Dirty:           1048612 kB',
+        'Writeback:             0 kB',
+        '$ dd if=/dev/zero of=big bs=1M count=1024 conv=fsync     # lần này thì chờ đĩa',
+        '1073741824 bytes (1.1 GB, 1.0 GiB) copied, 2.31 s, 465 MB/s',
+      ].join('\n'),
+    },
+    {
+      type: 'table',
+      head: ['Dirty page được ghi xuống khi', 'Thiết lập', 'Mặc định thường gặp'],
+      rows: [
+        ['Một luồng flusher thức dậy và tìm các page cũ', '`vm.dirty_writeback_centisecs`', '500 (mỗi 5 giây)'],
+        ['Một page đã dirty lâu hơn mức này', '`vm.dirty_expire_centisecs`', '3000 (30 giây)'],
+        ['Dirty page vượt tỷ lệ này của bộ nhớ khả dụng: ghi ở chế độ nền', '`vm.dirty_background_ratio`', '10 (%)'],
+        ['Vượt tỷ lệ này: chính tiến trình đang ghi phải tự ghi xuống và chờ', '`vm.dirty_ratio`', '20 (%)'],
+        ['Một chương trình yêu cầu', '`fsync()`, `sync`', 'Không bao giờ, trừ khi bạn gọi'],
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Phần trăm của một máy lớn là con số lớn',
+      text: 'Trên máy có 256 GiB RAM, 20% là khoảng 50 GiB dữ liệu đang chờ đĩa. Khi một bản backup lấp đầy chừng đó, mọi chương trình đang ghi bỗng khựng lại, và một `fsync()` của database mất tới vài giây vì phải xếp chung hàng. Với những máy như vậy, hãy đặt `vm.dirty_background_bytes` và `vm.dirty_bytes` ở mức vài trăm MiB. Việc này làm tải đều hơn. Nó không phải là cách để dữ liệu an toàn.',
+    },
+    {
+      type: 'stack',
+      title: 'Những nơi các byte của bạn vẫn có thể mất',
+      layers: [
+        { label: 'Buffer trong chương trình', detail: 'printf, đối tượng file của Python. fflush() hoặc flush() đẩy nó xuống; mất nếu tiến trình bị kill', tone: 'muted' },
+        { label: 'Page cache', detail: 'Sau write(). Sống lâu hơn tiến trình, nhưng không qua được kernel sập hay mất điện', tone: 'accent' },
+        { label: 'Cache bên trong ổ đĩa', detail: 'Sau writeback. Mất nội dung khi mất điện trên phần lớn ổ phổ thông; fsync() gửi lệnh flush tới ổ', tone: 'accent' },
+        { label: 'Chip flash hoặc mặt đĩa', detail: 'Sau khi fsync() trả về 0. Đây mới là ý nghĩa của "bền vững"', tone: 'good' },
+      ],
+    },
+    { type: 'heading', text: 'Journal bảo vệ gì, và không bảo vệ gì' },
+    {
+      type: 'p',
+      text: 'Ghi thêm vào một file làm thay đổi nhiều chỗ trên đĩa: block dữ liệu, inode với kích thước và bản đồ block, và bitmap các block trống. Mất điện ở giữa từng có nghĩa là một lần `fsck` rất lâu và mất file. Một filesystem có **journal** (nhật ký) trước hết ghi các thay đổi metadata thành một **transaction** vào log, rồi đặt một bản ghi commit phía sau. Ở lần mount kế tiếp, các transaction đầy đủ được phát lại, các transaction dở dang bị bỏ qua. Nhờ vậy filesystem luôn nhất quán: không block nào thuộc về hai file. Điều đó không hề nói rằng nội dung của bạn có ở đó.',
+    },
+    {
+      type: 'sequence',
+      title: 'Một lần commit của ext4 ở chế độ mặc định, data=ordered',
+      actors: ['Page cache', 'Block dữ liệu', 'Journal', 'Metadata đúng chỗ'],
+      messages: [
+        { from: 0, to: 1, label: '1. dữ liệu của các file liên quan', note: 'chỉ các block đã được cấp phát' },
+        { from: 0, to: 2, label: '2. các block metadata đã đổi' },
+        { from: 0, to: 2, label: '3. bản ghi commit, kèm một lệnh flush', note: 'từ đây transaction có hiệu lực' },
+        { from: 2, to: 3, label: '4. checkpoint, về sau', note: 'chỗ trong journal được giải phóng' },
+      ],
+    },
+    {
+      type: 'table',
+      head: ['Chế độ của ext4', 'Thứ gì đi qua journal', 'Sau sự cố'],
+      rows: [
+        ['`data=ordered` (mặc định)', 'Metadata; dữ liệu bị buộc ghi vào đúng chỗ trước khi commit', 'File không bao giờ hiện rác cũ từ block tái sử dụng; các lần ghi gần đây có thể thiếu'],
+        ['`data=writeback`', 'Chỉ metadata, không theo thứ tự nào với dữ liệu', 'File có thể mang kích thước mới nhưng bên trong là nội dung cũ của file khác'],
+        ['`data=journal`', 'Cả metadata lẫn dữ liệu', 'Mạnh nhất, thường chậm nhất: mọi thứ được ghi hai lần, và delayed allocation bị tắt'],
+      ],
+    },
+    {
+      type: 'p',
+      text: 'ext4 commit mỗi 5 giây (`commit=5`), hoặc khi có ai đó gọi `fsync()`. Đừng hiểu điều đó là "mất tối đa 5 giây": với **delayed allocation** (trì hoãn cấp phát), dữ liệu mới chỉ được cấp block khi nó được ghi xuống, nên trước lúc đó không transaction nào biết tới nó, và quy tắc 30 giây mới là thứ áp dụng. **XFS**, mặc định trên các hệ thống Red Hat, chỉ ghi log cho metadata và không có tuỳ chọn `data=`. Nó tạo inode khi cần, chia việc cho các allocation group độc lập, nhờ đó xử lý tốt file lớn và nhiều luồng ghi song song. Nó mở rộng được ngay khi đang mount nhưng không được thiết kế để thu nhỏ, và được sửa bằng `xfs_repair` chứ không tự động sửa lúc boot: `fsck.xfs` cố ý không làm gì, trừ khi bạn ép bằng `fsck.mode=force`.',
+    },
+    { type: 'heading', text: 'File rỗng sau sự cố' },
+    {
+      type: 'p',
+      text: 'Giờ hãy ghép hai chiếc đồng hồ lại. Một chương trình ghi `config.json.tmp` rồi rename đè lên `config.json`. Rename là metadata và có thể xuống đĩa trong vài giây, vì bất kỳ `fsync()` nào của bất kỳ chương trình nào cũng đẩy log xuống. Nội dung thì có thể chờ tới 30 giây. Nếu mất điện ở khoảng giữa, journal sẽ trung thành khôi phục một cái tên trỏ tới một file 0 byte. Truncate file rồi ghi lại còn tệ hơn: nội dung cũ mất trước khi nội dung mới tồn tại.',
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'ext4 đỡ cho bạn, XFS thì ít hơn nhiều',
+      text: 'Có quá nhiều chương trình quên `fsync()`, nên ext4 có một mẹo tên là `auto_da_alloc`, bật mặc định: khi một file thay thế file khác bằng rename, hoặc bị truncate rồi ghi lại, các block của nó được cấp phát ngay, nên ở chế độ `data=ordered` dữ liệu được ghi trước khi rename được commit. XFS bắt đầu ghi sớm sau một lần truncate, việc này chỉ thu hẹp khoảng nguy hiểm, và không làm gì đặc biệt cho rename. Vì vậy đoạn code "xưa nay vẫn chạy" trên ext4 có thể làm mất file trên filesystem khác.',
+    },
+    { type: 'heading', text: 'fsync và họ hàng' },
+    {
+      type: 'table',
+      head: ['Lời gọi', 'Bảo đảm gì khi nó trả về'],
+      rows: [
+        ['`fflush()`, `f.flush()`', 'Dữ liệu đã rời chương trình và nằm trong page cache. Không nói gì về đĩa'],
+        ['`fsync(fd)`', 'Dữ liệu và metadata của file này đã nằm trên thiết bị lưu trữ, kể cả lệnh flush cache của ổ. Không gồm mục trong thư mục'],
+        ['`fdatasync(fd)`', 'Như trên, trừ những metadata không cần để đọc lại dữ liệu, chẳng hạn thời điểm sửa đổi. Kích thước mới thì có gồm'],
+        ['`fsync()` trên thư mục', 'Các cái tên bên trong: file được tạo, đổi tên và xoá'],
+        ['`open(…, O_DSYNC)`', 'Mỗi `write()` hoạt động như thể có `fdatasync()` theo sau'],
+        ['`sync`, `syncfs()`', 'Mọi filesystem, hoặc một trong số đó. `sync FILE` chỉ gọi `fsync()` cho file đó'],
+        ['`O_DIRECT`', 'Dữ liệu đi vòng qua page cache, dành cho chương trình tự giữ cache như database. Bản thân nó không hứa gì về độ bền'],
+      ],
+    },
+    {
+      type: 'code',
+      title: 'Thay một file an toàn, bằng Python',
+      code: [
+        'import os, tempfile',
+        '',
+        'def save(path: str, data: bytes) -> None:',
+        '    folder = os.path.dirname(os.path.abspath(path))',
+        "    fd, tmp = tempfile.mkstemp(dir=folder, prefix='.save-')   # cùng filesystem, mode 0600",
+        '    try:',
+        "        with os.fdopen(fd, 'wb') as f:",
+        '            f.write(data)',
+        '            f.flush()                 # chương trình -> page cache',
+        '            os.fchmod(f.fileno(), 0o644)',
+        '            os.fsync(f.fileno())      # page cache -> đĩa',
+        '        os.rename(tmp, path)          # cũ hoặc mới, không bao giờ nửa vời',
+        '    except BaseException:',
+        '        os.unlink(tmp)',
+        '        raise',
+        '    dirfd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)',
+        '    try:',
+        '        os.fsync(dirfd)               # tên mới -> đĩa',
+        '    finally:',
+        '        os.close(dirfd)',
+      ].join('\n'),
+    },
+    {
+      type: 'p',
+      text: 'Dòng nào cũng có lý do. File tạm nằm trong **cùng thư mục**, vì `rename()` không vượt qua được filesystem, còn `mv` thì lặng lẽ chuyển thành sao chép rồi xoá khi buộc phải vậy. File được đẩy xuống đĩa **trước** khi rename, để cái tên không bao giờ tới trước. Thư mục được đẩy xuống **sau** đó, để chữ "đã lưu" là sự thật. Trong shell script, việc tương tự là `cp new conf.tmp && sync conf.tmp && mv conf.tmp conf && sync .` với GNU coreutils 8.24 trở lên. Nếu file cũ có chủ sở hữu, ACL hoặc nhãn SELinux quan trọng, hãy chép chúng sang file mới: rename mang tới một inode mới.',
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Khi fsync() thất bại, đừng chỉ thử lại',
+      text: '`fsync()` có thể trả về `EIO`, hoặc `ENOSPC` trên một số filesystem, cho dữ liệu mà một `write()` trước đó đã nhận. Sau lỗi như vậy, kernel có thể đánh dấu các page là sạch dù chúng chưa từng xuống tới đĩa, nên `fsync()` lần hai có thể trả về 0 mà chẳng có ý nghĩa gì. Hãy hiểu nó là "tôi không biết trên đĩa có gì": báo lỗi, rồi ghi lại dữ liệu vào một file mới hoặc phục hồi từ log. PostgreSQL cố ý dừng lại và phục hồi từ write-ahead log trong trường hợp này. Chương trình phớt lờ giá trị trả về của `fsync()` thì coi như chưa gọi nó.',
+    },
+    {
+      type: 'p',
+      text: 'Một `fsync()` phải chờ một lần flush thật: chưa tới một mili giây trên SSD máy chủ có mạch chống mất điện, vài mili giây trên nhiều SSD phổ thông, khoảng mười mili giây trên đĩa quay. Với 4 ms mỗi lần, một luồng không thể lưu quá 250 lần mỗi giây, dù mỗi lần lưu có nhỏ tới đâu. Vì vậy đừng flush sau từng `write()`. Hãy gom các thay đổi đã sẵn sàng và flush một lần (**group commit**), như các database vẫn làm. Với dữ liệu tính lại được, như cache hay thumbnail, đừng flush gì cả. Máy ảo còn thêm một lớp nữa: với chế độ cache ở máy chủ như `cache=unsafe` của QEMU, mọi lệnh flush của máy khách đều bị phớt lờ.',
+    },
+    {
+      type: 'table',
+      head: ['Bạn đã làm', 'Mất điện ngay sau đó có thể để lại', 'Dùng cho'],
+      rows: [
+        ['Chỉ `write()`', 'Nội dung cũ; nếu là ghi thêm thì thiếu phần đuôi', 'Log và cache'],
+        ['`O_TRUNC`, `write()`', 'File cũ, file mới, file rỗng hoặc bị cụt', 'Không thứ gì bạn còn cần tới'],
+        ['File tạm, `rename()`', 'ext4 mặc định: cũ hoặc mới. XFS: có thể là file rỗng', 'File dễ dựng lại'],
+        ['File tạm, `fsync()`, `rename()`', 'Cũ hoặc mới, luôn nguyên vẹn', 'Cấu hình, khi mất thay đổi cuối cùng vẫn chấp nhận được'],
+        ['Như trên, thêm `fsync()` trên thư mục', 'File mới', 'Mọi thứ bạn đã xác nhận với người khác'],
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'Toà nhà này đơn giản hoá những gì',
+      text: 'Mô hình sự cố cho phép mọi thứ tự giữa dữ liệu và metadata mà tài liệu không loại trừ, tức là nghiêm khắc hơn những gì một phiên bản kernel thực sự làm. Nó tính cố định 4 ms cho mỗi lần flush và bỏ qua sector bị xé đôi khi mất điện, dữ liệu hỏng ngầm và ổ đĩa nói dối về flush. Với những thứ đó bạn cần checksum, nhân bản và backup: `fsync()` bảo vệ khi mất điện, không bảo vệ khi mất ổ đĩa.',
+    },
+  ],
+  check: [
+    {
+      question: 'Một chương trình gọi `write()`, nhận kết quả thành công, và bị SIGKILL sau đó một mili giây. Máy vẫn chạy. Dữ liệu ra sao?',
+      options: [
+        'Mất, vì chương trình không kịp gọi `close()`.',
+        'Mất, trừ khi file được mở với `O_DIRECT`.',
+        'Không mất vì sự cố này: nó nằm trong page cache, thuộc về kernel, và sẽ được ghi xuống sau.',
+        'Nó được giữ trong journal và phát lại ở lần mount kế tiếp.',
+      ],
+      answer: 2,
+      explanation: 'write() đã chuyển các byte vào kernel. Giờ chỉ kernel sập hoặc mất điện mới làm mất chúng. Dữ liệu còn trong buffer của chương trình (stdio, trước khi fflush) thì đã mất.',
+    },
+    {
+      question: 'Sau khi mất điện, `settings.json` dài 0 byte trên một máy chủ dùng XFS. Chương trình ghi file tạm rồi rename. Thay đổi duy nhất nào bịt được khe hở?',
+      options: [
+        '`fsync()` file tạm trước `rename()`.',
+        '`fsync()` thư mục sau `rename()`.',
+        'Chạy `sync` bằng cron mỗi phút.',
+        'Mount với `data=journal`.',
+      ],
+      answer: 0,
+      explanation: 'Cái tên xuống đĩa trước nội dung. Đẩy nội dung xuống trước thì chuyện đó không thể xảy ra. Chỉ đẩy thư mục thì cái tên còn xuống sớm hơn, cron để hở tới một phút, còn `data=` là tuỳ chọn của ext4.',
+    },
+    {
+      question: 'Vì sao quy trình an toàn còn gọi `fsync()` trên thư mục?',
+      options: [
+        'Để cập nhật thời điểm sửa đổi của thư mục.',
+        'Vì không có nó thì `rename()` không nguyên tử.',
+        'Để giải phóng các block của file cũ.',
+        'Vì tên mới là một thay đổi của thư mục: khi nó chưa nằm trên đĩa, sự cố có thể đưa file cũ trở lại, dù chương trình đã nói "đã lưu".',
+      ],
+      answer: 3,
+      explanation: 'fsync() trên file chỉ gồm dữ liệu và inode của nó. Tài liệu nói rõ mục trong thư mục cần một fsync() riêng. Thiếu nó, file vẫn nguyên vẹn, nhưng có thể là bản trước đó.',
+    },
+    {
+      question: 'Một service mở log với `O_DIRECT` "để không mất gì khi cúp điện". Sai ở đâu?',
+      options: [
+        'Không sai: không có page cache thì mọi lần ghi đều bền vững.',
+        '`O_DIRECT` bỏ qua page cache, nhưng không bỏ qua cache trong ổ đĩa hay metadata đi qua journal. Nó vẫn cần `fdatasync()` hoặc `O_DSYNC`.',
+        '`O_DIRECT` chỉ chạy trên XFS.',
+        '`O_DIRECT` làm mọi lần ghi thành bất đồng bộ.',
+      ],
+      answer: 1,
+      explanation: 'O_DIRECT nói về việc ai giữ cache. Nó còn đòi hỏi buffer và kích thước được căn chỉnh, điều mà các dòng log ngắn không có. Độ bền đến từ các lời gọi sync.',
+    },
+  ],
+};

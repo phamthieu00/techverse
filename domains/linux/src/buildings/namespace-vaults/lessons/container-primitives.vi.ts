@@ -235,11 +235,11 @@ export const lesson: Lesson = {
       question: 'Một container bị giới hạn bằng `--cpus 2` trên máy 32 CPU. Dashboard cho thấy nó dùng 2.0 CPU, không có lỗi, và độ trễ p99 nhảy lên thêm khoảng 90 ms. Bạn kiểm tra gì trước?',
       options: [
         'Máy có còn đủ bộ nhớ trống không.',
-        '`nr_throttled` và `nr_periods` trong `cpu.stat`, và runtime đã khởi động bao nhiêu thread.',
         '`cpu.weight` có ít nhất là 100 không.',
+        '`nr_throttled` và `nr_periods` trong `cpu.stat`, và runtime đã khởi động bao nhiêu thread.',
         'Load average bên trong container.',
       ],
-      answer: 1,
+      answer: 2,
       explanation: 'Mức dùng đúng bằng quota cộng với phần đuôi độ trễ gần bằng một chu kỳ là dấu hiệu đặc trưng của throttling. Một runtime đếm được 32 CPU sẽ tiêu 200 ms trong khoảng 6 ms rồi ngồi chờ. Load average là của máy, còn trọng số thì không giới hạn gì.',
     },
     {
@@ -256,23 +256,23 @@ export const lesson: Lesson = {
     {
       question: 'Server của bạn chạy làm PID 1 trong container và không cài handler cho SIGTERM. Chuyện gì xảy ra khi `docker stop`?',
       options: [
-        'Hành động mặc định kết thúc nó ngay với exit code 143.',
         'Kernel bỏ SIGTERM; sau 10 giây, Docker gửi SIGKILL từ namespace của máy và exit code là 137.',
+        'Hành động mặc định kết thúc nó ngay với exit code 143.',
         'Không gì dừng được nó, vì PID 1 không thể bị giết.',
         'Docker đóng băng cgroup cho tới khi nó thoát.',
       ],
-      answer: 1,
+      answer: 0,
       explanation: 'Init của một namespace chỉ nhận những tín hiệu nó có xử lý, trừ SIGKILL và SIGSTOP đến từ một namespace tổ tiên. Với `--init`, server không còn là PID 1 và hành động mặc định lại có tác dụng.',
     },
     {
       question: 'Bạn chạy `unshare --pid --fork bash`, mà `ps` vẫn liệt kê mọi tiến trình của máy. Vì sao?',
       options: [
         'PID namespace cần có user namespace.',
-        '`ps` đọc `/proc`, và procfs đang mount ở đó vẫn thuộc về PID namespace của máy.',
-        '`--fork` đã huỷ namespace mới.',
         '`ps` giữ một cache của bảng tiến trình.',
+        '`--fork` đã huỷ namespace mới.',
+        '`ps` đọc `/proc`, và procfs đang mount ở đó vẫn thuộc về PID namespace của máy.',
       ],
-      answer: 1,
+      answer: 3,
       explanation: 'Một mount procfs cho thấy PID namespace mà từ đó nó được mount. Hãy thêm `--mount-proc`, hoặc `--mount` rồi `mount -t proc proc /proc`.',
     },
     {

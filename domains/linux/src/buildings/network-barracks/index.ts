@@ -1,7 +1,10 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
 import { acceptQueueLab } from './accept-queue-lab';
+import { firewallLab } from './firewall-lab';
+import { acceptScenario, familyScenario, FIREWALL_TEXT, reloadScenario } from './firewall-scenarios';
 import { outOfPorts } from './ports-challenge';
+import { publishedPort } from './published-challenge';
 import { bindScenario, closeScenario, namesScenario, SCENARIO_TEXT } from './scenarios';
 
 export const content: BuildingContent = {
@@ -25,5 +28,25 @@ export const content: BuildingContent = {
     },
     'linux.network-barracks.accept-queue': { kind: 'lab', lab: acceptQueueLab },
     'linux.network-barracks.out-of-ports': { kind: 'challenge', challenge: outOfPorts },
+    'linux.network-barracks.nftables-on-a-host': theoryUnit({
+      en: () => import('./lessons/nftables-on-a-host.en'),
+      vi: () => import('./lessons/nftables-on-a-host.vi'),
+    }),
+    'linux.network-barracks.firewall-surprises': {
+      kind: 'visualization',
+      view: 'topology',
+      intro: L(
+        'Three surprises on one host: rules that cover only IPv4, an accept that another table overrules, and a reload that stops half-way while your session goes on. The panels show the ruleset and the lines of `nft monitor trace`, so you can see which rule decided.',
+        'Ba điều bất ngờ trên một máy: bộ quy tắc chỉ bao gồm IPv4, một accept bị table khác gạt đi, và một lần nạp lại dừng giữa chừng trong khi phiên của bạn vẫn chạy. Các bảng cho thấy bộ quy tắc và các dòng của `nft monitor trace`, để bạn biết quy tắc nào đã quyết định.',
+      ),
+      scenarios: [
+        { id: 'family', ...FIREWALL_TEXT.family, build: familyScenario },
+        { id: 'accept', ...FIREWALL_TEXT.accept, build: acceptScenario },
+        { id: 'script', ...FIREWALL_TEXT.script, build: () => reloadScenario('script') },
+        { id: 'transaction', ...FIREWALL_TEXT.transaction, build: () => reloadScenario('transaction') },
+      ],
+    },
+    'linux.network-barracks.close-the-host': { kind: 'lab', lab: firewallLab },
+    'linux.network-barracks.published-anyway': { kind: 'challenge', challenge: publishedPort },
   },
 };

@@ -1,7 +1,10 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { bottleneckLab } from './bottleneck-lab';
 import { outOfCommit } from './commit-challenge';
+import { loadForty } from './load-challenge';
 import { oomLab } from './oom-lab';
+import { cpuScenario, PRESSURE_TEXT, utilScenario } from './pressure-scenarios';
 import { loadScenario, pageCacheScenario, SCENARIO_TEXT, syscallScenario } from './scenarios';
 
 export const content: BuildingContent = {
@@ -25,5 +28,23 @@ export const content: BuildingContent = {
     },
     'linux.kernel-keep.oom-lab': { kind: 'lab', lab: oomLab },
     'linux.kernel-keep.out-of-commit': { kind: 'challenge', challenge: outOfCommit },
+    'linux.kernel-keep.finding-the-bottleneck': theoryUnit({
+      en: () => import('./lessons/finding-the-bottleneck.en'),
+      vi: () => import('./lessons/finding-the-bottleneck.vi'),
+    }),
+    'linux.kernel-keep.busy-is-not-full': {
+      kind: 'visualization',
+      view: 'topology',
+      intro: L(
+        'Two numbers that mislead almost everybody once. First `%util`, which reads 100 on a drive that is bored and on a volume that is at its limit. Then a slow CPU, which has three causes that need three different cures. The panels show `iostat`, `mpstat` and the pressure files.',
+        'Hai con số từng đánh lừa hầu hết mọi người ít nhất một lần. Trước hết là `%util`, cùng hiện 100 trên một ổ đĩa đang rảnh rang và trên một volume đã chạm giới hạn. Sau đó là chuyện CPU chậm, với ba nguyên nhân cần ba cách chữa khác nhau. Các bảng cho thấy `iostat`, `mpstat` và các file pressure.',
+      ),
+      scenarios: [
+        { id: 'util', ...PRESSURE_TEXT.util, build: utilScenario },
+        { id: 'cpu', ...PRESSURE_TEXT.cpu, build: cpuScenario },
+      ],
+    },
+    'linux.kernel-keep.next-bottleneck': { kind: 'lab', lab: bottleneckLab },
+    'linux.kernel-keep.load-forty': { kind: 'challenge', challenge: loadForty },
   },
 };

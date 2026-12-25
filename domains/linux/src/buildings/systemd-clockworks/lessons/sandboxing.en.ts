@@ -1,0 +1,198 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'The default is root, with everything' },
+    {
+      type: 'p',
+      text: 'A system service without `User=` runs as root, with every capability, and sees the whole file system. If one bug in it lets a stranger run commands, the stranger owns the machine. systemd can start the same program inside a **sandbox** made of the kernel features you know from containers: mount namespaces, capabilities, seccomp and cgroups (the Namespace Vaults show how those work inside). No image and no change to the program is needed, only a few lines in the unit. A sandbox does not prevent the break-in. It decides what the break-in is worth.',
+    },
+    {
+      type: 'code',
+      title: 'A web service with a sensible sandbox',
+      code: [
+        '# /etc/systemd/system/invoices.service.d/10-hardening.conf',
+        '[Service]',
+        'User=invoices',
+        'NoNewPrivileges=yes',
+        '# files',
+        'ProtectSystem=strict',
+        'ProtectHome=yes',
+        'PrivateTmp=yes',
+        'StateDirectory=invoices',
+        '# privileges',
+        'CapabilityBoundingSet=CAP_NET_BIND_SERVICE',
+        'AmbientCapabilities=CAP_NET_BIND_SERVICE',
+        '# kernel',
+        'SystemCallFilter=@system-service',
+        'SystemCallArchitectures=native',
+        'ProtectKernelTunables=yes',
+        'ProtectKernelModules=yes',
+        '# resources',
+        'MemoryMax=1G',
+        'TasksMax=200',
+      ].join('\n'),
+    },
+    { type: 'heading', text: 'Who and where: a user and a private view of the files' },
+    {
+      type: 'p',
+      text: 'The first step is worth more than all others: do not run as root. `User=invoices` needs an account that you create. `DynamicUser=yes` needs none: systemd takes a free UID between 61184 and 65519 when the service starts and releases it when it stops. Because that number may belong to another service tomorrow, no files may be left behind, so `DynamicUser=` also switches on `ProtectSystem=strict`, `PrivateTmp=`, `NoNewPrivileges=`, `RemoveIPC=` and `RestrictSUIDSGID=`, and makes home directories read-only. **Read-only is not hidden**: add `ProtectHome=yes` yourself. `NoNewPrivileges=yes` means that `sudo` and other setuid programs give the service nothing. Set it everywhere, unless the service really has to call `sudo`.',
+    },
+    {
+      type: 'table',
+      head: ['Setting', 'Inside the unit'],
+      rows: [
+        ['`ProtectSystem=yes`', '`/usr`, `/boot` and `/efi` are read-only'],
+        ['`ProtectSystem=full`', 'The same and `/etc`'],
+        ['`ProtectSystem=strict`', 'Everything is read-only, except `/dev`, `/proc` and `/sys`'],
+        ['`ProtectHome=yes`', '`/home`, `/root` and `/run/user` are empty and inaccessible. `read-only` and `tmpfs` are milder'],
+        ['`PrivateTmp=yes`', 'Its own `/tmp` and `/var/tmp`, removed when the service stops'],
+        ['`StateDirectory=invoices`', 'Creates `/var/lib/invoices`, **gives it to the user of the service**, keeps it writable'],
+        ['`ReadWritePaths=/srv/exports`', 'An exception from read-only. Changes neither owner nor mode, and the path must exist'],
+      ],
+    },
+    {
+      type: 'p',
+      text: 'Begin with `strict` and open what the service needs. Prefer `StateDirectory=`, `CacheDirectory=` (`/var/cache`), `LogsDirectory=` (`/var/log`) and `RuntimeDirectory=` (`/run`) to `ReadWritePaths=`: they create the directory, set the owner and also work with `DynamicUser=`. The two error messages are easy to tell apart. **EROFS**, "Read-only file system", comes from the mount: a path is missing in the unit. **EACCES**, "Permission denied", comes from owner and mode, or from a missing capability.',
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'It works in my shell',
+      text: 'Your shell lives in another mount namespace, so `sudo -u invoices touch …` proves nothing about the service. Ask in the right place: `findmnt -N PID -T /path` shows the mount as that process sees it. To try settings in a hurry, use a transient unit: `systemd-run -p ProtectSystem=strict -p DynamicUser=yes --pty bash` gives you a shell inside the sandbox.',
+    },
+    { type: 'heading', text: 'What: capabilities and system calls' },
+    {
+      type: 'terms',
+      items: [
+        { term: '`CapabilityBoundingSet=`', definition: 'The most the service can ever have, root or not. An empty value means none. `~CAP_SYS_ADMIN` means all but this one.' },
+        { term: '`AmbientCapabilities=`', definition: 'What a service with `User=` really gets at start. Without it a user other than root starts with no capability, whatever the bounding set allows.' },
+        { term: '`SystemCallFilter=`', definition: 'The list of system calls the kernel will accept. Names with `@` are groups that systemd maintains; `systemd-analyze syscall-filter @system-service` prints one.' },
+        { term: '`SystemCallErrorNumber=EPERM`', definition: 'Refused calls return an error instead of killing the process. Gentler, but the failure is harder to notice.' },
+        { term: '`RestrictAddressFamilies=`, `IPAddressDeny=`', definition: 'Which kinds of socket may be created; which addresses may be reached.' },
+      ],
+    },
+    {
+      type: 'p',
+      text: 'Port 443 is the classic reason to run as root, and not a good one. `CAP_NET_BIND_SERVICE` alone is enough, given through `AmbientCapabilities=`. For system calls start with `@system-service`, the group meant for ordinary services. It leaves out `@mount`, `@debug`, `@reboot`, `@swap` and `@clock`, among others. A list you wrote yourself from one `strace` run is tempting, and breaks with the next library update, because the C library may choose a new call for an old job. A refused call ends the process with SIGSYS, which the journal reports as `status=31/SYS`. `MemoryDenyWriteExecute=yes` blocks a common way to run injected code, and also every JIT compiler: not for Node.js, Java or .NET.',
+    },
+    {
+      type: 'code',
+      title: 'What a failure looks like',
+      code: [
+        'invoices.service: Main process exited, code=dumped, status=31/SYS     # refused system call',
+        'invoices.service: Main process exited, code=exited, status=226/NAMESPACE   # a path in the unit does not exist',
+        "OSError: [Errno 30] Read-only file system: '/srv/exports/a.xml'       # ProtectSystem=strict, path not listed",
+        'bind: Permission denied                                               # port below 1024 without the capability',
+      ].join('\n'),
+    },
+    { type: 'heading', text: 'How much, and when: resource limits and socket activation' },
+    {
+      type: 'table',
+      head: ['Setting', 'What happens at the limit', 'Note'],
+      rows: [
+        ['`MemoryHigh=800M`', 'The kernel reclaims memory and slows the service down', 'The main control. May be exceeded'],
+        ['`MemoryMax=1G`', 'The OOM killer strikes, **inside this unit only**', 'The last line of defence. Set it above `MemoryHigh=`'],
+        ['`CPUQuota=150%`', 'The service pauses until the next period', '100% is one CPU, so this is one and a half. Applies even when the machine is idle'],
+        ['`CPUWeight=50`', 'Nothing, as long as CPU is free', 'A share under contention; the default is 100. Often better than a quota'],
+        ['`TasksMax=200`', '`fork()` and new threads fail with EAGAIN', 'Stops a fork bomb'],
+      ],
+    },
+    {
+      type: 'p',
+      text: 'These are cgroup limits and count for all processes of the service together. `systemctl status` shows the current use, `systemd-cgtop` a live list. Unlike the sandbox, they can be changed while the service runs: `systemctl set-property invoices MemoryMax=2G` writes a drop-in and applies it at once, and `--runtime` makes it last only until the next reboot.',
+    },
+    {
+      type: 'sequence',
+      title: 'systemd opens the door, the service only answers',
+      actors: ['Client', 'systemd (invoices.socket)', 'invoices.service'],
+      messages: [
+        { from: 1, to: 1, label: 'bind and listen on :443', note: 'as root, before the service exists' },
+        { from: 0, to: 1, label: 'connect', note: 'waits in the queue' },
+        { from: 1, to: 2, label: 'start, socket as fd 3', note: 'LISTEN_FDS=1' },
+        { from: 2, to: 0, label: 'accept and answer' },
+        { from: 1, to: 2, label: 'restart', note: 'the socket stays open' },
+      ],
+    },
+    {
+      type: 'p',
+      text: 'With an `invoices.socket` next to the service, systemd opens the port and hands it over as an open descriptor. The service needs no capability for it. It can be restarted while new connections wait in the queue instead of being refused, and it may start only when somebody connects. The program has to cooperate: it looks at `LISTEN_FDS` (or calls `sd_listen_fds()`) and uses descriptor 3 instead of opening its own. `Accept=no`, the default, passes the listening socket to one service. `Accept=yes` starts one instance for each connection.',
+    },
+    { type: 'heading', text: 'Measure, then tighten' },
+    {
+      type: 'code',
+      title: 'systemd-analyze security',
+      code: [
+        '$ systemd-analyze security invoices.service --no-pager | grep ✗ | head -n 4',
+        "✗ PrivateNetwork=                       Service has access to the host's network            0.5",
+        '✗ User=/DynamicUser=                    Service runs as root user                           0.4',
+        '✗ CapabilityBoundingSet=~CAP_SYS_ADMIN  Service has administrator privileges                0.3',
+        '✗ ProtectHome=                          Service has full access to home directories         0.2',
+        '$ systemd-analyze security          # one line for each service: exposure from 0.0 to 10.0',
+        '$ systemd-analyze security --threshold=50 invoices.service    # fails above 5.0; useful in CI',
+      ].join('\n'),
+    },
+    {
+      type: 'p',
+      text: 'The number adds up what the unit leaves open, weighted by importance. It is a **to-do list, not a grade**. It knows nothing about the program, about protection the program brings itself, or about whether the service still works. A web service cannot use `PrivateNetwork=yes`, and need not try. Go in small steps: one group of settings, restart, run the real tasks (the nightly job and the log rotation too), read the journal, next group.',
+    },
+    {
+      type: 'callout',
+      tone: 'tip',
+      title: 'Drop-ins: the order decides',
+      text: 'Put hardening in a drop-in, so package updates do not overwrite it. Drop-ins are merged in the order of their **file names**. For a single value the last one wins. Lists such as `ReadWritePaths=` and `SystemCallFilter=` grow with each line, and an **empty assignment throws away everything before it**. After `daemon-reload`, look at the result with `systemctl show -p ReadWritePaths invoices`, and then restart: the mounts, the user and the filter of a running process never change.',
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'What this building simplifies',
+      text: 'The lab knows five things an intruder might try; a real one has more ideas, and also the network. It treats permissions as "owner or everybody else", ignores SELinux and AppArmor, and assumes a program that can take its socket from systemd. Settings and defaults follow systemd 256. Older versions know fewer of them, and systemd ignores an unknown setting with a warning in the journal, so read the journal after every change.',
+    },
+  ],
+  check: [
+    {
+      question: 'A service has `User=web` and `CapabilityBoundingSet=CAP_NET_BIND_SERVICE`, and still gets "Permission denied" when it binds port 443. What is missing?',
+      options: [
+        '`NoNewPrivileges=no`, because the service has to gain a privilege.',
+        '`ReadWritePaths=/dev/tcp`.',
+        '`AmbientCapabilities=CAP_NET_BIND_SERVICE`: the bounding set only limits, it grants nothing to a user other than root.',
+        '`SystemCallFilter=bind`, because the call is blocked.',
+      ],
+      answer: 2,
+      explanation: 'The bounding set is an upper limit. A process of an ordinary user starts with no capability unless the ambient set carries one. NoNewPrivileges= does not get in the way of that.',
+    },
+    {
+      question: 'You add `ProtectSystem=strict` to a service that writes to `/var/lib/orders`. Which single line is the best addition?',
+      options: [
+        '`StateDirectory=orders`',
+        '`PrivateTmp=yes`',
+        '`ProtectSystem=full` in a later drop-in',
+        '`ReadWritePaths=/`',
+      ],
+      answer: 0,
+      explanation: 'StateDirectory= creates the directory, gives it to the user of the service and exempts it from read-only. The last two undo most of the protection, and PrivateTmp= only concerns /tmp and /var/tmp.',
+    },
+    {
+      question: '`20-paths.conf` contains `ReadWritePaths=/srv/a`. `60-paths.conf` contains `ReadWritePaths=` and then `ReadWritePaths=/srv/b`. What may the service write to?',
+      options: [
+        'Both, because lists are always joined.',
+        'Only /srv/a, because the first drop-in wins.',
+        'Neither; the empty line is an error and the unit does not start.',
+        'Only /srv/b, because the empty assignment removed what came before.',
+      ],
+      answer: 3,
+      explanation: 'Files are read in the order of their names. An empty assignment resets the list, and lines after it start a new one. `systemctl show -p ReadWritePaths` prints the result.',
+    },
+    {
+      question: 'After a library update a hardened service dies at once with `code=dumped, status=31/SYS`. What happened, and what do you do first?',
+      options: [
+        'It ran out of memory; raise `MemoryMax=`.',
+        'It made a system call that `SystemCallFilter=` does not allow. Find out which one, and prefer `@system-service` to a handmade list.',
+        'A path in the unit does not exist; remove `ProtectSystem=`.',
+        'Exit status 31 comes from the program; read its manual.',
+      ],
+      answer: 1,
+      explanation: 'Signal 31 is SIGSYS on x86-64 and ARM64: the seccomp filter killed the process. A missing path would show as 226/NAMESPACE, and the OOM killer sends SIGKILL.',
+    },
+  ],
+};

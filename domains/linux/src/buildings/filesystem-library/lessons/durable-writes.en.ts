@@ -1,0 +1,208 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'write() is a promise about memory' },
+    {
+      type: 'p',
+      text: 'When `write()` returns success, the kernel has copied your bytes into the **page cache** and marked those pages **dirty**. Every other process sees the new content immediately, and nothing has been written to the disk. That is a good bargain: programs do not wait, several small writes become one large one, and a temporary file that is deleted soon may never touch the disk at all. The price is that a power cut or a kernel crash loses whatever was still dirty. A crash of your **program** does not: the page cache belongs to the kernel.',
+    },
+    {
+      type: 'code',
+      title: 'The disk is not that fast',
+      code: [
+        '$ dd if=/dev/zero of=big bs=1M count=1024',
+        '1073741824 bytes (1.1 GB, 1.0 GiB) copied, 0.61 s, 1.8 GB/s',
+        "$ grep -E '^(Dirty|Writeback):' /proc/meminfo",
+        'Dirty:           1048612 kB',
+        'Writeback:             0 kB',
+        '$ dd if=/dev/zero of=big bs=1M count=1024 conv=fsync     # wait for the disk this time',
+        '1073741824 bytes (1.1 GB, 1.0 GiB) copied, 2.31 s, 465 MB/s',
+      ].join('\n'),
+    },
+    {
+      type: 'table',
+      head: ['Dirty pages are written when', 'Setting', 'Usual default'],
+      rows: [
+        ['A flusher thread wakes up and looks for old pages', '`vm.dirty_writeback_centisecs`', '500 (every 5 s)'],
+        ['A page has been dirty for longer than this', '`vm.dirty_expire_centisecs`', '3000 (30 s)'],
+        ['Dirty pages pass this share of available memory: written in the background', '`vm.dirty_background_ratio`', '10 (%)'],
+        ['They pass this share: the writing process itself must write and wait', '`vm.dirty_ratio`', '20 (%)'],
+        ['A program asks for it', '`fsync()`, `sync`', 'Never, unless you call it'],
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Percentages of a large machine are large',
+      text: 'On a host with 256 GiB of RAM, 20% is about 50 GiB of data waiting for the disk. When a backup fills that, every program that writes suddenly stalls, and an `fsync()` in the database takes seconds because it shares the queue. On such hosts set `vm.dirty_background_bytes` and `vm.dirty_bytes` to a few hundred MiB instead. This smooths the load. It is not a way to make data safe.',
+    },
+    {
+      type: 'stack',
+      title: 'Where your bytes can still be lost',
+      layers: [
+        { label: 'Buffer in the program', detail: 'printf, Python\'s file object. fflush() or flush() moves it down; lost if the process is killed', tone: 'muted' },
+        { label: 'Page cache', detail: 'After write(). Survives the process, not the kernel or the power', tone: 'accent' },
+        { label: 'Cache inside the drive', detail: 'After writeback. Volatile on most consumer drives; fsync() sends a flush command', tone: 'accent' },
+        { label: 'Flash or platter', detail: 'After fsync() returned 0. This is what "durable" means', tone: 'good' },
+      ],
+    },
+    { type: 'heading', text: 'What the journal protects, and what it does not' },
+    {
+      type: 'p',
+      text: 'Appending to a file changes several places on the disk: the data block, the inode with its size and block map, and the bitmap of free blocks. A power cut between two of them used to mean a long `fsck` and lost files. A **journaling** filesystem first writes the metadata changes as one **transaction** to a log and puts a commit record behind it. At the next mount, complete transactions are replayed and incomplete ones ignored. So the filesystem is always consistent: no block belongs to two files. That says nothing about your content being there.',
+    },
+    {
+      type: 'sequence',
+      title: 'One ext4 commit in the default mode, data=ordered',
+      actors: ['Page cache', 'Data blocks', 'Journal', 'Metadata in place'],
+      messages: [
+        { from: 0, to: 1, label: '1. data of the files involved', note: 'only blocks that are already allocated' },
+        { from: 0, to: 2, label: '2. changed metadata blocks' },
+        { from: 0, to: 2, label: '3. commit record, with a flush', note: 'from here on the transaction counts' },
+        { from: 2, to: 3, label: '4. checkpoint, later', note: 'the journal space becomes free again' },
+      ],
+    },
+    {
+      type: 'table',
+      head: ['ext4 mode', 'What goes through the journal', 'After a crash'],
+      rows: [
+        ['`data=ordered` (default)', 'Metadata; the data is forced to its place before the commit', 'Files never show old garbage from reused blocks; recent writes may be missing'],
+        ['`data=writeback`', 'Metadata only, in no order with the data', 'A file can have its new size and old, foreign content in it'],
+        ['`data=journal`', 'Metadata and data', 'The strongest, usually the slowest: everything is written twice, and delayed allocation is off'],
+      ],
+    },
+    {
+      type: 'p',
+      text: 'ext4 commits every 5 seconds (`commit=5`), or when somebody calls `fsync()`. Do not read that as "at most 5 seconds are lost": with **delayed allocation** new data gets its blocks only when it is written back, so until then no transaction knows about it, and the 30-second rule applies. **XFS**, the default on Red Hat systems, logs metadata only and has no `data=` option. It creates inodes on demand, spreads work over independent allocation groups, and so handles large files and many parallel writers well. It can grow while mounted but is not made to shrink, and it is repaired with `xfs_repair`, and not automatically at boot: `fsck.xfs` does nothing on purpose unless you force it with `fsck.mode=force`.',
+    },
+    { type: 'heading', text: 'The empty file after a crash' },
+    {
+      type: 'p',
+      text: 'Now put the two clocks together. A program writes `config.json.tmp` and renames it over `config.json`. The rename is metadata and may be on disk within seconds, because any `fsync()` by any program pushes the log. The content may wait for 30. If the power fails in between, the journal faithfully restores a name that points to a file of 0 bytes. Truncating the file and writing it again is worse: then the old content is gone before the new one exists.',
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'ext4 covers for you, XFS much less',
+      text: 'So many programs forget `fsync()` that ext4 has a heuristic, `auto_da_alloc`, on by default: when a file replaces another by rename, or is truncated and rewritten, its blocks are allocated at once, so in `data=ordered` mode the data is written before the rename is committed. XFS starts writing early after a truncate, which only makes the window smaller, and does nothing special for a rename. Code that "always worked" on ext4 can therefore lose files on another filesystem.',
+    },
+    { type: 'heading', text: 'fsync and its relatives' },
+    {
+      type: 'table',
+      head: ['Call', 'What it guarantees when it returns'],
+      rows: [
+        ['`fflush()`, `f.flush()`', 'The data left the program and is in the page cache. Nothing about the disk'],
+        ['`fsync(fd)`', 'Data and metadata of this file are on stable storage, including a flush of the drive\'s cache. Not the directory entry'],
+        ['`fdatasync(fd)`', 'The same, without metadata that is not needed to read the data back, such as the modification time. A new file size is included'],
+        ['`fsync()` on a directory', 'The names in it: files created, renamed and deleted'],
+        ['`open(…, O_DSYNC)`', 'Every `write()` behaves as if `fdatasync()` followed it'],
+        ['`sync`, `syncfs()`', 'All filesystems, or one of them. `sync FILE` calls `fsync()` on that file only'],
+        ['`O_DIRECT`', 'Transfers bypass the page cache, for programs such as databases that keep their own. By itself it promises nothing about durability'],
+      ],
+    },
+    {
+      type: 'code',
+      title: 'Replacing a file safely, in Python',
+      code: [
+        'import os, tempfile',
+        '',
+        'def save(path: str, data: bytes) -> None:',
+        '    folder = os.path.dirname(os.path.abspath(path))',
+        "    fd, tmp = tempfile.mkstemp(dir=folder, prefix='.save-')   # same filesystem, mode 0600",
+        '    try:',
+        "        with os.fdopen(fd, 'wb') as f:",
+        '            f.write(data)',
+        '            f.flush()                 # program -> page cache',
+        '            os.fchmod(f.fileno(), 0o644)',
+        '            os.fsync(f.fileno())      # page cache -> disk',
+        '        os.rename(tmp, path)          # old or new, never half',
+        '    except BaseException:',
+        '        os.unlink(tmp)',
+        '        raise',
+        '    dirfd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)',
+        '    try:',
+        '        os.fsync(dirfd)               # the new name -> disk',
+        '    finally:',
+        '        os.close(dirfd)',
+      ].join('\n'),
+    },
+    {
+      type: 'p',
+      text: 'Each line has a reason. The temporary file is in the **same directory**, because `rename()` cannot cross filesystems, and `mv` silently turns into copy and delete when it has to. The file is flushed **before** the rename, so that the name can never arrive first. The directory is flushed **after** it, so that "saved" is true. In a shell script the same is `cp new conf.tmp && sync conf.tmp && mv conf.tmp conf && sync .` with GNU coreutils 8.24 or later. If the previous file had an owner, ACLs or an SELinux label that matter, copy them to the new one: rename brings a new inode.',
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'When fsync() fails, do not just try again',
+      text: '`fsync()` can return `EIO`, or `ENOSPC` on some filesystems, for data that an earlier `write()` accepted. After such an error the kernel may mark the pages clean although they never reached the disk, so a second `fsync()` can return 0 and mean nothing. Treat it as "I do not know what is on the disk": report the error, and write the data again to a new file or recover from a log. PostgreSQL deliberately stops and recovers from its write-ahead log in this case. A program that ignores the return value of `fsync()` has not called it.',
+    },
+    {
+      type: 'p',
+      text: 'An `fsync()` waits for a real flush: a fraction of a millisecond on a server SSD with power-loss protection, a few milliseconds on many consumer SSDs, around ten on a spinning disk. At 4 ms per call one thread cannot save more than 250 times a second, however small the saves are. So do not flush after every `write()`. Collect the changes that are ready and flush them once (**group commit**), as databases do. For data you can compute again, such as a cache or a thumbnail, do not flush at all. Virtual machines add one more layer: with a host cache mode such as QEMU\'s `cache=unsafe`, flushes of the guest are ignored.',
+    },
+    {
+      type: 'table',
+      head: ['You did', 'A power cut soon afterwards can leave', 'Use it for'],
+      rows: [
+        ['`write()` only', 'The old content; for an append, a missing tail', 'Logs and caches'],
+        ['`O_TRUNC`, `write()`', 'The old, the new, an empty or a cut-off file', 'Nothing you need again'],
+        ['Temporary file, `rename()`', 'ext4 defaults: old or new. XFS: possibly an empty file', 'Files that are easy to build again'],
+        ['Temporary file, `fsync()`, `rename()`', 'Old or new, always complete', 'Configuration, when losing the last change is acceptable'],
+        ['The same plus `fsync()` on the directory', 'The new one', 'Anything you confirm to somebody else'],
+      ],
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'What this building simplifies',
+      text: 'The crash model allows every order of data and metadata that the documentation does not rule out, which is stricter than what one kernel version does in practice. It charges a fixed 4 ms per flush and leaves out sectors torn in half by the power cut, silent corruption and drives that lie about flushes. For those you need checksums, replication and backups: `fsync()` protects against losing power, not against losing the disk.',
+    },
+  ],
+  check: [
+    {
+      question: 'A program calls `write()`, gets success, and is killed with SIGKILL one millisecond later. The machine keeps running. What happens to the data?',
+      options: [
+        'It is lost, because the program had no chance to call `close()`.',
+        'It is lost unless the file was opened with `O_DIRECT`.',
+        'It is safe from this crash: it is in the page cache, which belongs to the kernel, and will be written back later.',
+        'It is kept in the journal and replayed at the next mount.',
+      ],
+      answer: 2,
+      explanation: 'write() moved the bytes into the kernel. Only a kernel crash or a power cut can lose them now. Data still in a buffer of the program (stdio, before fflush) would have been lost.',
+    },
+    {
+      question: 'After a power cut `settings.json` is 0 bytes long on an XFS server. The program writes a temporary file and renames it. Which single change closes the gap?',
+      options: [
+        '`fsync()` on the temporary file before `rename()`.',
+        '`fsync()` on the directory after `rename()`.',
+        '`sync` from cron every minute.',
+        'Mounting with `data=journal`.',
+      ],
+      answer: 0,
+      explanation: 'The name got to the disk before the content did. Flushing the content first makes that impossible. Flushing only the directory brings the name down even sooner, cron leaves up to a minute open, and `data=` is an ext4 option.',
+    },
+    {
+      question: 'Why does the safe pattern also call `fsync()` on the directory?',
+      options: [
+        'To update the modification time of the directory.',
+        'Because `rename()` is not atomic without it.',
+        'To free the blocks of the old file.',
+        'Because the new name is a change to the directory: until it is on disk, a crash can bring back the old file, although the program has already said "saved".',
+      ],
+      answer: 3,
+      explanation: 'fsync() on the file covers its data and inode. The manual says explicitly that the directory entry needs its own fsync(). Without it the file is complete either way, but it may be the previous version.',
+    },
+    {
+      question: 'A service opens its log with `O_DIRECT` "so that nothing is lost in a power cut". What is wrong with that?',
+      options: [
+        'Nothing: without the page cache, every write is durable.',
+        '`O_DIRECT` skips the page cache, but not the cache in the drive or the journalled metadata. It still needs `fdatasync()` or `O_DSYNC`.',
+        '`O_DIRECT` works only on XFS.',
+        '`O_DIRECT` makes every write asynchronous.',
+      ],
+      answer: 1,
+      explanation: 'O_DIRECT is about who does the caching. It also requires aligned buffers and sizes, which small log lines do not have. Durability comes from the sync calls.',
+    },
+  ],
+};

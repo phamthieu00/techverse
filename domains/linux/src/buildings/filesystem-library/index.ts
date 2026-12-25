@@ -1,8 +1,11 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { emptyPrices } from './crash-challenge';
 import { noSpaceLeft } from './inode-challenge';
 import { deletedOpenScenario, linksScenario, mountShadowScenario } from './scenarios';
+import { saveLab } from './save-lab';
 import { sharedDirLab } from './shared-dir-lab';
+import { bufferedScenario, replaceScenario } from './write-scenarios';
 
 export const content: BuildingContent = {
   units: {
@@ -40,5 +43,39 @@ export const content: BuildingContent = {
     },
     'linux.filesystem-library.shared-dir-lab': { kind: 'lab', lab: sharedDirLab },
     'linux.filesystem-library.no-space-left': { kind: 'challenge', challenge: noSpaceLeft },
+    'linux.filesystem-library.durable-writes': theoryUnit({
+      en: () => import('./lessons/durable-writes.en'),
+      vi: () => import('./lessons/durable-writes.vi'),
+    }),
+    'linux.filesystem-library.the-life-of-a-write': {
+      kind: 'visualization',
+      view: 'topology',
+      intro: L(
+        'A write passes through RAM, the journal and the disk, and a power cut can come at any point. Watch an order that was confirmed but never left the page cache, a config file replaced with two flushes in the right order, and the same replacement without them, which leaves an empty file. The panel always shows what a reboot would find.',
+        'Một lần ghi đi qua RAM, journal rồi tới đĩa, và mất điện có thể ập tới ở bất kỳ điểm nào. Hãy xem một đơn hàng đã được xác nhận nhưng chưa từng rời page cache, một file cấu hình được thay với hai lần đẩy xuống đĩa đúng thứ tự, và cũng lần thay đó nhưng thiếu chúng, để lại một file rỗng. Bảng trạng thái luôn cho biết sau khi khởi động lại sẽ thấy gì.',
+      ),
+      scenarios: [
+        {
+          id: 'buffered',
+          label: L('write() and nothing else', 'Chỉ write(), không gì khác'),
+          description: L('Confirmed to the customer, lost 12 seconds later.', 'Đã xác nhận với khách, 12 giây sau thì mất.'),
+          build: bufferedScenario,
+        },
+        {
+          id: 'safe',
+          label: L('fsync, rename, fsync', 'fsync, rename, fsync'),
+          description: L('At every moment the old file or the new one, always complete.', 'Lúc nào cũng là file cũ hoặc file mới, luôn nguyên vẹn.'),
+          build: () => replaceScenario(true),
+        },
+        {
+          id: 'rename-only',
+          label: L('rename without fsync, on XFS', 'rename không fsync, trên XFS'),
+          description: L('The name reaches the disk before the content.', 'Cái tên xuống tới đĩa trước nội dung.'),
+          build: () => replaceScenario(false),
+        },
+      ],
+    },
+    'linux.filesystem-library.survive-the-power-cut': { kind: 'lab', lab: saveLab },
+    'linux.filesystem-library.empty-after-the-crash': { kind: 'challenge', challenge: emptyPrices },
   },
 };

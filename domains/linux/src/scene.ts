@@ -35,7 +35,7 @@ const children: ScenePart[] = [0, 1, 2].map((index) => ({
 /**
  * Linux Citadel: the kernel keep at the centre, ringed by the buildings that
  * speak to it — the shell at the gate, the filesystem library, the process
- * hall, systemd's clock tower and the sealed namespace vaults.
+ * hall, systemd's clock tower, the storage dockyard and the sealed namespace vaults.
  */
 export const scene: IslandScene = {
   base: {
@@ -94,13 +94,18 @@ export const scene: IslandScene = {
     { type: 'chimney', site: 'process-hall', at: [5.3, 0.9], z: 1.5, h: 1.2, color: '#4d5c6c', smoke: true },
     ...children,
 
+    // Storage Dockyard: drums of disk platters, a crane and a yard of volumes.
+    { type: 'ground', site: 'storage-dockyard', shape: [[2.4, 4.0], [5.3, 3.5], [6.2, 4.5], [5.0, 5.9], [2.7, 6.3]], color: '#243447' },
+    { type: 'cyl', site: 'storage-dockyard', at: [3.3, 4.6], r: 0.6, h: 1.5, color: '#51657c', bands: 4, bandColor: '#ffb86b' },
+    { type: 'cyl', site: 'storage-dockyard', at: [4.7, 4.3], r: 0.6, h: 1.1, color: '#51657c', bands: 3, bandColor: '#ffb86b' },
+    { type: 'crane', site: 'storage-dockyard', at: [3.3, 5.6], h: 1.8, reach: 1.6, color: '#ffb86b' },
+    { type: 'stack', site: 'storage-dockyard', at: [4.2, 5.0], cols: 1, rows: 1, levels: 2, colors: ['#ffb86b', '#51657c', LIME] },
+
     // Terminal pylons and pines.
     { type: 'box', at: [6.4, -1.4], size: [0.8, 0.6, 1.5], color: '#1c2430', screen: PHOSPHOR },
-    { type: 'box', at: [2.6, 5.6], size: [0.8, 0.6, 1.2], color: '#1c2430', screen: LIME },
     { type: 'tree', at: [1.7, -6.4], kind: 'pine', color: MOSS },
     { type: 'tree', at: [0.8, -7.2], kind: 'pine', color: MOSS, size: 0.8 },
     { type: 'tree', at: [6.8, 0.4], kind: 'pine', color: MOSS, size: 0.9 },
-    { type: 'tree', at: [4.6, 4.6], kind: 'pine', color: MOSS },
     { type: 'tree', at: [-6.6, 5.2], kind: 'pine', color: MOSS, size: 0.8 },
     { type: 'tree', at: [0.6, 7.2], kind: 'pine', color: MOSS, size: 0.8 },
     { type: 'rock', at: [-7.4, -4.0], size: 0.9, color: SLATE },

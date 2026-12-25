@@ -1,8 +1,11 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
 import { alwaysSucceeds } from './backup-challenge';
+import { logLab } from './log-lab';
 import { pathLab } from './path-lab';
+import { quietReport } from './report-challenge';
 import { notFoundScenario, pipefailScenario, pipelineScenario } from './scenarios';
+import { countScenario, xargsScenario } from './stream-scenarios';
 
 export const content: BuildingContent = {
   units: {
@@ -40,5 +43,39 @@ export const content: BuildingContent = {
     },
     'linux.shell-gatehouse.path-lab': { kind: 'lab', lab: pathLab },
     'linux.shell-gatehouse.always-succeeds': { kind: 'challenge', challenge: alwaysSucceeds },
+    'linux.shell-gatehouse.log-tools': theoryUnit({
+      en: () => import('./lessons/log-tools.en'),
+      vi: () => import('./lessons/log-tools.vi'),
+    }),
+    'linux.shell-gatehouse.data-through-pipes': {
+      kind: 'visualization',
+      view: 'topology',
+      intro: L(
+        'Follow the data, not the processes. Eight log lines go through a counting pipeline, first with sort and then without it, and you see which tools let lines stream past and which must hold them all. Then find and xargs meet a file name with a space in it, and the wrong file is deleted.',
+        'Hãy theo dõi dữ liệu thay vì tiến trình. Tám dòng log đi qua một pipeline đếm, lần đầu có sort, lần sau không, và bạn thấy công cụ nào cho dòng chảy qua, công cụ nào phải giữ lại tất cả. Sau đó find và xargs gặp một tên file có dấu cách, và file bị xoá lại là file khác.',
+      ),
+      scenarios: [
+        {
+          id: 'sorted',
+          label: L('sort, then uniq -c', 'sort rồi uniq -c'),
+          description: L('Equal lines become neighbours, so each client gets one count.', 'Các dòng giống nhau nằm cạnh nhau, nên mỗi client có một số đếm.'),
+          build: () => countScenario(true),
+        },
+        {
+          id: 'unsorted',
+          label: L('uniq -c without sort', 'uniq -c mà không sort'),
+          description: L('The same log, the same tools, a wrong answer and exit status 0.', 'Cùng log, cùng công cụ, câu trả lời sai và exit status 0.'),
+          build: () => countScenario(false),
+        },
+        {
+          id: 'xargs',
+          label: L('xargs and a space', 'xargs và một dấu cách'),
+          description: L('One path becomes two arguments, and rm deletes a file nobody named.', 'Một đường dẫn thành hai đối số, và rm xoá một file không ai nhắc tới.'),
+          build: xargsScenario,
+        },
+      ],
+    },
+    'linux.shell-gatehouse.ask-the-access-log': { kind: 'lab', lab: logLab },
+    'linux.shell-gatehouse.quietly-wrong-report': { kind: 'challenge', challenge: quietReport },
   },
 };

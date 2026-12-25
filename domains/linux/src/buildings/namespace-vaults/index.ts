@@ -1,6 +1,9 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
 import { exit137 } from './exit-challenge';
+import { strangeOwner } from './owner-challenge';
+import { rootlessLab } from './rootless-lab';
+import { layersScenario, ownersScenario, refusedScenario, ROOTLESS_TEXT } from './rootless-scenarios';
 import { byHandScenario, pidOneScenario, rootInsideScenario, SCENARIO_TEXT } from './scenarios';
 import { sizingLab } from './sizing-lab';
 
@@ -25,5 +28,24 @@ export const content: BuildingContent = {
     },
     'linux.namespace-vaults.size-to-cgroup': { kind: 'lab', lab: sizingLab },
     'linux.namespace-vaults.exit-137': { kind: 'challenge', challenge: exit137 },
+    'linux.namespace-vaults.images-and-rootless': theoryUnit({
+      en: () => import('./lessons/images-and-rootless.en'),
+      vi: () => import('./lessons/images-and-rootless.vi'),
+    }),
+    'linux.namespace-vaults.layers-and-owners': {
+      kind: 'visualization',
+      view: 'topology',
+      intro: L(
+        'First, what an overlay does when a container reads, changes and deletes files of its image. Then one directory with three owners, seen from the host and from a rootless container. Last, four things a rootless container is refused, each with its remedy. The state panels show the layers and the output of `ls -ln`.',
+        'Trước tiên là việc overlay làm khi một container đọc, sửa và xoá file của image. Tiếp theo là một thư mục có ba chủ sở hữu, nhìn từ máy và từ một container rootless. Cuối cùng là bốn việc mà container rootless bị từ chối, kèm cách xử lý từng việc. Các bảng trạng thái cho thấy các layer và output của `ls -ln`.',
+      ),
+      scenarios: [
+        { id: 'layers', ...ROOTLESS_TEXT.layers, build: layersScenario },
+        { id: 'owners', ...ROOTLESS_TEXT.owners, build: ownersScenario },
+        { id: 'refused', ...ROOTLESS_TEXT.refused, build: refusedScenario },
+      ],
+    },
+    'linux.namespace-vaults.run-it-rootless': { kind: 'lab', lab: rootlessLab },
+    'linux.namespace-vaults.owned-by-100998': { kind: 'challenge', challenge: strangeOwner },
   },
 };

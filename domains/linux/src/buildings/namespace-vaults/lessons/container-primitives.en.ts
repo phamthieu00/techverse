@@ -235,11 +235,11 @@ export const lesson: Lesson = {
       question: 'A container is limited with `--cpus 2` on a 32-CPU host. Its dashboard shows 2.0 CPUs of use, no errors, and a p99 latency that jumped by about 90 ms. What do you check first?',
       options: [
         'Whether the host has enough free memory.',
-        '`nr_throttled` and `nr_periods` in `cpu.stat`, and how many threads the runtime started.',
         'Whether `cpu.weight` is at least 100.',
+        '`nr_throttled` and `nr_periods` in `cpu.stat`, and how many threads the runtime started.',
         'The load average inside the container.',
       ],
-      answer: 1,
+      answer: 2,
       explanation: 'Usage equal to the quota plus a tail of just under one period is the signature of throttling. A runtime that counted 32 CPUs spends 200 ms in about 6 ms and then waits. The load average is the host\'s, and a weight does not limit anything.',
     },
     {
@@ -256,23 +256,23 @@ export const lesson: Lesson = {
     {
       question: 'Your server runs as PID 1 in a container and installs no SIGTERM handler. What happens on `docker stop`?',
       options: [
-        'The default action ends it at once with exit code 143.',
         'The kernel drops the SIGTERM; after 10 s Docker sends SIGKILL from the host\'s namespace and the exit code is 137.',
+        'The default action ends it at once with exit code 143.',
         'Nothing ever stops it, because PID 1 cannot be killed.',
         'Docker freezes the cgroup until it exits.',
       ],
-      answer: 1,
+      answer: 0,
       explanation: 'A namespace\'s init receives only signals it handles, except SIGKILL and SIGSTOP from an ancestor namespace. With `--init`, the server is no longer PID 1 and the default action works.',
     },
     {
       question: 'You ran `unshare --pid --fork bash`, and `ps` still lists every process on the host. Why?',
       options: [
         'PID namespaces need a user namespace.',
-        '`ps` reads `/proc`, and the procfs mounted there still belongs to the host\'s PID namespace.',
-        '`--fork` cancelled the new namespace.',
         '`ps` keeps a cache of the process table.',
+        '`--fork` cancelled the new namespace.',
+        '`ps` reads `/proc`, and the procfs mounted there still belongs to the host\'s PID namespace.',
       ],
-      answer: 1,
+      answer: 3,
       explanation: 'A procfs mount shows the PID namespace it was mounted from. Add `--mount-proc`, or `--mount` and `mount -t proc proc /proc`.',
     },
     {

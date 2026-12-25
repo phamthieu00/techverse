@@ -1,0 +1,198 @@
+import type { Lesson } from '@techverse/domain-contracts';
+
+export const lesson: Lesson = {
+  blocks: [
+    { type: 'heading', text: 'Mặc định là root, với mọi quyền' },
+    {
+      type: 'p',
+      text: 'Một system service không có `User=` sẽ chạy bằng root, với mọi capability, và thấy toàn bộ filesystem. Nếu một lỗi trong đó cho phép người lạ chạy lệnh, người lạ làm chủ cả máy. systemd có thể khởi động chính chương trình đó bên trong một **sandbox** (môi trường cách ly) dựng từ những tính năng kernel mà bạn đã biết qua container: mount namespace, capability, seccomp và cgroup (Hầm Namespace cho thấy chúng hoạt động bên trong ra sao). Không cần image, không cần sửa chương trình, chỉ cần vài dòng trong unit. Sandbox không ngăn được vụ đột nhập. Nó quyết định vụ đột nhập đó đáng giá bao nhiêu.',
+    },
+    {
+      type: 'code',
+      title: 'Một web service với sandbox hợp lý',
+      code: [
+        '# /etc/systemd/system/invoices.service.d/10-hardening.conf',
+        '[Service]',
+        'User=invoices',
+        'NoNewPrivileges=yes',
+        '# file',
+        'ProtectSystem=strict',
+        'ProtectHome=yes',
+        'PrivateTmp=yes',
+        'StateDirectory=invoices',
+        '# đặc quyền',
+        'CapabilityBoundingSet=CAP_NET_BIND_SERVICE',
+        'AmbientCapabilities=CAP_NET_BIND_SERVICE',
+        '# kernel',
+        'SystemCallFilter=@system-service',
+        'SystemCallArchitectures=native',
+        'ProtectKernelTunables=yes',
+        'ProtectKernelModules=yes',
+        '# tài nguyên',
+        'MemoryMax=1G',
+        'TasksMax=200',
+      ].join('\n'),
+    },
+    { type: 'heading', text: 'Là ai và ở đâu: một user riêng, một góc nhìn riêng về file' },
+    {
+      type: 'p',
+      text: 'Bước đầu tiên đáng giá hơn mọi bước còn lại: đừng chạy bằng root. `User=invoices` cần một tài khoản do bạn tạo. `DynamicUser=yes` thì không: systemd lấy một UID trống trong khoảng 61184 đến 65519 khi service khởi động và trả lại khi nó dừng. Vì ngày mai con số đó có thể thuộc về service khác, không được để lại file nào, nên `DynamicUser=` bật luôn `ProtectSystem=strict`, `PrivateTmp=`, `NoNewPrivileges=`, `RemoveIPC=` và `RestrictSUIDSGID=`, đồng thời biến các thư mục home thành chỉ đọc. **Chỉ đọc không có nghĩa là bị giấu đi**: hãy tự thêm `ProtectHome=yes`. `NoNewPrivileges=yes` nghĩa là `sudo` và các chương trình setuid khác không cho service thêm quyền gì. Hãy đặt nó ở mọi nơi, trừ khi service thật sự phải gọi `sudo`.',
+    },
+    {
+      type: 'table',
+      head: ['Thiết lập', 'Bên trong unit'],
+      rows: [
+        ['`ProtectSystem=yes`', '`/usr`, `/boot` và `/efi` là chỉ đọc'],
+        ['`ProtectSystem=full`', 'Như trên và thêm `/etc`'],
+        ['`ProtectSystem=strict`', 'Mọi thứ đều chỉ đọc, trừ `/dev`, `/proc` và `/sys`'],
+        ['`ProtectHome=yes`', '`/home`, `/root` và `/run/user` trống rỗng và không truy cập được. `read-only` và `tmpfs` nhẹ tay hơn'],
+        ['`PrivateTmp=yes`', '`/tmp` và `/var/tmp` riêng, bị xoá khi service dừng'],
+        ['`StateDirectory=invoices`', 'Tạo `/var/lib/invoices`, **trao nó cho user của service**, giữ cho nó ghi được'],
+        ['`ReadWritePaths=/srv/exports`', 'Một ngoại lệ của chế độ chỉ đọc. Không đổi chủ sở hữu hay mode, và đường dẫn phải tồn tại'],
+      ],
+    },
+    {
+      type: 'p',
+      text: 'Hãy bắt đầu với `strict` rồi mở ra những gì service cần. Nên ưu tiên `StateDirectory=`, `CacheDirectory=` (`/var/cache`), `LogsDirectory=` (`/var/log`) và `RuntimeDirectory=` (`/run`) hơn `ReadWritePaths=`: chúng tạo thư mục, đặt chủ sở hữu và dùng được cả với `DynamicUser=`. Hai thông báo lỗi rất dễ phân biệt. **EROFS**, "Read-only file system", đến từ mount: unit thiếu một đường dẫn. **EACCES**, "Permission denied", đến từ chủ sở hữu và mode, hoặc từ một capability còn thiếu.',
+    },
+    {
+      type: 'callout',
+      tone: 'warn',
+      title: 'Trong shell của tôi thì chạy được',
+      text: 'Shell của bạn nằm trong một mount namespace khác, nên `sudo -u invoices touch …` không chứng minh được gì về service. Hãy hỏi đúng chỗ: `findmnt -N PID -T /path` cho thấy mount theo góc nhìn của tiến trình đó. Muốn thử nhanh các thiết lập, hãy dùng unit tạm thời: `systemd-run -p ProtectSystem=strict -p DynamicUser=yes --pty bash` cho bạn một shell bên trong sandbox.',
+    },
+    { type: 'heading', text: 'Được làm gì: capability và system call' },
+    {
+      type: 'terms',
+      items: [
+        { term: '`CapabilityBoundingSet=`', definition: 'Mức tối đa mà service có thể có, dù là root hay không. Giá trị rỗng nghĩa là không có gì. `~CAP_SYS_ADMIN` nghĩa là tất cả trừ cái này.' },
+        { term: '`AmbientCapabilities=`', definition: 'Những gì một service có `User=` thật sự nhận được lúc khởi động. Thiếu nó, user khác root bắt đầu mà không có capability nào, bất kể bounding set cho phép gì.' },
+        { term: '`SystemCallFilter=`', definition: 'Danh sách system call mà kernel sẽ chấp nhận. Tên có `@` là các nhóm do systemd duy trì; `systemd-analyze syscall-filter @system-service` in ra một nhóm.' },
+        { term: '`SystemCallErrorNumber=EPERM`', definition: 'Lời gọi bị từ chối trả về lỗi thay vì giết tiến trình. Nhẹ tay hơn, nhưng khó nhận ra sự cố hơn.' },
+        { term: '`RestrictAddressFamilies=`, `IPAddressDeny=`', definition: 'Được tạo những loại socket nào; không được kết nối tới những địa chỉ nào.' },
+      ],
+    },
+    {
+      type: 'p',
+      text: 'Cổng 443 là lý do kinh điển để chạy bằng root, và không phải lý do chính đáng. Chỉ cần `CAP_NET_BIND_SERVICE`, cấp qua `AmbientCapabilities=`. Với system call, hãy bắt đầu bằng `@system-service`, nhóm dành cho các service thông thường. Nhóm này không gồm `@mount`, `@debug`, `@reboot`, `@swap`, `@clock` và một số nhóm khác. Tự viết danh sách từ một lần chạy `strace` thì hấp dẫn, nhưng sẽ hỏng ở lần cập nhật thư viện kế tiếp, vì thư viện C có thể dùng một lời gọi mới cho việc cũ. Lời gọi bị từ chối kết thúc tiến trình bằng SIGSYS, và journal ghi là `status=31/SYS`. `MemoryDenyWriteExecute=yes` chặn một cách phổ biến để chạy mã bị chèn vào, nhưng cũng chặn mọi trình biên dịch JIT: đừng dùng cho Node.js, Java hay .NET.',
+    },
+    {
+      type: 'code',
+      title: 'Sự cố trông như thế nào',
+      code: [
+        'invoices.service: Main process exited, code=dumped, status=31/SYS     # system call bị từ chối',
+        'invoices.service: Main process exited, code=exited, status=226/NAMESPACE   # một đường dẫn trong unit không tồn tại',
+        "OSError: [Errno 30] Read-only file system: '/srv/exports/a.xml'       # ProtectSystem=strict, đường dẫn chưa được liệt kê",
+        'bind: Permission denied                                               # cổng dưới 1024 mà không có capability',
+      ].join('\n'),
+    },
+    { type: 'heading', text: 'Bao nhiêu và khi nào: giới hạn tài nguyên và socket activation' },
+    {
+      type: 'table',
+      head: ['Thiết lập', 'Chuyện gì xảy ra khi chạm giới hạn', 'Ghi chú'],
+      rows: [
+        ['`MemoryHigh=800M`', 'Kernel thu hồi bộ nhớ và làm service chậm lại', 'Công cụ điều khiển chính. Có thể bị vượt qua'],
+        ['`MemoryMax=1G`', 'OOM killer ra tay, **chỉ bên trong unit này**', 'Tuyến phòng thủ cuối. Đặt cao hơn `MemoryHigh=`'],
+        ['`CPUQuota=150%`', 'Service tạm dừng tới chu kỳ kế tiếp', '100% là một CPU, nên đây là một CPU rưỡi. Áp dụng cả khi máy đang rảnh'],
+        ['`CPUWeight=50`', 'Không có gì, chừng nào CPU còn rảnh', 'Phần chia khi có tranh chấp; mặc định là 100. Thường tốt hơn quota'],
+        ['`TasksMax=200`', '`fork()` và việc tạo thread mới thất bại với EAGAIN', 'Chặn được fork bomb'],
+      ],
+    },
+    {
+      type: 'p',
+      text: 'Đây là các giới hạn cgroup và tính chung cho mọi tiến trình của service. `systemctl status` cho thấy mức dùng hiện tại, `systemd-cgtop` cho một danh sách cập nhật liên tục. Khác với sandbox, chúng đổi được khi service đang chạy: `systemctl set-property invoices MemoryMax=2G` ghi một drop-in và áp dụng ngay, còn `--runtime` khiến nó chỉ có hiệu lực tới lần khởi động lại máy kế tiếp.',
+    },
+    {
+      type: 'sequence',
+      title: 'systemd mở cửa, service chỉ việc trả lời',
+      actors: ['Client', 'systemd (invoices.socket)', 'invoices.service'],
+      messages: [
+        { from: 1, to: 1, label: 'bind và listen trên :443', note: 'bằng root, trước khi có service' },
+        { from: 0, to: 1, label: 'kết nối', note: 'chờ trong hàng đợi' },
+        { from: 1, to: 2, label: 'khởi động, socket là fd 3', note: 'LISTEN_FDS=1' },
+        { from: 2, to: 0, label: 'accept và trả lời' },
+        { from: 1, to: 2, label: 'restart', note: 'socket vẫn mở' },
+      ],
+    },
+    {
+      type: 'p',
+      text: 'Khi có `invoices.socket` bên cạnh service, systemd mở cổng và trao nó dưới dạng một descriptor đã mở sẵn. Service không cần capability nào cho việc này. Có thể restart nó trong khi kết nối mới chờ trong hàng đợi thay vì bị từ chối, và nó có thể chỉ khởi động khi có người kết nối. Chương trình phải hợp tác: nó xem `LISTEN_FDS` (hoặc gọi `sd_listen_fds()`) và dùng descriptor 3 thay vì tự mở socket. `Accept=no`, giá trị mặc định, truyền socket lắng nghe cho một service duy nhất. `Accept=yes` khởi động một instance cho mỗi kết nối.',
+    },
+    { type: 'heading', text: 'Đo, rồi siết' },
+    {
+      type: 'code',
+      title: 'systemd-analyze security',
+      code: [
+        '$ systemd-analyze security invoices.service --no-pager | grep ✗ | head -n 4',
+        "✗ PrivateNetwork=                       Service has access to the host's network            0.5",
+        '✗ User=/DynamicUser=                    Service runs as root user                           0.4',
+        '✗ CapabilityBoundingSet=~CAP_SYS_ADMIN  Service has administrator privileges                0.3',
+        '✗ ProtectHome=                          Service has full access to home directories         0.2',
+        '$ systemd-analyze security          # mỗi service một dòng: mức phơi bày từ 0.0 đến 10.0',
+        '$ systemd-analyze security --threshold=50 invoices.service    # báo lỗi khi trên 5.0; hữu ích trong CI',
+      ].join('\n'),
+    },
+    {
+      type: 'p',
+      text: 'Con số này cộng những gì unit còn để ngỏ, có trọng số theo mức quan trọng. Nó là **danh sách việc cần làm, không phải điểm thi**. Nó không biết gì về chương trình, về những lớp bảo vệ mà chương trình tự có, hay về việc service còn hoạt động hay không. Một web service không thể dùng `PrivateNetwork=yes`, và cũng không cần thử. Hãy đi từng bước nhỏ: một nhóm thiết lập, restart, chạy các công việc thật (kể cả job ban đêm và việc xoay log), đọc journal, rồi tới nhóm kế tiếp.',
+    },
+    {
+      type: 'callout',
+      tone: 'tip',
+      title: 'Drop-in: thứ tự quyết định',
+      text: 'Hãy đặt phần siết chặt trong một drop-in để bản cập nhật gói không ghi đè lên. Các drop-in được gộp theo thứ tự **tên file**. Với giá trị đơn, cái cuối cùng thắng. Danh sách như `ReadWritePaths=` và `SystemCallFilter=` dài thêm theo từng dòng, và một **phép gán rỗng vứt bỏ mọi thứ trước nó**. Sau `daemon-reload`, hãy xem kết quả bằng `systemctl show -p ReadWritePaths invoices`, rồi restart: mount, user và bộ lọc của một tiến trình đang chạy không bao giờ thay đổi.',
+    },
+    {
+      type: 'callout',
+      tone: 'info',
+      title: 'Toà nhà này đã đơn giản hoá những gì',
+      text: 'Lab chỉ biết năm việc mà kẻ xâm nhập có thể thử; kẻ xâm nhập thật có nhiều ý tưởng hơn, và còn có cả mạng. Lab coi quyền truy cập chỉ là "chủ sở hữu hoặc mọi người khác", bỏ qua SELinux và AppArmor, và giả định chương trình nhận được socket từ systemd. Các thiết lập và giá trị mặc định theo systemd 256. Phiên bản cũ biết ít thiết lập hơn, và systemd bỏ qua thiết lập lạ kèm một cảnh báo trong journal, nên hãy đọc journal sau mỗi thay đổi.',
+    },
+  ],
+  check: [
+    {
+      question: 'Một service có `User=web` và `CapabilityBoundingSet=CAP_NET_BIND_SERVICE`, mà vẫn gặp "Permission denied" khi bind cổng 443. Thiếu điều gì?',
+      options: [
+        '`NoNewPrivileges=no`, vì service phải giành thêm một đặc quyền.',
+        '`ReadWritePaths=/dev/tcp`.',
+        '`AmbientCapabilities=CAP_NET_BIND_SERVICE`: bounding set chỉ giới hạn, nó không cấp gì cho user khác root.',
+        '`SystemCallFilter=bind`, vì lời gọi đang bị chặn.',
+      ],
+      answer: 2,
+      explanation: 'Bounding set là giới hạn trên. Tiến trình của một user thường bắt đầu mà không có capability nào, trừ khi ambient set mang theo một cái. NoNewPrivileges= không cản trở việc đó.',
+    },
+    {
+      question: 'Bạn thêm `ProtectSystem=strict` vào một service có ghi vào `/var/lib/orders`. Thêm một dòng nào nữa là tốt nhất?',
+      options: [
+        '`StateDirectory=orders`',
+        '`PrivateTmp=yes`',
+        '`ProtectSystem=full` trong một drop-in đến sau',
+        '`ReadWritePaths=/`',
+      ],
+      answer: 0,
+      explanation: 'StateDirectory= tạo thư mục, trao nó cho user của service và miễn cho nó chế độ chỉ đọc. Hai lựa chọn cuối xoá bỏ phần lớn lớp bảo vệ, còn PrivateTmp= chỉ liên quan tới /tmp và /var/tmp.',
+    },
+    {
+      question: '`20-paths.conf` chứa `ReadWritePaths=/srv/a`. `60-paths.conf` chứa `ReadWritePaths=` rồi `ReadWritePaths=/srv/b`. Service ghi được vào đâu?',
+      options: [
+        'Cả hai, vì danh sách luôn được nối lại.',
+        'Chỉ /srv/a, vì drop-in đầu tiên thắng.',
+        'Không nơi nào; dòng rỗng là lỗi và unit không khởi động.',
+        'Chỉ /srv/b, vì phép gán rỗng đã xoá những gì đến trước.',
+      ],
+      answer: 3,
+      explanation: 'File được đọc theo thứ tự tên. Phép gán rỗng xoá danh sách, và các dòng sau nó bắt đầu một danh sách mới. `systemctl show -p ReadWritePaths` in ra kết quả.',
+    },
+    {
+      question: 'Sau một lần cập nhật thư viện, một service đã siết chặt chết ngay với `code=dumped, status=31/SYS`. Chuyện gì đã xảy ra, và bạn làm gì trước tiên?',
+      options: [
+        'Nó hết bộ nhớ; hãy nâng `MemoryMax=`.',
+        'Nó gọi một system call mà `SystemCallFilter=` không cho phép. Hãy tìm xem là lời gọi nào, và ưu tiên `@system-service` hơn danh sách tự viết.',
+        'Một đường dẫn trong unit không tồn tại; hãy bỏ `ProtectSystem=`.',
+        'Exit status 31 là của chương trình; hãy đọc tài liệu của nó.',
+      ],
+      answer: 1,
+      explanation: 'Tín hiệu 31 là SIGSYS trên x86-64 và ARM64: bộ lọc seccomp đã giết tiến trình. Đường dẫn không tồn tại sẽ hiện là 226/NAMESPACE, còn OOM killer thì gửi SIGKILL.',
+    },
+  ],
+};

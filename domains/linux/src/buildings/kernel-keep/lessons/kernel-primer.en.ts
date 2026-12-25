@@ -198,11 +198,11 @@ export const lesson: Lesson = {
       question: '`free -m` on a database host shows `free 180`, `buff/cache 5900`, `available 5600`. A new service needs 2 GiB. What do you conclude?',
       options: [
         'The host is out of memory; add RAM first.',
-        'It fits: almost all of buff/cache is reclaimable page cache, and `available` already accounts for that.',
         'Drop the caches first so that `free` is high enough.',
+        'It fits: almost all of buff/cache is reclaimable page cache, and `available` already accounts for that.',
         'Add swap, because `free` is under 200 MiB.',
       ],
-      answer: 1,
+      answer: 2,
       explanation: '`available` estimates what a new program can get without swapping: free memory plus the cache the kernel can drop. Low `free` on a host that has been up for a while is normal.',
     },
     {
@@ -219,23 +219,23 @@ export const lesson: Lesson = {
     {
       question: 'A 4-CPU host has a load average of 12.06 while top shows `24.9 id` and `71.4 wa`. What is the most likely bottleneck?',
       options: [
-        'Not enough CPUs: the load is almost three times the CPU count.',
         'Storage: Linux counts tasks waiting in uninterruptible I/O (state D) in the load, and the CPUs are mostly idle with I/O outstanding.',
+        'Not enough CPUs: the load is almost three times the CPU count.',
         'The scheduler, because nice values are wrong.',
         'Memory: the page cache is full.',
       ],
-      answer: 1,
+      answer: 0,
       explanation: 'Load is runnable plus D-state tasks. With idle CPUs and high iowait, look at `vmstat`\'s `b` column, `iostat -x` and `/proc/pressure/io`, not at CPU count.',
     },
     {
       question: 'Which setting guarantees the OOM killer will never choose `redis-server`?',
       options: [
         '`nice -n -20` for redis-server',
-        '`OOMScoreAdjust=-1000` in its unit file',
-        '`vm.swappiness = 0`',
         '`vm.overcommit_memory = 1`',
+        '`vm.swappiness = 0`',
+        '`OOMScoreAdjust=-1000` in its unit file',
       ],
-      answer: 1,
+      answer: 3,
       explanation: 'An `oom_score_adj` of -1000 exempts a process. Use it sparingly: if the exempt process is the one that is growing, the killer has to take everything else.',
     },
     {
