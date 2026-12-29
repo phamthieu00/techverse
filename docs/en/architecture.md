@@ -18,8 +18,9 @@ packages/
   ui/                  Design tokens, primitives, topology canvas, ladder, timeline, inspector
   world-map/           Camera, isometric kit, island scenes, bridges, building callouts
 domains/
-  networking/          Ten buildings on a general packet simulator, the IPv6 Lookout, and the Rack Room and the Network Studio on live networks
-  networking/src/live/ What those two share: clock, DHCP, ARP, machines with needs, jobs
+  networking/          Ten buildings on a general packet simulator, the IPv6 Lookout, the Rack Room and the Network Studio on live networks, and the Console Hall
+  networking/src/live/ What the live networks share: clock, DHCP, ARP, machines with needs, jobs
+  networking/src/buildings/console-hall/  Simulated consoles of five manufacturers on one model of what their configurations mean
   devops linux cloud security backend data ai/   Eight buildings each, on small purpose-built models
   devops/src/ops/      A simulated production cluster, for the two buildings of the Operations Deck
   devops/src/buildings/assembly-hall/  A load, cost and failure model of whole systems, on-premises and in the cloud

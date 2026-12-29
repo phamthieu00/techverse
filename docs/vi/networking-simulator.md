@@ -1,6 +1,6 @@
 # Bộ mô phỏng mạng
 
-Mười trong mười ba toà nhà của đảo Mạng máy tính chạy trên một bộ mô phỏng gói tin trong `domains/networking/src/sim`. Những chủ đề nó không bao quát, như BGP hay IPv6, chạy trên các mô hình nhỏ trong toà nhà của chúng. Phòng Tủ Rack và Xưởng Dựng Mạng thì không phát trace nào. Mạng của chúng chạy trực tiếp trên một phần lõi dùng chung: xem [phần lõi chạy trực tiếp](#phần-lõi-chạy-trực-tiếp), [bộ mô phỏng văn phòng](#bộ-mô-phỏng-văn-phòng) và [xưởng dựng mạng](#xưởng-dựng-mạng).
+Mười trong mười bốn toà nhà của đảo Mạng máy tính chạy trên một bộ mô phỏng gói tin trong `domains/networking/src/sim`. Những chủ đề nó không bao quát, như BGP hay IPv6, chạy trên các mô hình nhỏ trong toà nhà của chúng. Phòng Tủ Rack và Xưởng Dựng Mạng thì không phát trace nào. Mạng của chúng chạy trực tiếp trên một phần lõi dùng chung: xem [phần lõi chạy trực tiếp](#phần-lõi-chạy-trực-tiếp), [bộ mô phỏng văn phòng](#bộ-mô-phỏng-văn-phòng) và [xưởng dựng mạng](#xưởng-dựng-mạng). Phòng Console thì tính ra mạng của mình từ những cấu hình được gõ bằng tay: xem [phòng console](#phòng-console).
 
 Bộ mô phỏng gói tin là TypeScript thuần, không đồng hồ, không ngẫu nhiên: cùng một mạng và cùng các lời gọi luôn cho ra cùng một trace. Mọi chuyển động của gói tin, mọi bảng trong phần soi gói tin và mọi dòng đầu ra của lệnh chẩn đoán đều đến từ nó, không phải từ kịch bản viết tay.
 
@@ -141,6 +141,55 @@ Một `Plan` không bao giờ bị sửa tại chỗ. Mỗi thao tác trả về
 - **Một mẫu thiết kế**: một mục trong `model/templates.ts` với hàm `build()` ghép bản thiết kế từ các thao tác và biểu mẫu có sẵn.
 - **Một nhiệm vụ**: một `StudioJob` trong `jobs/`, một bài trong manifest và một dòng trong `index.ts` của toà nhà. Hàm `setup()` trả về một bản thiết kế, mỗi mục tiêu đặt một câu hỏi cho xưởng đang chạy, và `move` cho thấy một cách để tới đó.
 
+## Phòng console
+
+Trong Phòng Console (`src/buildings/console-hall`), người học cấu hình thiết bị của năm hãng ngay trên console của chúng. Tác dụng của một dòng lệnh không bao giờ được viết sẵn trong nhiệm vụ. Mỗi hệ điều hành giữ cấu hình theo dạng của riêng mình, dịch nó sang một `Box`, tức một bản mô tả không biết tới hãng nào, và một bộ giải duy nhất tính xem một mạng gồm những `Box` như vậy sẽ thành ra sao.
+
+| Module | Làm gì |
+|---|---|
+| `os/ios*`, `os/vrp*`, `os/junos*`, `os/routeros*`, `os/fortios*` | Năm console: các chế độ và dấu nhắc, lệnh, thông báo, giá trị mặc định, cấu hình đã lưu và cấu hình đang chạy, cùng `mean()`, hàm biến một cấu hình thành `Box` |
+| `os/host.ts` | Dấu nhắc lệnh của một máy tính: `ipconfig`, `ping`, `tracert` và vài lệnh nữa |
+| `cli/grammar.ts` | Cách đọc một dòng lệnh: từ viết tắt miễn là chỉ khớp một từ, `?` để hỏi gõ tiếp được gì, phím Tab |
+| `net/model.ts` | `Box`: interface, VLAN, bó cáp, địa chỉ, route, OSPF, BGP, danh sách lọc, NAT, đường hầm, policy |
+| `net/fabric.ts` | Dây cáp, bó cáp, Spanning Tree và VLAN: interface nào nghe được interface nào, và địa chỉ MAC được học ở đâu |
+| `net/routing.ts`, `net/bgp.ts` | Bảng định tuyến với độ ưu tiên của từng hãng, hàng xóm OSPF và trạng thái của chúng, BGP với policy |
+| `net/trace.ts` | Một gói tin và câu trả lời của nó đi từ thiết bị này sang thiết bị khác: danh sách lọc, policy, NAT, đường hầm, và chỗ nó bị mất |
+| `net/solve.ts` | `new State(net)`: tất cả những thứ trên gộp lại cho một bộ cấu hình và dây cáp |
+| `lab/` | Chín loại thiết bị có thể đặt lên bàn, phòng lab đang chạy với dây cáp và nguồn điện, và những gì console tự in ra khi không ai hỏi |
+| `jobs/` | Sáu lab và sáu thử thách |
+
+### Không có đồng hồ
+
+`new State(net)` là một hàm thuần: cùng cấu hình và cùng dây cáp thì luôn cho cùng một mạng, và đó là trạng thái khi mọi thứ đã ổn định. Nhờ vậy có thể hỏi điều gì sẽ xảy ra nếu rút một sợi dây, hỏng một thiết bị hay mất điện mà không cần làm thật. Các thử thách dùng đúng cách này: thiết bị dự phòng phải vào thay được trong câu hỏi đó, còn thay đổi chưa lưu thì không có mặt trong đó. Một nhiệm vụ đang làm là một danh sách những dòng đã gõ, dây đã rút và lần khởi động lại. Khi tải lại trang, danh sách đó được phát lại.
+
+### Các hãng khác nhau ở đâu
+
+Những khác biệt này chính là điều toà nhà muốn dạy, nên mỗi điều đều nằm trong mô hình:
+
+- Trunk mới tạo chở mọi VLAN trên Cisco, chỉ VLAN 1 trên Huawei, và không chở gì trên Juniper.
+- `mode active` của Cisco nói LACP, còn Eth-Trunk mới tạo trên Huawei thì không, cho tới khi đặt `mode lacp`. Khi đó phía Cisco treo các cổng của mình.
+- Cisco chạy mỗi VLAN một cây Spanning Tree và chỉ gặp các hãng khác ở cây của VLAN 1.
+- HSRP và VRRP không nghe thấy nhau. Junos không trả lời ping tới địa chỉ dùng chung nếu thiếu `accept-data`.
+- OSPF so sánh area, mask, timer và MTU, mà Junos tính cả header Ethernet vào MTU. Hai hàng xóm cũng có thể đã Full mà vẫn không dạy nhau route nào, khi hai đầu hiểu khác nhau về loại mạng.
+- Route tĩnh thắng OSPF trên Cisco, còn trên Huawei thì ngược lại.
+- Gói tin không khớp dòng nào trong danh sách thì bị bỏ trên Cisco và Juniper, nhưng được cho qua trong `traffic-filter` của Huawei và trong chain filter của MikroTik.
+- Junos không đổi gì trước khi `commit`, không quảng bá route cho hàng xóm BGP bên ngoài nếu thiếu policy, và chỉ quảng bá những route chính nó đang dùng.
+- Trên MikroTik, NAT nguồn diễn ra trước IPsec, nên lưu lượng vào đường hầm phải được loại trừ. Trên FortiGate, đường hầm cần có route và policy theo cả hai chiều.
+
+### Những gì được giản lược trong phòng console
+
+- Mỗi console biết những lệnh mà nhiệm vụ của nó cần, cùng những gì người có kinh nghiệm hay thử thêm, chứ không biết cả hệ điều hành. Lệnh nó không biết sẽ bị từ chối bằng thông báo của chính hệ điều hành đó. Trên thiết bị thật, lệnh ấy có thể vẫn tồn tại.
+- BGP chỉ có trên Cisco và Juniper, OSPF có trên mọi hãng trừ FortiGate, IPsec có trên MikroTik và FortiGate. Không có IPv6, không có port forward từ bên ngoài, và không có VRF. Area của OSPF chỉ quyết định ai thành hàng xóm của ai: route giữa các area không được xử lý khác đi, và không có các loại area.
+- Vì không có đồng hồ nên không có gì hết giờ. `commit confirmed` bị huỷ khi khởi động lại chứ không phải sau số phút đã đặt, không có `reload in` và chế độ an toàn của RouterOS, và không bộ đếm nào tăng.
+- Trên MikroTik chỉ một bridge có thể chứa cổng. Sai nhóm PFS thì đường hầm hỏng ngay, còn ngoài đời nó có thể lên được rồi mới hỏng lúc đổi khoá.
+- Không có gì được mã hoá. Việc trao đổi khoá so sánh phiên bản, proposal, khoá và các mạng, theo đúng thứ tự mà ngoài đời nó hay hỏng.
+
+### Thêm vào phòng console
+
+- **Một lệnh**: một dòng trong bảng lệnh của hệ điều hành đó, gồm một mẫu câu và một hàm đổi cấu hình hoặc in ra gì đó. Ý nghĩa của nó với mạng thì thuộc về `mean()`.
+- **Một khác biệt giữa các hãng**: một trường của `Box`, không bao giờ là một câu hỏi về hãng trong `net/`.
+- **Một nhiệm vụ**: một `consoleJob` trong `jobs/`, một bài trong manifest và một dòng trong `index.ts` của toà nhà. Thiết bị khởi đầu từ những dòng lệnh được gõ vào nó, nên một cấu hình sai được viết đúng như cách một đồng nghiệp đã viết ra.
+
 ## Kiểm thử
 
 `sim/*.test.ts` bao phủ: số học địa chỉ, longest-prefix match, NAT và port forward, thứ tự và bộ đếm của tường lửa, conntrack, số thứ tự TCP và đóng kết nối, thời gian gửi lại SYN, chuỗi phân giải DNS và các lỗi, kết quả kiểm tra TLS, status code HTTP. Núi Định tuyến và Pháo đài Tường lửa có test riêng, kiểm tra rằng lab đạt với đáp án mong muốn và chỉ cách sửa đúng mới giải được thử thách.
@@ -148,6 +197,8 @@ Một `Plan` không bao giờ bị sửa tại chỗ. Mỗi thao tác trả về
 `live/live.test.ts` kiểm tra phần lõi dùng chung. Phòng Tủ Rack có ba file test riêng. `office/world.test.ts` kiểm tra các quy tắc: rút dây nào thì ai mất gì, VLAN, vòng lặp, điện. `jobs/jobs.test.ts` kiểm tra rằng không nhiệm vụ nào tự giải được mình, nhiệm vụ nào cũng giải được bằng chính các bước của nó, kể cả khi người học sốt ruột bấm đi bấm lại, và các cách sửa khác cũng được tính. `view/RackRoom.test.tsx` kéo dây, dùng bàn phím và đi qua các màn hình.
 
 Xưởng Dựng Mạng cũng theo khuôn đó. `engine/studio.test.ts` kiểm tra các quy tắc của engine, `model/model.test.ts` kiểm tra các thao tác, biểu mẫu, mẫu thiết kế và file, còn `jobs/jobs.test.ts` kiểm tra rằng không nhiệm vụ nào tự giải được mình, nhiệm vụ nào cũng giải được bằng chính các bước của nó, và những cách khác cũng được tính. `view/Workbench.test.tsx` và `view/Rooms.test.tsx` thao tác trên các màn hình.
+
+Phòng Console được kiểm thử bằng cách gõ lệnh. `os/os.test.ts` nối hai hãng vào cùng một sợi dây rồi kiểm tra kết quả, và thử từng dòng của sổ tay lệnh trên console của nó, `jobs/jobs.test.ts` gõ lời giải của mọi nhiệm vụ và kiểm tra rằng không dòng nào bị từ chối, không có gì hỏng dọc đường và tải lại trang vẫn cho đúng mạng đó, còn `view/Room.test.tsx` thao tác trên các màn hình.
 
 Mọi domain cũng chạy `auditDomainContent` (`content.test.ts`). Nó tải mọi toà nhà mở và kiểm tra:
 - mọi bài học khai báo trong manifest đều có nội dung;

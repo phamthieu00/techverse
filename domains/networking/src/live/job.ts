@@ -1,11 +1,11 @@
 import type { LocalizedText } from '@techverse/i18n';
-import type { NeedStatus } from './host';
 
 /** Labs and challenges in a network that runs. An objective is a question about its state, not about clicks. */
 
 export interface LiveWorld {
   readonly storming: boolean;
-  readonly hosts: ReadonlyMap<string, { readonly needs: readonly NeedStatus[] }>;
+  /** Per machine, what somebody there wants and whether they get it. */
+  readonly hosts: ReadonlyMap<string, { readonly needs: readonly { readonly need: { readonly id: string }; readonly state: string }[] }>;
 }
 
 export interface Objective<W> {

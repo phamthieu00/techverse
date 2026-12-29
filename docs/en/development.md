@@ -49,6 +49,7 @@ The API is configured from the environment: `API_ADDR`, `DATABASE_URL`, `ALLOWED
 
 - **Simulators** (`domains/networking/src/sim/*.test.ts`): protocol behaviour, numbers and failure modes.
 - **Live networks** (`domains/networking/src/live/*.test.ts`, `domains/networking/src/buildings/{rack-room,network-studio}/**/*.test.ts*`): the rules of the office and the studio, every job solved by its own steps and by other repairs, and the screens.
+- **Device consoles** (`domains/networking/src/buildings/console-hall/**/*.test.ts*`): what each operating system accepts, prints and assumes, where two of them disagree, every job solved by typing, and the screens.
 - **Terminal labs** (`domains/hacking/src/**/*.test.ts`, `domains/devops/src/ops/**/*.test.ts`, `domains/devops/src/buildings/ops-*/**/*.test.ts`): the commands, the cluster, and every job and incident, solved by typing.
 - **System models** (`domains/devops/src/buildings/assembly-hall/**/*.test.ts`): load, limits, cost and failures of whole designs, the generated configuration, and every lab and challenge with several solutions.
 - **Content audits** (`domains/*/src/content.test.ts`): every domain loads all its open buildings and checks them against the contract (see [authoring](domain-authoring.md)).

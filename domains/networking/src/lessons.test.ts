@@ -1,5 +1,9 @@
 import { lessonShape, type Lesson } from '@techverse/domain-contracts';
 import { describe, expect, test } from 'vitest';
+import { lesson as fiveWaysEn } from './buildings/console-hall/lessons/five-ways-to-say-it.en';
+import { lesson as fiveWaysVi } from './buildings/console-hall/lessons/five-ways-to-say-it.vi';
+import { lesson as disagreeEn } from './buildings/console-hall/lessons/where-vendors-disagree.en';
+import { lesson as disagreeVi } from './buildings/console-hall/lessons/where-vendors-disagree.vi';
 import { lesson as dnsRecordsEn } from './buildings/dns-harbor/lessons/dns-records.en';
 import { lesson as dnsRecordsVi } from './buildings/dns-harbor/lessons/dns-records.vi';
 import { lesson as dnsTrustEn } from './buildings/dns-harbor/lessons/dns-trust-and-moves.en';
@@ -77,6 +81,8 @@ const pairs: [name: string, en: Lesson, vi: Lesson][] = [
   ['inside-the-rack', insideTheRackEn, insideTheRackVi],
   ['what-is-an-ip', whatIsAnIpEn, whatIsAnIpVi],
   ['from-room-to-company', roomToCompanyEn, roomToCompanyVi],
+  ['five-ways-to-say-it', fiveWaysEn, fiveWaysVi],
+  ['where-vendors-disagree', disagreeEn, disagreeVi],
 ];
 
 describe.each(pairs)('lesson %s', (_name, en, vi) => {

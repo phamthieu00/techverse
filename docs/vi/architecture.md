@@ -18,8 +18,9 @@ packages/
   ui/                  Design token, thành phần cơ bản, sơ đồ mạng, sơ đồ bậc thang, dòng thời gian, phần soi gói tin
   world-map/           Camera, bộ chi tiết isometric, cảnh đảo, cầu nối, nhãn toà nhà
 domains/
-  networking/          Mười toà nhà trên một bộ mô phỏng gói tin tổng quát, Đài quan sát IPv6, và Phòng Tủ Rack cùng Xưởng Dựng Mạng trên các mạng chạy trực tiếp
-  networking/src/live/ Phần hai toà nhà đó dùng chung: đồng hồ, DHCP, ARP, các máy có nhu cầu, nhiệm vụ
+  networking/          Mười toà nhà trên một bộ mô phỏng gói tin tổng quát, Đài quan sát IPv6, Phòng Tủ Rack cùng Xưởng Dựng Mạng trên các mạng chạy trực tiếp, và Phòng Console
+  networking/src/live/ Phần các mạng chạy trực tiếp dùng chung: đồng hồ, DHCP, ARP, các máy có nhu cầu, nhiệm vụ
+  networking/src/buildings/console-hall/  Console mô phỏng của năm hãng, trên một mô hình chung về ý nghĩa của các cấu hình
   devops linux cloud security backend data ai/   Mỗi đảo tám toà nhà, trên các mô hình nhỏ viết riêng
   devops/src/ops/      Một cluster production mô phỏng, cho hai toà nhà của Boong Vận hành
   devops/src/buildings/assembly-hall/  Mô hình tải, chi phí và hỏng hóc của cả hệ thống, on-prem và trên cloud

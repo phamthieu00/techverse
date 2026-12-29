@@ -88,7 +88,9 @@ export function useJobRun<W extends LiveWorld, S>(options: JobOptions<W, S>): Jo
           <Icon name={finished ? 'check' : 'flag'} size={16} />
           {t(finished ? LIVE.finished : LIVE.yourJob)}
         </h3>
-        <p className="mt-1.5 text-sm leading-relaxed text-ink">{t(finished ? job.debrief : job.brief)}</p>
+        <p className="mt-1.5 text-sm leading-relaxed text-ink">
+          <RichText text={t(finished ? job.debrief : job.brief)} />
+        </p>
         {finished && job.scored && <p className="mt-2 text-[13px] text-ink-dim">{t(LIVE.score, { score, hints: hints.length, broken: run.broken.size })}</p>}
       </section>
       <section>

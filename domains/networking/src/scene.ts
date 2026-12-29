@@ -16,12 +16,16 @@ const osiTower: ScenePart[] = OSI_COLORS.map((color, layer) => ({
   color,
 }));
 
+/** One rack for each manufacturer whose consoles stand in the hall. */
+const CONSOLES = ['#56c7f5', '#ff8a8a', '#8edb7c', '#c3a5ff', '#ffb454'];
+
 const fiber = (points: [number, number][]): ScenePart => ({ type: 'cable', points, color: FIBER, width: 1.8, flow: true });
 
 /**
  * Networking Island: a mountain of routers at the back, a castle for TCP, a
  * harbour where names are resolved, a lighthouse for TLS, a bastion of
- * firewalls and a yard where networks are put together, all wired with fibre.
+ * firewalls, a yard where networks are put together and a hall where they are
+ * configured by hand, all wired with fibre.
  */
 export const scene: IslandScene = {
   base: { radius: 9, style: 'rock', top: '#1f5a66', topAccent: '#2a7a7c', side: '#3b3a73', depth: 7.5 },
@@ -122,11 +126,18 @@ export const scene: IslandScene = {
     { type: 'box', site: 'network-studio', at: [-3.2, 7.35], size: [0.45, 0.4, 0.35], color: '#2f3a70', windows: { rows: 1, cols: 2, color: MINT } },
     { type: 'box', site: 'network-studio', at: [-2.6, 6.8], size: [0.45, 0.4, 0.35], color: '#2f3a70', windows: { rows: 1, cols: 2, color: MINT } },
 
+    // Console Hall: a long hall, and in front of it five racks in the colours of five manufacturers.
+    fiber([[2.0, 5.9], [2.6, 6.6], [3.1, 7.05]]),
+    { type: 'ground', site: 'console-hall', shape: [[2.8, 5.75], [5.1, 5.6], [5.5, 6.7], [4.6, 7.55], [2.75, 7.6]], color: '#2f4a6b' },
+    { type: 'box', site: 'console-hall', at: [3.05, 5.85], size: [2.0, 0.8, 0.95], color: '#3b3f86', roof: { kind: 'gable', color: '#c3a5ff', height: 0.45 }, windows: { rows: 1, cols: 4, color: MINT }, door: true },
+    ...CONSOLES.map((color, index): ScenePart => ({ type: 'box', site: 'console-hall', at: [3.0 + index * 0.44, 7.0], size: [0.3, 0.3, 0.62], color, windows: { rows: 2, cols: 1, color: '#0f1640' } })),
+    { type: 'cable', site: 'console-hall', points: [[3.1, 7.42], [4.1, 7.5], [5.0, 7.3]], color: MINT, width: 1.6, flow: true },
+
     // Network towers and greenery.
     { type: 'mast', at: [-1.35, 6.4], h: 2.2, color: '#cfd8ff', signal: FIBER },
     { type: 'tree', at: [8.1, 1.0], kind: 'pine', color: '#2f8f7f' },
     { type: 'tree', at: [7.9, 1.9], kind: 'pine', color: '#2f8f7f', size: 0.8 },
-    { type: 'tree', at: [3.2, 6.3], kind: 'pine', color: '#2f8f7f' },
+    { type: 'tree', at: [5.9, 5.6], kind: 'pine', color: '#2f8f7f' },
     { type: 'tree', at: [6.9, -3.7], kind: 'pine', color: '#2f8f7f', size: 0.9 },
     { type: 'tree', at: [-0.6, 7.0], kind: 'pine', color: '#2f8f7f', size: 0.8 },
     { type: 'tree', at: [-2.6, 0.6], kind: 'round', color: '#3aa88f' },

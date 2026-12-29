@@ -1,6 +1,6 @@
 # Networking simulator
 
-Ten of the thirteen buildings on Networking Island are backed by a packet simulator in `domains/networking/src/sim`. Subjects it does not cover, such as BGP or IPv6, run on small models in their own buildings. The Rack Room and the Network Studio play no traces at all. Their networks run live, on a core they share: see [the live core](#the-live-core), [the office simulator](#the-office-simulator) and [the network studio](#the-network-studio).
+Ten of the fourteen buildings on Networking Island are backed by a packet simulator in `domains/networking/src/sim`. Subjects it does not cover, such as BGP or IPv6, run on small models in their own buildings. The Rack Room and the Network Studio play no traces at all. Their networks run live, on a core they share: see [the live core](#the-live-core), [the office simulator](#the-office-simulator) and [the network studio](#the-network-studio). The Console Hall computes its network from configurations typed by hand: see [the console hall](#the-console-hall).
 
 The packet simulator is plain TypeScript with no clock and no randomness: the same network and the same calls always produce the same trace. Every packet animation, every table in the inspector and every line of diagnostic output comes from it, not from hand-written scripts.
 
@@ -141,6 +141,55 @@ A `Plan` never changes in place. Every edit returns a new one and reuses the obj
 - **A template**: one entry in `model/templates.ts` whose `build()` puts a plan together from edits and builders.
 - **A job**: a `StudioJob` in `jobs/`, a unit in the manifest and a line in the building's `index.ts`. Its `setup()` returns a plan, each objective asks the running studio a question, and `move` shows one way to get there.
 
+## The console hall
+
+In the Console Hall (`src/buildings/console-hall`) the learner configures devices of five manufacturers on their consoles. What a line does is never written into a job. Every operating system keeps its own configuration in its own form, translates it into a `Box`, a description that knows no manufacturer, and one solver works out what a network of such boxes comes to.
+
+| Module | What it does |
+|---|---|
+| `os/ios*`, `os/vrp*`, `os/junos*`, `os/routeros*`, `os/fortios*` | The five consoles: modes and prompts, commands, messages, defaults, the saved and the running configuration, and `mean()`, which turns a configuration into a `Box` |
+| `os/host.ts` | The command prompt of a computer: `ipconfig`, `ping`, `tracert` and a few more |
+| `cli/grammar.ts` | How a line is read: short words as long as only one fits, `?` for what may come next, Tab |
+| `net/model.ts` | The `Box`: interfaces, VLANs, bundles, addresses, routes, OSPF, BGP, lists, NAT, tunnels, policies |
+| `net/fabric.ts` | Cables, bundles, Spanning Tree and VLANs: which interfaces hear each other, and where a MAC address is learned |
+| `net/routing.ts`, `net/bgp.ts` | Routing tables with the preferences of each manufacturer, OSPF neighbours and their states, BGP with policies |
+| `net/trace.ts` | One packet and its answer from box to box: lists, policies, NAT, tunnels, and where it gets lost |
+| `net/solve.ts` | `new State(net)`: all of this together for one set of configurations and cables |
+| `lab/` | The nine models that may stand on the table, the running lab with its cables and power, and what a console prints without being asked |
+| `jobs/` | Six labs and six challenges |
+
+### No clock
+
+`new State(net)` is a pure function: the same configurations and the same cables always give the same network, and it is the state in which everything has settled. A test can therefore ask what would happen if a cable were pulled, a device failed or the power went, without doing it. Challenges use this: a backup has to take over in that question, and a change that was not saved is missing from it. A running job is a list of typed lines, pulled cables and restarts. After a reload of the page the list is played again.
+
+### Where the manufacturers differ
+
+These differences are what the building teaches, so each of them is part of the model:
+
+- A new trunk carries every VLAN on Cisco, only VLAN 1 on Huawei, and none on Juniper.
+- Cisco's `mode active` speaks LACP, a new Eth-Trunk on Huawei does not until `mode lacp` is set. Then the Cisco side suspends its ports.
+- Cisco runs one Spanning Tree per VLAN and meets the others only in that of VLAN 1.
+- HSRP and VRRP do not hear each other. Junos does not answer a ping to a shared address without `accept-data`.
+- OSPF compares area, mask, timers and MTU, and Junos counts the Ethernet header in its MTU. A neighbour can also be full and still teach no routes, when the two ends disagree about the type of network.
+- A static route beats OSPF on Cisco, on Huawei it is the other way round.
+- What no line of a list mentions is dropped on Cisco and Juniper. It passes in a Huawei `traffic-filter` and in the filter chain of a MikroTik.
+- Junos changes nothing before a `commit`, does not announce routes to an external BGP neighbour without a policy, and announces only routes it uses itself.
+- On a MikroTik source NAT comes before IPsec, so traffic for a tunnel has to be excepted. On a FortiGate a tunnel needs a route and policies in both directions.
+
+### What is simplified in the console hall
+
+- Each console knows the commands its jobs need and what an experienced person tries beside them, not the whole system. A command it does not know is refused with the message of that system. It may exist on the real device.
+- BGP exists on Cisco and Juniper only, OSPF on all but the FortiGate, IPsec on the MikroTik and the FortiGate. There is no IPv6, no port forward from outside, and no VRF. An OSPF area only decides who becomes a neighbour: routes are not treated differently between areas, and there are no area types.
+- Because there is no clock, nothing times out. `commit confirmed` is taken back by a restart, not after its minutes, `reload in` and the safe mode of RouterOS are missing, and a counter never rises.
+- Only one bridge of a MikroTik can have ports. A wrong PFS group stops a tunnel at once, while a real one may come up first and fail when its key is renewed.
+- Nothing is encrypted. The key exchange compares versions, proposals, keys and networks in the order in which a real one fails.
+
+### Adding to it
+
+- **A command**: one row in the table of its operating system, with a pattern and a function that changes the configuration or prints something. What it means for the network belongs in `mean()`.
+- **A difference between manufacturers**: a field of the `Box`, never a question about the manufacturer in `net/`.
+- **A job**: a `consoleJob` in `jobs/`, a unit in the manifest and a line in the building's `index.ts`. The devices start from lines that are typed into them, so a faulty configuration is written the way a colleague would have written it.
+
 ## Tests
 
 `sim/*.test.ts` cover address arithmetic, longest-prefix match, NAT and port forwarding, firewall order and counters, conntrack, TCP sequence numbers and teardown, SYN retransmission timing, DNS chains and failures, TLS validation outcomes and HTTP status codes. Routing Mountain and Firewall Bastion have their own tests that the labs pass with the intended answer and that only the intended fix solves the challenge.
@@ -148,6 +197,8 @@ A `Plan` never changes in place. Every edit returns a new one and reuses the obj
 `live/live.test.ts` checks the shared core. The Rack Room has three test files of its own. `office/world.test.ts` checks the rules: who loses what when a cable goes, VLANs, loops, power. `jobs/jobs.test.ts` checks that no job solves itself, that each one is solved by its own steps even when they are repeated impatiently, and that other repairs count. `view/RackRoom.test.tsx` drags cables, uses the keyboard and works through the screens.
 
 The Network Studio follows the same pattern. `engine/studio.test.ts` checks the rules of the engine, `model/model.test.ts` the edits, builders, templates and files, and `jobs/jobs.test.ts` that no job solves itself, that each one is solved by its own steps, and that other ways count. `view/Workbench.test.tsx` and `view/Rooms.test.tsx` use the screens.
+
+The Console Hall is tested by typing. `os/os.test.ts` puts two manufacturers on one cable and checks what comes of it, and tries every line of the phrase book on its console, `jobs/jobs.test.ts` types the solution of every job and checks that no line is refused, that nothing breaks on the way and that a reload gives the same network, and `view/Room.test.tsx` uses the screens.
 
 Every domain also runs `auditDomainContent` (`content.test.ts`). It loads every open building and checks the following:
 - every unit listed in the manifest has content;
