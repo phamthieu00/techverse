@@ -1,0 +1,148 @@
+/* The network studio: what lives inside its board, where utility classes do not reach. */
+
+.ns-stage {
+  position: relative;
+  height: clamp(340px, 56vh, 680px);
+  overflow: hidden;
+  outline: none;
+  background-color: #080c24;
+  background-image: radial-gradient(circle at 1px 1px, rgb(160 172 255 / 0.17) 1px, transparent 0);
+  /* Fingers on the board push the board. Everywhere beside it they scroll the page. */
+  touch-action: none;
+  overscroll-behavior: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.ns-board { display: block; position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+.ns-board:active { cursor: grabbing; }
+.ns-tool-cable .ns-board, .ns-tool-select .ns-board { cursor: crosshair; }
+.ns-board text { pointer-events: none; }
+.ns-dots { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* The outline keeps names readable where cables run behind them. */
+.ns-name { font: 600 11.5px var(--font-display); fill: #eef0ff; stroke: #080c24; stroke-width: 3.5px; stroke-linejoin: round; paint-order: stroke; }
+.ns-chip { font: 500 10px var(--font-mono); }
+.ns-digits { font-family: var(--font-mono); }
+
+.ns-title { cursor: move; outline: none; font-family: var(--font-display); font-weight: 600; }
+.ns-title:focus-visible > rect { stroke: #ffffff; stroke-width: 2.5; }
+.ns-title:hover > text { fill: #ffffff; }
+
+.ns-device { cursor: move; outline: none; }
+.ns-tool-cable .ns-device { cursor: crosshair; }
+.ns-tool-select .ns-device { cursor: pointer; }
+.ns-plate { fill: transparent; stroke: transparent; stroke-width: 2; }
+.ns-device:hover .ns-plate { fill: rgb(79 209 255 / 0.07); }
+.ns-chosen .ns-plate { fill: rgb(79 209 255 / 0.13); stroke: #4fd1ff; }
+.ns-device:focus-visible .ns-plate { stroke: #ffffff; stroke-width: 3; }
+.ns-device .ns-yes { fill: rgb(125 249 201 / 0.16); stroke: #7df9c9; stroke-width: 3; }
+.ns-device .ns-no { fill: rgb(255 107 107 / 0.16); stroke: #ff6b6b; stroke-width: 3; stroke-dasharray: 5 5; }
+
+/* The handle comes out when somebody is near. */
+.ns-handle { cursor: crosshair; opacity: 0; }
+.ns-device:hover .ns-handle, .ns-device:focus-visible .ns-handle, .ns-chosen .ns-handle { opacity: 1; }
+.ns-tool-cable .ns-handle, .ns-tool-select .ns-handle { display: none; }
+
+/* A cable is thin, but the place to click on is not. */
+.ns-grab { stroke: transparent; stroke-width: 15; pointer-events: stroke; cursor: pointer; }
+.ns-grab ~ * { pointer-events: none; }
+.ns-grab:hover ~ path { filter: brightness(1.35); }
+.ns-tool-cable .ns-grab { pointer-events: none; }
+.ns-loose { filter: drop-shadow(0 0 4px #7df9c9); }
+.ns-band { fill: rgb(79 209 255 / 0.1); stroke: #4fd1ff; stroke-width: 1.5; stroke-dasharray: 5 4; pointer-events: none; }
+
+.ns-pulse { animation: ns-pulse 1.1s ease-in-out infinite; }
+.ns-turn { animation: ns-turn 2.4s linear infinite; }
+@keyframes ns-pulse { 50% { opacity: 0.4; } }
+@keyframes ns-turn { to { transform: rotate(360deg); } }
+
+.ns-bubble {
+  position: absolute;
+  width: max-content;
+  max-width: 200px;
+  padding: 5px 9px;
+  border-radius: 11px;
+  border: 1px solid #4fd1ff;
+  background: rgb(9 13 40 / 0.95);
+  color: #eef0ff;
+  font-size: 11.5px;
+  line-height: 1.35;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.5);
+  animation: ns-say 0.22s ease-out;
+}
+.ns-bubble-good { border-color: #3ddc97; }
+.ns-bubble-warn { border-color: #ffd166; }
+.ns-bubble-bad { border-color: #ff6b6b; }
+@keyframes ns-say { from { opacity: 0; translate: 0 6px; } }
+
+/* --- The strip of devices --------------------------------------------------- */
+
+.ns-strip { display: flex; align-items: stretch; border-bottom: 1px solid var(--color-line); background: rgb(6 9 24 / 0.35); }
+.ns-tiles { display: flex; flex: 1; min-width: 0; gap: 6px; padding: 6px 8px 7px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #39427d transparent; }
+.ns-group { display: flex; flex: 1 0 auto; flex-wrap: nowrap; gap: 2px; position: relative; padding-top: 15px; }
+.ns-group > p { position: absolute; left: 4px; top: 0; font-size: 10px; line-height: 13px; font-weight: 600; white-space: nowrap; color: var(--color-ink-mute); }
+.ns-group + .ns-group { padding-left: 6px; border-left: 1px solid var(--color-line); }
+.ns-group + .ns-group > p { left: 10px; }
+.ns-tile {
+  display: flex;
+  /* The width as well: it is what the group measures itself by. */
+  flex: 1 0 45px;
+  width: 45px;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 64px;
+  min-height: 60px;
+  padding: 3px 1px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--color-ink-dim);
+  font-size: 10px;
+  line-height: 1.1;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ns-tile span { text-align: center; white-space: pre-line; }
+.ns-tile:hover { border-color: rgb(79 209 255 / 0.6); color: var(--color-ink); background: rgb(29 36 99 / 0.7); }
+.ns-amount { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 12px; border-left: 1px solid var(--color-line); }
+.ns-amount label { font-size: 10px; line-height: 13px; font-weight: 600; text-align: center; color: var(--color-ink-mute); }
+.ns-amount input { width: 44px; height: 32px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-night-950); color: var(--color-ink); font: 500 14px var(--font-mono); text-align: center; appearance: textfield; -moz-appearance: textfield; }
+/* There are proper buttons beside it. */
+.ns-amount input::-webkit-inner-spin-button, .ns-amount input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+/* On a phone the row is pushed sideways, and a tile that is cut off in the middle says so. */
+@media (max-width: 639px) {
+  .ns-tiles { padding-inline: 8px; scrollbar-width: none; }
+  .ns-tile { flex-basis: 58px; width: 58px; }
+  .ns-amount { padding-inline: 8px; }
+}
+.ns-ghost {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transform: translate(-32px, -24px);
+  pointer-events: none;
+  font: 700 14px var(--font-display);
+  filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.6));
+}
+
+/* --- Full screen ------------------------------------------------------------ */
+
+.ns-full { display: flex; flex-direction: column; gap: 12px; }
+.ns-full .ns-left { display: contents; }
+.ns-full .ns-card-board { display: flex; flex-direction: column; flex: 1; min-height: max(420px, 64dvh); margin: 0; }
+.ns-full .ns-middle { flex: 1; min-height: 0; }
+.ns-full .ns-stage { height: 100%; }
+.ns-full .ns-list, .ns-full .ns-side { flex: none; max-height: 34%; margin: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* With room beside the board the forms go under the panel, and the board gets all the height there is. */
+@media (min-width: 1280px) {
+  .ns-full { display: grid; grid-template-columns: minmax(0, 1fr) 372px; grid-template-rows: minmax(0, 1fr) auto; }
+  .ns-full .ns-card-board { grid-area: 1 / 1 / 3 / 2; min-height: 0; }
+  .ns-full .ns-side { grid-area: 1 / 2 / 2 / 3; max-height: none; }
+  .ns-full .ns-list { grid-area: 2 / 2 / 3 / 3; max-height: 46dvh; }
+}
+
+.ns-still *, .ns-still *::before { animation: none !important; transition: none !important; }

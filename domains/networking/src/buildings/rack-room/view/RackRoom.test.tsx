@@ -282,7 +282,8 @@ describe('experiments', () => {
     expect(cableBetween('panel:1', 'acc1:1')).not.toBeNull();
   });
 
-  it('is complete when every one of them was tried', () => {
+  // Four minutes in the office, drawn frame by frame: too long for the usual limit on a busy computer.
+  it('is complete when every one of them was tried', { timeout: 30_000 }, () => {
     const onComplete = start();
     for (const experiment of EXPERIMENTS) {
       fireEvent.click(button(experiment.title.en));

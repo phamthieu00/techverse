@@ -1,11 +1,9 @@
-import { useState, type ReactNode } from 'react';
 import { useT, type LocalizedText } from '@techverse/i18n';
-import { Badge, Button, cx, Icon, RichText, Segmented } from '@techverse/ui';
-import { formatIp, maskOf, parseIp } from '../../../sim/addr';
-import { POLICY, WHY, type Host } from '../office/endpoints';
-import { deviceOf, DEVICES, gatewayOf, IP, isSwitch, POE_BUDGET, portLabel, portName, portSpec, VLAN_IDS, VLANS, type DeviceId, type PortMode, type PortRef, type SwitchId, type VlanId } from '../office/hardware';
-import { sameNetwork } from '../office/packets';
-import type { Addressing } from '../office/setup';
+import { Badge, Button, cx, Icon, RichText } from '@techverse/ui';
+import { sameNetwork } from '../../../live/packets';
+import { AddressCard, AddressForm, Block, Fact, Needs, Ping } from '../../../live/parts';
+import { POLICY } from '../office/endpoints';
+import { deviceOf, DEVICES, gatewayOf, IP, isSwitch, POE_BUDGET, portLabel, portName, portSpec, VLAN_IDS, VLANS, type DeviceId, type PortMode, type PortRef, type SwitchId } from '../office/hardware';
 import type { World } from '../office/world';
 import type { Focus } from './Gear';
 import { LAMP_COLOR, LAMP_TEXT, modeText, shortName, TEXT } from './text';
@@ -21,31 +19,16 @@ interface InspectorProps {
   onPull(port: PortRef): void;
 }
 
-function Block({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="border-t border-line pt-3">
-      <h4 className="font-display text-[13px] font-semibold text-ink">{title}</h4>
-      <div className="mt-1.5 text-[13px] leading-relaxed text-ink-dim">{children}</div>
-    </section>
-  );
-}
-
-function Fact({ name, mono = true, children }: { name: string; mono?: boolean; children: ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 py-0.5">
-      <dt className="flex-none text-ink-mute">{name}</dt>
-      <dd className={cx('min-w-0 text-right text-ink [overflow-wrap:anywhere]', mono && 'font-mono text-xs')}>{children}</dd>
-    </div>
-  );
-}
-
 /** Whose MAC address this is. People remember names. */
 function nameOfMac(mac: string): LocalizedText | null {
   const found = Object.values(DEVICES).find((entry) => entry.mac === mac);
   return found ? shortName(found.id) : null;
 }
 
-const vlanOf = (ip: string): VlanId | undefined => VLAN_IDS.find((vlan) => sameNetwork(ip, gatewayOf(vlan), 24));
+function colorOf(ip: string): string | undefined {
+  const vlan = VLAN_IDS.find((id) => sameNetwork(ip, gatewayOf(id), 24));
+  return vlan && VLANS[vlan].color;
+}
 
 function PortCard({ world, port, held, act, onHold, onPlug, onPull }: Omit<InspectorProps, 'focus'> & { port: PortRef }) {
   const t = useT();
@@ -106,176 +89,6 @@ function PortCard({ world, port, held, act, onHold, onPlug, onPull }: Omit<Inspe
         </div>
       )}
     </section>
-  );
-}
-
-/** The address taken apart: which half everyone here shares, and which half is only this machine. */
-function AddressCard({ host }: { host: Host }) {
-  const t = useT();
-  const { address } = host;
-  if (address.state !== 'bound') {
-    const text = address.state === 'self' ? address.ip : address.state === 'conflict' ? t(TEXT.conflict, { ip: address.ip }) : address.state === 'checking' ? t(TEXT.checking, { ip: address.ip }) : t(address.state === 'asking' ? TEXT.asking : TEXT.noAddress);
-    return (
-      <Block title={t(TEXT.address)}>
-        <p className={cx('font-mono text-[15px]', address.state === 'self' || address.state === 'conflict' ? 'text-bad' : 'text-warn')}>{text}</p>
-        {address.state === 'self' && <p className="mt-1">{t(TEXT.bySelf)}</p>}
-        {address.state === 'conflict' && <p className="mt-1">{t(TEXT.takenBy, { mac: `${address.holder}${nameOfMac(address.holder) ? ` (${t(nameOfMac(address.holder) as LocalizedText)})` : ''}` })}</p>}
-        <dl className="mt-1">
-          <Fact name={t(TEXT.mac)}>{host.mac}</Fact>
-        </dl>
-      </Block>
-    );
-  }
-  const { ip, prefix, gateway, dns, by, server } = address;
-  const cut = ip.lastIndexOf('.');
-  const [network, machine] = [ip.slice(0, cut), ip.slice(cut + 1)];
-  const vlan = vlanOf(ip);
-  return (
-    <Block title={t(TEXT.address)}>
-      <p className="flex font-mono text-lg leading-tight">
-        <span className="text-center">
-          <span style={{ color: vlan ? VLANS[vlan].color : '#eef0ff' }}>{network}.</span>
-          <span className="block text-[10px] text-ink-mute">{t(TEXT.network)}</span>
-        </span>
-        <span className="text-center">
-          <span className="font-bold text-ink">{machine}</span>
-          <span className="block text-[10px] text-ink-mute">{t(TEXT.machine)}</span>
-        </span>
-      </p>
-      {prefix === 24 && <p className="mt-1.5">{t(TEXT.networkPart, { network: `${network}.x`, host: machine })}</p>}
-      <dl className="mt-1.5">
-        <Fact name={t(TEXT.mask)}>
-          {formatIp(maskOf(prefix))} (/{prefix})
-        </Fact>
-        <Fact name={t(TEXT.gateway)}>{gateway}</Fact>
-        <Fact name={t(TEXT.dns)}>{dns}</Fact>
-        <Fact name={t(TEXT.mac)}>{host.mac}</Fact>
-        <Fact name={t(TEXT.source)} mono={false}>
-          {by === 'dhcp' ? t(TEXT.byDhcp, { server: server ?? '' }) : t(TEXT.byHand)}
-        </Fact>
-      </dl>
-    </Block>
-  );
-}
-
-function Needs({ host }: { host: Host }) {
-  const t = useT();
-  if (host.needs.length === 0) return null;
-  return (
-    <Block title={t(TEXT.needs)}>
-      <ul className="space-y-1.5">
-        {host.needs.map(({ need, state, why }) => (
-          <li key={need.id}>
-            <span className="flex items-center gap-2 text-ink">
-              <Icon name={state === 'ok' ? 'check' : state === 'bad' ? 'close' : 'clock'} size={14} className={state === 'ok' ? 'text-good' : state === 'bad' ? 'text-bad' : 'text-ink-mute'} />
-              {t(need.label)}: {t(state === 'ok' ? TEXT.fine : state === 'bad' ? TEXT.broken : host.address.state === 'none' ? TEXT.idle : TEXT.trying)}
-              <span className="ml-auto font-mono text-[11px] text-ink-mute">{need.name ?? need.ip}</span>
-            </span>
-            {state === 'bad' && why && <p className="pl-[22px]">{t(WHY[why])}</p>}
-          </li>
-        ))}
-      </ul>
-    </Block>
-  );
-}
-
-function Ping({ world, host, act }: { world: World; host: Host; act: InspectorProps['act'] }) {
-  const t = useT();
-  const { id } = host.spec;
-  const [target, setTarget] = useState<string>(IP.printer);
-  const [bad, setBad] = useState(false);
-  if (host.address.state !== 'bound') return null;
-  const quick: { ip: string; name: LocalizedText }[] = [
-    { ip: host.address.gateway, name: TEXT.gateway },
-    { ip: IP.printer, name: TEXT.printer },
-    { ip: IP.server, name: TEXT.server },
-    { ip: IP.website, name: TEXT.website },
-  ];
-  const send = () => {
-    setBad(parseIp(target.trim()) === null);
-    if (parseIp(target.trim()) !== null) act(() => world.ping(id, target.trim()));
-  };
-  const sent = world.pings.filter((ping) => ping.from === id).slice(-3).reverse();
-  return (
-    <Block title={t(TEXT.ping)}>
-      <form
-        className="flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          send();
-        }}
-      >
-        <input value={target} onChange={(event) => setTarget(event.target.value)} aria-label={t(TEXT.pingTarget)} aria-invalid={bad} spellCheck={false} inputMode="decimal" className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-night-950 px-2 font-mono text-xs text-ink" />
-        <Button size="sm" type="submit">
-          {t(TEXT.ping)}
-        </Button>
-      </form>
-      <div className="mt-1.5 flex flex-wrap gap-1">
-        {quick.map(({ ip, name }) => (
-          <button key={name.en} type="button" onClick={() => setTarget(ip)} className={cx('rounded-full border px-2 py-0.5 text-[11px] transition-colors', target === ip ? 'border-fiber/70 text-fiber' : 'border-line text-ink-mute hover:text-ink')}>
-            {t(name)}
-          </button>
-        ))}
-      </div>
-      {bad && <p className="mt-1.5 text-bad">{t(TEXT.badAddress)}</p>}
-      <ul className="mt-1.5 space-y-0.5" aria-live="polite">
-        {sent.map((ping) => (
-          <li key={ping.id} className="text-xs">
-            <span className="font-mono text-ink">{ping.to}</span> <span className={ping.state === 'ok' ? 'text-good' : ping.state === 'lost' ? 'text-bad' : 'text-ink-mute'}>{ping.state === 'ok' ? t(TEXT.pingOk) : ping.state === 'sent' ? t(TEXT.pingSent) : ping.why ? t(WHY[ping.why]) : ''}</span>
-          </li>
-        ))}
-      </ul>
-    </Block>
-  );
-}
-
-const FIELDS = [
-  ['ip', TEXT.address],
-  ['gateway', TEXT.gateway],
-  ['dns', TEXT.dns],
-] as const;
-
-function AddressForm({ world, id, act }: { world: World; id: DeviceId; act: InspectorProps['act'] }) {
-  const t = useT();
-  const current = world.addressing(id);
-  const [mode, setMode] = useState<Addressing['mode']>(current.mode);
-  const [values, setValues] = useState(current.mode === 'static' ? { ip: current.ip, gateway: current.gateway, dns: current.dns } : { ip: '192.168.10.', gateway: '192.168.10.1', dns: IP.server as string });
-  const [wrong, setWrong] = useState<string | null>(null);
-
-  const apply = () => {
-    const broken = FIELDS.find(([key]) => parseIp(values[key].trim()) === null);
-    setWrong(broken ? broken[0] : null);
-    if (!broken) act(() => world.setAddressing(id, { mode: 'static', prefix: 24, ip: values.ip.trim(), gateway: values.gateway.trim(), dns: values.dns.trim() }));
-  };
-  const choose = (next: Addressing['mode']) => {
-    setMode(next);
-    setWrong(null);
-    if (next === 'dhcp' && current.mode !== 'dhcp') act(() => world.setAddressing(id, { mode: 'dhcp' }));
-  };
-  return (
-    <Block title={t(TEXT.settings)}>
-      <Segmented size="sm" label={t(TEXT.settings)} value={mode} onChange={choose} options={[{ value: 'dhcp', label: t(TEXT.automatic) }, { value: 'static', label: t(TEXT.manual) }]} />
-      {mode === 'static' && (
-        <form
-          className="mt-2 space-y-1.5"
-          onSubmit={(event) => {
-            event.preventDefault();
-            apply();
-          }}
-        >
-          {FIELDS.map(([key, label]) => (
-            <label key={key} className="flex items-center gap-2">
-              <span className="w-24 flex-none text-ink-mute">{t(label)}</span>
-              <input value={values[key]} onChange={(event) => setValues({ ...values, [key]: event.target.value })} aria-invalid={wrong === key} spellCheck={false} inputMode="decimal" className={cx('h-8 min-w-0 flex-1 rounded-lg border bg-night-950 px-2 font-mono text-xs text-ink', wrong === key ? 'border-bad' : 'border-line')} />
-            </label>
-          ))}
-          {wrong && <p className="text-bad" role="alert">{t(TEXT.badAddress)}</p>}
-          <Button size="sm" type="submit" variant="primary">
-            {t(TEXT.apply)}
-          </Button>
-        </form>
-      )}
-    </Block>
   );
 }
 
@@ -470,10 +283,23 @@ export function Inspector(props: InspectorProps) {
         </p>
       </header>
       {host && <Needs host={host} />}
-      {host && <AddressCard host={host} />}
+      {host && <AddressCard address={host.address} mac={host.mac} colorOf={colorOf} nameOfMac={nameOfMac} />}
       {port ? <PortCard {...props} port={port} /> : spec.ports.length > 1 && <p className="text-xs text-ink-mute">{t(TEXT.otherPorts)}</p>}
-      {SETTABLE.includes(device) && <AddressForm key={`form-${device}`} world={world} id={device} act={act} />}
-      {host && <Ping key={`ping-${device}`} world={world} host={host} act={act} />}
+      {SETTABLE.includes(device) && <AddressForm key={`form-${device}`} current={world.addressing(device)} suggest={{ ip: '192.168.10.', gateway: '192.168.10.1', dns: IP.server }} onApply={(addressing) => act(() => world.setAddressing(device, addressing))} />}
+      {host?.address.state === 'bound' && (
+        <Ping
+          key={`ping-${device}`}
+          first={IP.printer}
+          quick={[
+            { ip: host.address.gateway, name: TEXT.gateway },
+            { ip: IP.printer, name: TEXT.printer },
+            { ip: IP.server, name: TEXT.server },
+            { ip: IP.website, name: TEXT.website },
+          ]}
+          sent={world.pings.filter((ping) => ping.from === device).slice(-3).reverse()}
+          onPing={(to) => act(() => world.ping(device, to))}
+        />
+      )}
       {neighbours.length > 0 && (
         <Block title={t(TEXT.neighbours)}>
           <dl>

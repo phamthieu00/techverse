@@ -8,7 +8,7 @@
 
 Đọc về TCP là một chuyện. Tự tay rút dây mạng rồi xem ai rớt mạng lại là chuyện khác. TECHVERSE biến các chủ đề kỹ thuật thành một thế giới để khám phá: mỗi lĩnh vực là một hòn đảo trên cùng một bản đồ được vẽ minh hoạ. Hãy bay tới một hòn đảo, bước vào một toà nhà và học bằng cách xem các hệ thống vận hành, rồi cố tình làm hỏng chúng. Mỗi toà nhà dạy qua lý thuyết, một bài trực quan từng bước, một phòng lab thực hành và một thử thách xử lý sự cố. Không cần tài khoản, không cần cài đặt: bản demo chạy hoàn toàn trong trình duyệt.
 
-- **Đảo Mạng máy tính** có mười hai toà nhà. Lộ trình bắt đầu ở **Phòng Tủ Rack**, tủ mạng của một công ty nhỏ: kéo dây cắm vào, rút dây ra, và xem ai nhận được địa chỉ IP, ai rớt mạng. Các toà còn lại bao quát các tầng OSI, TCP, UDP, DNS, HTTP, định tuyến và NAT, TLS, tường lửa, cân bằng tải, mạng trong Linux và IPv6, phần lớn xây trên một bộ mô phỏng gói tin tất định. Mọi gói tin bạn thấy di chuyển đều được tính toán thật.
+- **Đảo Mạng máy tính** có mười ba toà nhà. Lộ trình bắt đầu ở **Phòng Tủ Rack**, tủ mạng của một công ty nhỏ: kéo dây cắm vào, rút dây ra, và xem ai nhận được địa chỉ IP, ai rớt mạng. Ngay bên cạnh là **Xưởng Dựng Mạng**: tự tay lắp mạng của riêng bạn, từ một phòng ban tới một công ty có nhiều chi nhánh, bằng bao nhiêu router, switch và laptop tuỳ thích, và mạng chạy ngay trong lúc bạn lắp. Các toà còn lại bao quát các tầng OSI, TCP, UDP, DNS, HTTP, định tuyến và NAT, TLS, tường lửa, cân bằng tải, mạng trong Linux và IPv6, phần lớn xây trên một bộ mô phỏng gói tin tất định. Mọi gói tin bạn thấy di chuyển đều được tính toán thật.
 - **DevOps, Linux, Cloud, Bảo mật, Backend, Dữ liệu và AI** mỗi đảo có tám toà nhà, nơi lý thuyết, trực quan, lab và thử thách đi cùng nhau, từ nhập môn tới chuyên sâu. Mỗi đảo có cảnh riêng và các mô hình mô phỏng nhỏ của riêng mình.
 - **Boong Vận hành** trên đảo DevOps đặt bạn trước terminal của một cluster production mô phỏng: bảy máy, một cửa hàng trực tuyến và khách hàng của nó. Luyện `docker`, `kubectl` và `helm` qua chín bài lab và một thử thách, rồi vào ca trực với 32 sự cố, từ một bản phát hành bị treo tới một control plane ngừng ra quyết định.
 - **Đảo Hacking** dạy mỗi đòn tấn công cùng với biện pháp chặn nó: trinh sát, phishing, lỗ hổng web, mật khẩu, leo thang đặc quyền, Active Directory và phát hiện xâm nhập. Trong **Phòng Hacker**, một căn phòng 3D có terminal gõ lệnh được, bạn đột nhập một công ty mô phỏng nhỏ, rồi đổi phe và vá chính những gì mình vừa lợi dụng. Không gì bạn gõ rời khỏi trình duyệt.
@@ -18,7 +18,7 @@
 
 ## Nhìn vào bên trong
 
-| ![Đảo Mạng máy tính với mười hai toà nhà](docs/images/island.jpg) | ![Tủ rack nối dây tới các bàn làm việc trong văn phòng](docs/images/rack.jpg) |
+| ![Đảo Mạng máy tính với mười ba toà nhà](docs/images/island.jpg) | ![Tủ rack nối dây tới các bàn làm việc trong văn phòng](docs/images/rack.jpg) |
 |---|---|
 | **Bay tới một hòn đảo** và chọn toà nhà | **Phòng Tủ Rack**: đấu dây cho một văn phòng nhỏ và xem gói tin chạy |
 | ![Căn phòng 3D có terminal và màn hình sơ đồ mạng](docs/images/hacker.jpg) | ![Phòng vận hành 3D có terminal và bảng theo dõi cluster](docs/images/ops.jpg) |

@@ -48,6 +48,7 @@ The API is configured from the environment: `API_ADDR`, `DATABASE_URL`, `ALLOWED
 ## Tests
 
 - **Simulators** (`domains/networking/src/sim/*.test.ts`): protocol behaviour, numbers and failure modes.
+- **Live networks** (`domains/networking/src/live/*.test.ts`, `domains/networking/src/buildings/{rack-room,network-studio}/**/*.test.ts*`): the rules of the office and the studio, every job solved by its own steps and by other repairs, and the screens.
 - **Terminal labs** (`domains/hacking/src/**/*.test.ts`, `domains/devops/src/ops/**/*.test.ts`, `domains/devops/src/buildings/ops-*/**/*.test.ts`): the commands, the cluster, and every job and incident, solved by typing.
 - **Content audits** (`domains/*/src/content.test.ts`): every domain loads all its open buildings and checks them against the contract (see [authoring](domain-authoring.md)).
 - **Platform** (`packages/*/src/*.test.ts`): trace builder, player reducer, lab lifecycle and configuration, event bus and event validation, progress merge rules, camera maths, callout layout, sync client.

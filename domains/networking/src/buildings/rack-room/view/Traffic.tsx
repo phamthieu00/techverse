@@ -1,8 +1,8 @@
 import { useImperativeHandle, useRef, type Ref } from 'react';
+import { CARGO, cargoOf, isAnswer } from '../../../live/cargo';
 import type { PortRef } from '../office/hardware';
 import type { World } from '../office/world';
 import { whereIs } from './geometry';
-import { CARGO, cargoOf, isAnswer } from './text';
 
 export interface TrafficHandle {
   /** Puts every dot and every blinking light where it belongs at this moment. */

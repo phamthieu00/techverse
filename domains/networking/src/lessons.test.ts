@@ -22,6 +22,8 @@ import { lesson as balancingEn } from './buildings/load-balancer-plaza/lessons/b
 import { lesson as balancingVi } from './buildings/load-balancer-plaza/lessons/balancing-fundamentals.vi';
 import { lesson as steeringEn } from './buildings/load-balancer-plaza/lessons/steering-between-sites.en';
 import { lesson as steeringVi } from './buildings/load-balancer-plaza/lessons/steering-between-sites.vi';
+import { lesson as roomToCompanyEn } from './buildings/network-studio/lessons/from-room-to-company.en';
+import { lesson as roomToCompanyVi } from './buildings/network-studio/lessons/from-room-to-company.vi';
 import { lesson as layersEn } from './buildings/osi-gatehouse/lessons/layers-and-encapsulation.en';
 import { lesson as layersVi } from './buildings/osi-gatehouse/lessons/layers-and-encapsulation.vi';
 import { lesson as latencyEn } from './buildings/osi-gatehouse/lessons/where-latency-comes-from.en';
@@ -74,6 +76,7 @@ const pairs: [name: string, en: Lesson, vi: Lesson][] = [
   ['ipv6-essentials', ipv6En, ipv6Vi],
   ['inside-the-rack', insideTheRackEn, insideTheRackVi],
   ['what-is-an-ip', whatIsAnIpEn, whatIsAnIpVi],
+  ['from-room-to-company', roomToCompanyEn, roomToCompanyVi],
 ];
 
 describe.each(pairs)('lesson %s', (_name, en, vi) => {

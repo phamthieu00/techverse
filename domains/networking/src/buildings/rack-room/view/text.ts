@@ -1,9 +1,13 @@
 import { L, type LocalizedText } from '@techverse/i18n';
+import type { Cargo } from '../../../live/cargo';
+import { same } from '../../../live/parts';
+import { LIVE } from '../../../live/text';
 import { DEVICES, VLANS, type DeviceId, type PortMode } from '../office/hardware';
-import type { Packet } from '../office/packets';
 import type { Lamp, World } from '../office/world';
 
 export const TEXT = {
+  ...LIVE,
+
   scene: L('The rack and the office. Drag from one hole to another to plug a cable in, drag a plugged end away to pull it out.', 'Tủ rack và văn phòng. Kéo từ lỗ này sang lỗ khác để cắm dây, kéo đầu dây ra ngoài để rút.'),
   play: L('Go on', 'Chạy tiếp'),
   pause: L('Pause', 'Tạm dừng'),
@@ -12,8 +16,6 @@ export const TEXT = {
   dark: L('Power cut', 'Cúp điện'),
   calm: L('Everyone can work', 'Ai cũng làm việc được'),
   trouble: L('In trouble: {count}', 'Đang trục trặc: {count}'),
-  legend: L('What the dots carry', 'Chấm sáng chở gì'),
-  legendAnswer: L('hollow: an answer', 'chấm rỗng: câu trả lời'),
   breaker: L('Breaker', 'Cầu dao'),
   breakerOff: L('Cut the power of the building', 'Ngắt điện cả toà nhà'),
   breakerOn: L('Switch the power back on', 'Đóng điện trở lại'),
@@ -44,41 +46,8 @@ export const TEXT = {
   vlan: L('VLAN of this port', 'VLAN của cổng này'),
   trunk: L('Trunk: all VLANs, each frame with a tag', 'Trunk: mọi VLAN, mỗi khung tin có nhãn'),
 
-  address: L('IP address', 'Địa chỉ IP'),
-  network: L('network', 'mạng'),
-  machine: L('machine', 'máy'),
-  mask: L('Subnet mask', 'Subnet mask'),
-  gateway: L('Gateway', 'Gateway'),
-  dns: L('DNS server', 'Máy chủ DNS'),
-  mac: L('MAC address', 'Địa chỉ MAC'),
-  source: L('Where from', 'Từ đâu ra'),
-  byDhcp: L('given out by {server} (DHCP)', '{server} cấp (DHCP)'),
-  byHand: L('typed in by hand', 'gõ tay'),
-  bySelf: L('made up by the machine itself, because no DHCP server answered', 'máy tự đặt, vì không có máy chủ DHCP nào trả lời'),
-  noAddress: L('none', 'chưa có'),
-  asking: L('asking for one…', 'đang xin…'),
-  checking: L('is {ip} free?', '{ip} có ai dùng chưa?'),
-  conflict: L('{ip} is taken', '{ip} đã có người dùng'),
-  takenBy: L('It belongs to {mac}.', 'Nó thuộc về {mac}.'),
-  networkPart: L('{network} is the network, the same for everyone in this VLAN. {host} is this one machine.', '{network} là phần mạng, giống nhau cho mọi máy trong VLAN này. {host} là riêng máy này.'),
   neighbours: L('Neighbours it knows (ARP)', 'Hàng xóm nó đã biết (ARP)'),
 
-  needs: L('What it needs', 'Nó cần gì'),
-  fine: L('working', 'đang chạy'),
-  broken: L('not working', 'đang hỏng'),
-  trying: L('trying…', 'đang thử…'),
-  idle: L('not connected yet', 'chưa nối mạng'),
-
-  settings: L('Address setting', 'Cách đặt địa chỉ'),
-  automatic: L('Automatic (DHCP)', 'Tự động (DHCP)'),
-  manual: L('By hand', 'Tự đặt'),
-  apply: L('Apply', 'Áp dụng'),
-  badAddress: L('That is not an IPv4 address: four numbers from 0 to 255, with dots between them.', 'Đó không phải địa chỉ IPv4: phải là bốn số từ 0 đến 255, cách nhau bằng dấu chấm.'),
-
-  ping: L('Ping', 'Ping'),
-  pingTarget: L('Address to ping', 'Địa chỉ cần ping'),
-  pingOk: L('answered', 'có trả lời'),
-  pingSent: L('waiting…', 'đang chờ…'),
   website: L('a website', 'một trang web'),
   printer: L('printer', 'máy in'),
   server: L('server', 'máy chủ'),
@@ -121,23 +90,8 @@ export const TEXT = {
   drainNote: L('During a power cut the battery drains 30 times faster than in real life, so that you can watch it.', 'Khi cúp điện, pin tụt nhanh gấp 30 lần ngoài đời để bạn kịp nhìn thấy.'),
 
   pick: L('Click anything in the picture: a machine, a port, a plug.', 'Bấm vào bất cứ thứ gì trong hình: máy, cổng, phích điện.'),
-  logEmpty: L('Nothing has happened yet.', 'Chưa có chuyện gì xảy ra.'),
-  logName: L('What has happened', 'Chuyện đã xảy ra'),
 
-  yourJob: L('Your job', 'Việc của bạn'),
-  finished: L('Done', 'Hoàn thành'),
-  objectives: L('To do', 'Cần làm'),
-  tickets: L('All of these have to be true at the same time.', 'Tất cả những điều này phải đúng cùng một lúc.'),
-  done: L('done', 'xong'),
-  hint: L('Give me a hint', 'Cho tôi một gợi ý'),
-  show: L('Do this step for me', 'Làm giúp tôi bước này'),
-  cost: L('Every hint costs points.', 'Mỗi gợi ý đều bị trừ điểm.'),
-  broke: L('Broken on the way: {count}', 'Đã làm hỏng thêm: {count}'),
-  score: L('Score {score} of 100. Hints: {hints}. Things broken on the way: {broken}.', 'Điểm {score}/100. Gợi ý: {hints}. Làm hỏng thêm: {broken}.'),
-  restart: L('Start over', 'Làm lại từ đầu'),
   restartAsk: L('Put the rack back the way it was and forget what you did?', 'Đưa tủ rack về như ban đầu và bỏ hết những gì bạn đã làm?'),
-  restartYes: L('Yes, start over', 'Đồng ý, làm lại'),
-  restartNo: L('Keep going', 'Làm tiếp'),
 
   guessFirst: L('Guess first. Then we do it and watch.', 'Hãy đoán trước. Rồi ta làm thật và xem.'),
   run: L('Do it', 'Làm thử'),
@@ -179,26 +133,13 @@ export function modeText(mode: PortMode): LocalizedText {
   return mode === 'trunk' ? TEXT.trunk : L(`VLAN ${mode}: ${VLANS[mode].name.en}`, `VLAN ${mode}: ${VLANS[mode].name.vi}`);
 }
 
-export type Cargo = 'arp' | 'dhcp' | 'dns' | 'web' | 'print' | 'voice' | 'video' | 'ping' | 'error';
-export const CARGO: Record<Cargo, { color: string; name: LocalizedText }> = {
-  dhcp: { color: '#ff8ad1', name: L('asking for an address (DHCP)', 'xin địa chỉ (DHCP)') },
-  arp: { color: '#ffd166', name: L('looking for a neighbour (ARP)', 'tìm hàng xóm (ARP)') },
-  dns: { color: '#7df9c9', name: L('looking up a name (DNS)', 'hỏi tên miền (DNS)') },
-  web: { color: '#4fd1ff', name: L('web', 'web') },
-  print: { color: '#c4a1ff', name: L('printing', 'in ấn') },
-  voice: { color: '#8be36b', name: L('voice', 'cuộc gọi') },
-  video: { color: '#ff9a3d', name: L('video', 'hình camera') },
-  ping: { color: '#ffffff', name: L('ping', 'ping') },
-  error: { color: '#ff6b6b', name: L('refusal', 'báo lỗi') },
-};
-export const cargoOf = (packet: Packet): Cargo => (packet.kind !== 'ip' ? packet.kind : packet.op === 'error' ? 'error' : packet.app);
-export const isAnswer = (packet: Packet): boolean => (packet.kind === 'dhcp' ? packet.op === 'offer' || packet.op === 'ack' : packet.op === 'reply' || packet.op === 'error');
+/** The kinds of traffic there are in this office, for the legend. */
+export const RACK_CARGO: readonly Cargo[] = ['dhcp', 'arp', 'dns', 'web', 'print', 'voice', 'video', 'ping', 'error'];
 
 /** What stands on the chip under a device. */
 export function addressText(world: World, id: DeviceId): { text: LocalizedText; tone: 'good' | 'warn' | 'bad' | 'idle' } | null {
   const host = world.hosts.get(id);
   if (!host) return null;
-  const same = (text: string) => L(text, text);
   switch (host.address.state) {
     case 'bound':
       return { text: same(host.address.ip), tone: 'good' };

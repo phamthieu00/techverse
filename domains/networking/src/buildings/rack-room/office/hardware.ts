@@ -1,4 +1,6 @@
 import { L, type LocalizedText } from '@techverse/i18n';
+import type { Need } from '../../../live/host';
+import type { App, Mac } from '../../../live/packets';
 
 /** What stands in the rack and on the desks of one small company. All of it is data; `world.ts` makes it work. */
 
@@ -27,23 +29,11 @@ export const VLAN_IDS: readonly VlanId[] = [10, 20, 30, 40, 50];
 /** How a switch port treats VLANs: it belongs to one, or it is a trunk that carries all of them, each frame with its tag. */
 export type PortMode = VlanId | 'trunk';
 
-export type App = 'web' | 'dns' | 'print' | 'voice' | 'video' | 'ping';
-
 export interface PortSpec {
   name: string;
   media: Media;
   /** Looks like a network socket and is not one. */
   console?: boolean;
-}
-
-/** Something a person or a machine needs from the network, over and over. */
-export interface Need {
-  id: string;
-  app: App;
-  label: LocalizedText;
-  /** A name goes through DNS first; an address does not. */
-  name?: string;
-  ip?: string;
 }
 
 export type DeviceKind = 'internet' | 'ont' | 'router' | 'switch' | 'panel' | 'host' | 'ap' | 'ups';
@@ -60,7 +50,7 @@ export interface DeviceSpec {
   watts: number;
   /** Time to start, in milliseconds of simulated time. */
   boot: number;
-  mac?: string;
+  mac?: Mac;
   /** Hosts only. */
   needs?: Need[];
   serves?: App[];

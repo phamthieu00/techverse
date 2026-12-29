@@ -1,3 +1,4 @@
+import type { Addressing } from '../../../live/packets';
 import { IP, PORT_PLAN, SWITCH_IDS, type DeviceId, type Media, type PortMode, type PortRef, type SwitchId } from './hardware';
 
 export interface Cable {
@@ -6,8 +7,6 @@ export interface Cable {
   b: PortRef;
   media: Media;
 }
-
-export type Addressing = { mode: 'dhcp' } | { mode: 'static'; ip: string; prefix: number; gateway: string; dns: string };
 
 /**
  * Everything a person can change by hand: cables, plugs and settings. It is

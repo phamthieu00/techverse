@@ -18,7 +18,8 @@ packages/
   ui/                  Design tokens, primitives, topology canvas, ladder, timeline, inspector
   world-map/           Camera, isometric kit, island scenes, bridges, building callouts
 domains/
-  networking/          Ten buildings on a general packet simulator, the IPv6 Lookout, and the Rack Room on a live model of an office
+  networking/          Ten buildings on a general packet simulator, the IPv6 Lookout, and the Rack Room and the Network Studio on live networks
+  networking/src/live/ What those two share: clock, DHCP, ARP, machines with needs, jobs
   devops linux cloud security backend data ai/   Eight buildings each, on small purpose-built models
   devops/src/ops/      A simulated production cluster, for the two buildings of the Operations Deck
   hacking/             Eight buildings; the Hacker Room puts a simulated network in a practice room

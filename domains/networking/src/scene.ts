@@ -20,8 +20,8 @@ const fiber = (points: [number, number][]): ScenePart => ({ type: 'cable', point
 
 /**
  * Networking Island: a mountain of routers at the back, a castle for TCP, a
- * harbour where names are resolved, a lighthouse for TLS and a bastion of
- * firewalls, all wired together with fibre.
+ * harbour where names are resolved, a lighthouse for TLS, a bastion of
+ * firewalls and a yard where networks are put together, all wired with fibre.
  */
 export const scene: IslandScene = {
   base: { radius: 9, style: 'rock', top: '#1f5a66', topAccent: '#2a7a7c', side: '#3b3a73', depth: 7.5 },
@@ -112,10 +112,20 @@ export const scene: IslandScene = {
     { type: 'beacon', site: 'rack-room', at: [-0.75, 5.25], z: 2.8, color: FIBER },
     { type: 'box', site: 'rack-room', at: [-0.3, 6.05], size: [0.55, 0.5, 0.4], color: '#8f7355' },
 
+    // Network Studio: a workshop with a crane, and on the yard in front of it a small network that is being put together.
+    fiber([[-1.4, 5.9], [-1.9, 6.8], [-2.4, 7.0]]),
+    { type: 'ground', site: 'network-studio', shape: [[-5.2, 5.5], [-2.9, 5.5], [-1.9, 7.3], [-2.8, 7.95], [-4.5, 7.3]], color: '#2f4a6b' },
+    { type: 'cable', site: 'network-studio', points: [[-3.7, 7.0], [-3.0, 7.5], [-2.4, 7.0]], color: MINT, width: 1.8, flow: true },
+    { type: 'box', site: 'network-studio', at: [-5.0, 5.6], size: [1.6, 1.0, 0.9], color: '#3a5fa8', roof: { kind: 'gable', color: MINT, height: 0.55 }, windows: { rows: 1, cols: 3 }, door: true },
+    { type: 'crane', site: 'network-studio', at: [-3.25, 6.25], h: 1.6, reach: 0.9, color: '#ffd166' },
+    { type: 'box', site: 'network-studio', at: [-3.95, 6.95], size: [0.45, 0.4, 0.35], color: '#2f3a70', windows: { rows: 1, cols: 2, color: MINT } },
+    { type: 'box', site: 'network-studio', at: [-3.2, 7.35], size: [0.45, 0.4, 0.35], color: '#2f3a70', windows: { rows: 1, cols: 2, color: MINT } },
+    { type: 'box', site: 'network-studio', at: [-2.6, 6.8], size: [0.45, 0.4, 0.35], color: '#2f3a70', windows: { rows: 1, cols: 2, color: MINT } },
+
     // Network towers and greenery.
-    { type: 'mast', at: [-1.6, 6.4], h: 2.2, color: '#cfd8ff', signal: FIBER },
-    { type: 'tree', at: [-2.4, 5.4], kind: 'pine', color: '#2f8f7f' },
-    { type: 'tree', at: [-3.3, 5.9], kind: 'pine', color: '#2f8f7f', size: 0.8 },
+    { type: 'mast', at: [-1.35, 6.4], h: 2.2, color: '#cfd8ff', signal: FIBER },
+    { type: 'tree', at: [8.1, 1.0], kind: 'pine', color: '#2f8f7f' },
+    { type: 'tree', at: [7.9, 1.9], kind: 'pine', color: '#2f8f7f', size: 0.8 },
     { type: 'tree', at: [3.2, 6.3], kind: 'pine', color: '#2f8f7f' },
     { type: 'tree', at: [6.9, -3.7], kind: 'pine', color: '#2f8f7f', size: 0.9 },
     { type: 'tree', at: [-0.6, 7.0], kind: 'pine', color: '#2f8f7f', size: 0.8 },

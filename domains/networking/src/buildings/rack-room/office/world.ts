@@ -1,11 +1,17 @@
 import { L, type LocalizedText } from '@techverse/i18n';
-import { Host, Internet, Router, type NeedStatus, type Why } from './endpoints';
+import { Clock } from '../../../live/clock';
+import { Host, type NeedStatus } from '../../../live/host';
+import type { Addressing, Entry as LiveEntry, Mac, Manner, Net, Tone } from '../../../live/packets';
+import type { PingResult as LivePing } from '../../../live/parts';
+import { closedPorts } from '../../../live/spanning-tree';
+import { Internet, Router } from './endpoints';
 import {
   deviceOf,
   DEVICE_IDS,
   DEVICES,
   HOST_IDS,
   isSwitch,
+  NAMES,
   POE_BUDGET,
   portLabel,
   portName,
@@ -14,14 +20,15 @@ import {
   SWITCH_IDS,
   throughPanel,
   type DeviceId,
+  type DeviceSpec,
   type Media,
   type PortMode,
   type PortRef,
   type SwitchId,
   type VlanId,
 } from './hardware';
-import type { Frame, Mac, Net, Tone } from './packets';
-import { AIR, cable, type Addressing, type Cable, type Setup } from './setup';
+import type { Frame } from './packets';
+import { AIR, cable, type Cable, type Setup } from './setup';
 
 /**
  * The office, running. Time only moves in `advance`, and nothing is random, so
@@ -73,43 +80,25 @@ export interface Flight {
   until: number;
 }
 
-export interface Entry {
-  id: number;
-  at: number;
-  device: DeviceId;
-  text: LocalizedText;
-  tone: Tone;
-  how?: 'aloud' | 'minor';
-}
+export type Entry = LiveEntry<DeviceId>;
 
 export type Lamp = 'dark' | 'waking' | 'blocked' | 'up';
 type StpState = 'listening' | 'forwarding' | 'blocked';
 
-export interface PingResult {
-  id: number;
-  from: DeviceId;
-  to: string;
-  state: 'sent' | 'ok' | 'lost';
-  why?: Why;
-}
+export type PingResult = LivePing<DeviceId>;
 
 const AP_PORTS: Record<string, PortMode> = { eth0: 'trunk', air1: 10, air2: 50 };
 const LOG_LENGTH = 160;
 
-interface Timer {
-  at: number;
-  run: () => void;
-}
-
 export class World implements Net {
-  now = 0;
+  private readonly clock = new Clock();
   /** Goes up whenever there is something new to draw, apart from frames on the move. */
   version = 0;
   battery = 1;
   flights = new Set<Flight>();
   readonly log: Entry[] = [];
   readonly pings: PingResult[] = [];
-  readonly hosts = new Map<DeviceId, Host>();
+  readonly hosts = new Map<DeviceId, Host<DeviceSpec>>();
   readonly router: Router;
   readonly internet: Internet;
   /** When a frame last passed a port: what makes its light blink. */
@@ -123,13 +112,12 @@ export class World implements Net {
   private boots = new Map<DeviceId, number>();
   private links = new Map<PortRef, Link>();
   private stp = new Map<PortRef, StpState>();
-  private timers: Timer[] = [];
   private counter = 0;
   private chokedAt = -Infinity;
   private stormy = false;
 
   constructor(readonly setup: Setup) {
-    for (const id of HOST_IDS) this.hosts.set(id, new Host(this, DEVICES[id], () => this.addressing(id)));
+    for (const id of HOST_IDS) this.hosts.set(id, new Host(this, DEVICES[id], { addressing: () => this.addressing(id), port: () => this.portOf(id), lookup: (name) => NAMES[name] }));
     this.router = new Router(this, DEVICES.router);
     this.internet = new Internet(this, DEVICES.internet);
     for (const id of [...SWITCH_IDS, 'ap'] as DeviceId[]) this.macTables.set(id, new Map());
@@ -144,21 +132,16 @@ export class World implements Net {
 
   // --- Time ------------------------------------------------------------------
 
+  get now(): number {
+    return this.clock.now;
+  }
+
   after(ms: number, run: () => void): void {
-    const at = this.now + ms;
-    let index = this.timers.length;
-    while (index > 0 && this.timers[index - 1].at > at) index -= 1;
-    this.timers.splice(index, 0, { at, run });
+    this.clock.after(ms, run);
   }
 
   advance(ms: number): void {
-    const end = this.now + ms;
-    while (this.timers.length > 0 && this.timers[0].at <= end) {
-      const { at, run } = this.timers.shift() as Timer;
-      this.now = at;
-      run();
-    }
-    this.now = end;
+    this.clock.advance(ms);
     if (this.stormy !== this.storming) {
       this.stormy = this.storming;
       this.touch();
@@ -175,7 +158,7 @@ export class World implements Net {
     return (this.counter += 1);
   }
 
-  say(device: DeviceId, text: LocalizedText, tone: Tone = 'info', how?: Entry['how']): void {
+  say(device: DeviceId, text: LocalizedText, tone: Tone = 'info', how?: Manner): void {
     this.log.push({ id: (this.counter += 1), at: this.now, device, text, tone, how });
     if (this.log.length > LOG_LENGTH) this.log.shift();
     this.touch();
@@ -623,59 +606,14 @@ export class World implements Net {
   }
 }
 
-/**
- * Which ports have to stay closed so that no circle is left. This is the result
- * Spanning Tree arrives at, worked out in one go: the first switch that is
- * there becomes the root, every other switch keeps its cheapest way to it, and
- * of the two ends of any cable left over the one further from the root closes.
- * A switch with Spanning Tree off closes nothing.
- */
+/** The ports Spanning Tree closes here. The first switch of the list that is running is the root. */
 export function blockedPorts(links: Pick<Link, 'a' | 'b'>[], stp: Record<SwitchId, boolean>): Set<PortRef> {
-  const rank = (id: DeviceId) => SWITCH_IDS.indexOf(id as SwitchId);
-  const order = (port: PortRef) => DEVICES[deviceOf(port)].ports.findIndex((entry) => entry.name === portName(port));
-  const price = ({ a }: Pick<Link, 'a' | 'b'>) => (portSpec(a)?.media === 'fibre' ? 2 : 4);
-  const inner = links.filter(({ a, b }) => deviceOf(a) !== deviceOf(b));
-
-  const cost = new Map<DeviceId, number>();
-  const wayUp = new Map<DeviceId, Pick<Link, 'a' | 'b'>>();
-  for (const root of SWITCH_IDS) {
-    if (cost.has(root)) continue;
-    cost.set(root, 0);
-    // Three switches: a couple of rounds is enough for the best price to reach everyone.
-    for (let round = 0; round < SWITCH_IDS.length; round += 1) {
-      for (const link of inner) {
-        for (const [near, far] of [[link.a, link.b], [link.b, link.a]]) {
-          const [from, to] = [deviceOf(near), deviceOf(far)];
-          const base = cost.get(from);
-          // A root has a price and no way up, and it stays that way.
-          if (base === undefined || (cost.has(to) && !wayUp.has(to))) continue;
-          const offer = [base + price(link), rank(from), order(near)];
-          const current = wayUp.get(to);
-          const currentNear = current ? (deviceOf(current.a) === to ? current.b : current.a) : undefined;
-          const held = current && currentNear ? [(cost.get(deviceOf(currentNear)) ?? 0) + price(current), rank(deviceOf(currentNear)), order(currentNear)] : undefined;
-          if (held && compare(offer, held) >= 0) continue;
-          wayUp.set(to, link);
-          cost.set(to, offer[0]);
-        }
-      }
-    }
-  }
-
-  const blocked = new Set<PortRef>();
-  for (const link of links) {
-    const [a, b] = [deviceOf(link.a), deviceOf(link.b)];
-    if (a !== b && (wayUp.get(a) === link || wayUp.get(b) === link)) continue;
-    const aCloser = compare([cost.get(a) ?? 0, rank(a), order(link.a)], [cost.get(b) ?? 0, rank(b), order(link.b)]) < 0;
-    const [near, far] = aCloser ? [link.a, link.b] : [link.b, link.a];
-    if (stp[deviceOf(far) as SwitchId]) blocked.add(far);
-    else if (stp[deviceOf(near) as SwitchId]) blocked.add(near);
-  }
-  return blocked;
-}
-
-function compare(left: number[], right: number[]): number {
-  const index = left.findIndex((value, at) => value !== right[at]);
-  return index < 0 ? 0 : left[index] - right[index];
+  return closedPorts(links, {
+    switches: SWITCH_IDS,
+    guarded: (id) => stp[id as SwitchId],
+    price: ({ a }) => (portSpec(a)?.media === 'fibre' ? 2 : 4),
+    order: (port) => DEVICES[deviceOf(port)].ports.findIndex((entry) => entry.name === portName(port)),
+  });
 }
 
 /** An office that has been running for a while: everybody has an address and nothing is in the log. */

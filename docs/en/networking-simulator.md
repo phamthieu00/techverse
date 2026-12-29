@@ -1,6 +1,6 @@
 # Networking simulator
 
-Ten of the twelve buildings on Networking Island are backed by a packet simulator in `domains/networking/src/sim`. Subjects it does not cover, such as BGP or IPv6, run on small models in their own buildings. The Rack Room has a model of its own as well: see [the office simulator](#the-office-simulator).
+Ten of the thirteen buildings on Networking Island are backed by a packet simulator in `domains/networking/src/sim`. Subjects it does not cover, such as BGP or IPv6, run on small models in their own buildings. The Rack Room and the Network Studio play no traces at all. Their networks run live, on a core they share: see [the live core](#the-live-core), [the office simulator](#the-office-simulator) and [the network studio](#the-network-studio).
 
 The packet simulator is plain TypeScript with no clock and no randomness: the same network and the same calls always produce the same trace. Every packet animation, every table in the inspector and every line of diagnostic output comes from it, not from hand-written scripts.
 
@@ -44,7 +44,7 @@ Connection tracking marks a flow as new until a reply has been seen, so a retran
 
 The simulator teaches mechanisms, not performance or every corner of the RFCs:
 
-- IPv4 only; no IPv6, no VLANs (the office simulator has them) and no dynamic routing protocols; one path per destination.
+- IPv4 only; no IPv6, no VLANs (the live networks below have them) and no dynamic routing protocols (the studio has OSPF); one path per destination.
 - No congestion control, window scaling, MSS enforcement, fragmentation or packet loss other than what the network's configuration causes.
 - No ICMP redirects. When a router forwards a packet back out of the interface it arrived on, the packet simply continues to the next hop.
 - No `output` chain; firewalls filter `input` and `forward` only.
@@ -52,20 +52,36 @@ The simulator teaches mechanisms, not performance or every corner of the RFCs:
 - TLS does no real cryptography. Keys are names, and a signature "verifies" when the signer's key id equals the issuer's. What is faithful is the order of messages, what travels encrypted, record sizes, chain building, date and name checks, and which alert each failure produces. The simulated "now" is fixed.
 - "The internet" is a single router, not a model of transit networks.
 
+## The live core
+
+The Rack Room and the Network Studio ask what happens to a whole network when somebody changes something in it. That needs many machines talking at once and a network that changes at any moment, so there is no trace. Each of the two has a world that runs forward: `advance(ms)` moves its clock, and nothing else does. It uses no random numbers and never reads the real time, so the same actions at the same moments give the same result. What both worlds need is in `src/live`:
+
+| Module | What it models |
+|---|---|
+| `live/clock.ts` | The time: a heap of timers that run in order when the clock moves |
+| `live/packets.ts` | What machines say to each other: ARP, DHCP and IP packets, and the frames around them. Also `Net`, the few things a machine may ask of the world it stands in |
+| `live/station.ts` | Whatever has an address on a network: DHCP in four messages, renewing a lease, a 169.254 address when nobody answers, a check for duplicate addresses, ARP. Also the range a DHCP server hands out |
+| `live/host.ts` | A machine that somebody works at, or that serves others: the choice between neighbour and gateway, DNS, and the needs it pursues again and again |
+| `live/spanning-tree.ts` | Which ports have to stay closed so that no loop is left |
+| `live/job.ts`, `live/useJobRun.tsx` | Labs and challenges: objectives, what is done, what was broken on the way, hints, score, and the job sheet on the screen |
+| `live/parts.tsx`, `live/text.ts`, `live/cargo.ts`, `live/storage.ts` | Pieces of the inspector, shared texts, the colours of the moving dots, and saving in the browser |
+
+Each person needs something, such as a website, the printer or a phone call. The host tries it again and again with real frames through the model. When no answer comes back it says what it knows itself: no link, no address, a silent gateway, no DNS. Faces, bubbles, lights and dots show that state; none of it is scripted.
+
+An objective of a job is a question about the state of the network. In a lab with steps, a step once done stays done; otherwise everything has to be true at the same moment.
+
 ## The office simulator
 
-The Rack Room (`src/buildings/rack-room`) asks what happens to a whole office when somebody moves a cable. That needs many machines talking at once and a network that changes at any moment, so there is no trace. `office/world.ts` is a world that runs forward: `advance(ms)` moves its clock, and nothing else does. It uses no random numbers and never reads the real time, so the same actions at the same moments give the same result.
+The Rack Room (`src/buildings/rack-room`) is one fixed office on top of this core. Every device, every hole and every VLAN is known in advance, down to the types in the code.
 
 | Module | What it models |
 |---|---|
 | `office/hardware.ts` | The devices: ports, copper and fibre, watts, start-up time, MAC address, and the wires in the wall between the sockets and the patch panel |
 | `office/setup.ts` | Everything a person can change, as plain data: cables, power plugs, the breaker, the VLAN of each switch port, Spanning Tree per switch, and address settings |
 | `office/world.ts` | Electricity (mains, battery, Power over Ethernet with a budget), links that come up and go down, switches with a MAC table per VLAN, access ports and tagged trunks, flooding, Spanning Tree and broadcast storms |
-| `office/endpoints.ts` | Hosts: DHCP in four messages, a 169.254 address when nobody answers, a check for duplicate addresses, ARP, the choice between neighbour and gateway, DNS. The router: one address per VLAN, address pools, who may talk to whom, NAT. The provider, with every website |
+| `office/endpoints.ts` | The router: one address per VLAN, address pools, who may talk to whom, NAT. The provider, with every website |
 
-Each person needs something, such as a website, the printer or a phone call. The host tries it again and again with real frames through this model. When no answer comes back it says what it knows itself: no link, no address, a silent gateway, no DNS. Faces, bubbles, lights and dots show that state; none of it is scripted.
-
-`jobs/` holds the experiments, labs and challenges. An objective is a question about the state of the office. In a lab with steps, a step once done stays done; otherwise everything has to be true at the same moment.
+`jobs/` holds the experiments, labs and challenges.
 
 It simplifies more than the packet simulator does:
 
@@ -76,11 +92,62 @@ It simplifies more than the packet simulator does:
 - The switches together carry at most 150 frames at once and drop the rest. Only a loop gets there, and this is what a storm looks like here.
 - IPv4 only, with a /24 for each VLAN. Wi-Fi is always joined and has no password.
 
+## The network studio
+
+The Network Studio (`src/buildings/network-studio`) has no fixed office. The learner puts down as many devices as they like, joins them, and the network runs from the first cable on. The code has two halves that know little of each other: a design, which is plain data, and an engine that runs it.
+
+| Module | What it does |
+|---|---|
+| `model/catalog.ts` | The 17 models that can be put down: ports, watts, start-up time, what they serve and what the people at them do |
+| `model/plan.ts` | The design (`Plan`): devices with their settings, areas such as departments, cables |
+| `model/edits.ts` | Every change, as a function from one design to the next: add, move, duplicate, connect, unplug, VLANs, addresses |
+| `model/builders.ts`, `model/templates.ts` | Whole departments, branches and VPNs in one step, and finished designs to start from |
+| `model/file.ts` | Reading a design from a file or from storage, and writing it. Everything that is read is checked |
+| `engine/studio.ts` | The running network: electricity and PoE, links, Wi-Fi, frames on the move, who has what they need |
+| `engine/box.ts` | One class for every network device, from a plain switch to a firewall: MAC tables, trunks, addresses, routing, DHCP, NAT, rules, tunnels |
+| `engine/ospf.ts` | Routers that tell each other about their networks |
+| `engine/isp.ts` | The providers and the websites |
+| `engine/advice.ts` | What an experienced colleague would say about the design, some of it with a repair at the press of a button |
+
+### A design and the network that runs it
+
+A `Plan` never changes in place. Every edit returns a new one and reuses the objects of everything it did not touch. `studio.apply(plan)` compares the two. A device that is still the same object keeps running and is not even looked at. In the others only what really differs starts over: a router whose range has changed keeps its address, its leases and its tables, and only an interface with another address begins again. Undo is a list of earlier plans, a saved design is the same data as JSON, and a job is a plan to start from.
+
+### What is simulated
+
+- **Switching**: a MAC table per VLAN, flooding, access ports, trunks and Spanning Tree. VLAN 1 is the native VLAN and crosses a trunk without a tag. A port left on `auto` becomes a trunk when another network device is at the far end. A loop without Spanning Tree fills the network with frames until somebody breaks it.
+- **Addresses**: a DHCP range for each network of a router. Hosts renew their lease about every 25 seconds, so a changed range or gateway reaches them without anybody restarting them.
+- **Routing**: longest prefix first. Of two ways to the same network the source decides, in this order: connected, static route, tunnel, the provider's default route, OSPF. A router with a line of its own therefore uses it, even when others offer theirs. A packet that runs in circles dies when its time to live is used up.
+- **OSPF**: hellos, a dead timer, link-state messages passed on from router to router, and the shortest path worked out by each router for itself. A router knows at once when its own cable is dead. A neighbour that vanishes behind a switch is noticed because its hellos stop.
+- **The way out**: NAT, firewall rules where the first match decides, VPN tunnels that wrap one packet in another and only work when both ends know each other, and several providers.
+- **Wi-Fi**: a device without a cable joins the nearest access point in reach that offers its network name, and each name leads to a VLAN.
+- **Electricity**: phones, cameras and access points have no plug. They run only when a PoE switch has watts left for them.
+
+### What is simplified in the studio
+
+- As in the office, the order of events is real and the speed is not. In a large network people also ask less often, so that the picture stays readable and the browser keeps up.
+- Spanning Tree arrives at its result in one go. Of the network devices that are running, the one that was put down first becomes the root.
+- OSPF has one area, every hop costs 1, and a hello comes every 2 seconds instead of every 10.
+- In a storm a device has at most 40 frames under way and drops the rest. When the picture is very full, copies that nobody would read are left out.
+- A tunnel wraps packets but encrypts nothing. There are no keys and no handshake.
+- A question is one packet and its answer. There is no TCP, no TLS, no bandwidth and no congestion, so a link is never too slow.
+- Wi-Fi knows distance but no walls, no channels and no passwords.
+- There is no IPv6, no BGP, no VRRP and no link aggregation. Two routers cannot share one gateway address, so there is no second gateway that takes over by itself.
+- Nobody on the internet can start a conversation with a machine inside: there are no port forwards.
+
+### Adding to it
+
+- **A model**: one entry in `model/catalog.ts` with its ports and abilities, its id in `ModelId`, a short label in `view/text.ts` and a drawing in `view/Art.tsx`. The engine reads the abilities, not the id.
+- **A template**: one entry in `model/templates.ts` whose `build()` puts a plan together from edits and builders.
+- **A job**: a `StudioJob` in `jobs/`, a unit in the manifest and a line in the building's `index.ts`. Its `setup()` returns a plan, each objective asks the running studio a question, and `move` shows one way to get there.
+
 ## Tests
 
 `sim/*.test.ts` cover address arithmetic, longest-prefix match, NAT and port forwarding, firewall order and counters, conntrack, TCP sequence numbers and teardown, SYN retransmission timing, DNS chains and failures, TLS validation outcomes and HTTP status codes. Routing Mountain and Firewall Bastion have their own tests that the labs pass with the intended answer and that only the intended fix solves the challenge.
 
-The Rack Room has three test files of its own. `office/world.test.ts` checks the rules: who loses what when a cable goes, VLANs, loops, power. `jobs/jobs.test.ts` checks that no job solves itself, that each one is solved by its own steps even when they are repeated impatiently, and that other repairs count. `view/RackRoom.test.tsx` drags cables, uses the keyboard and works through the screens.
+`live/live.test.ts` checks the shared core. The Rack Room has three test files of its own. `office/world.test.ts` checks the rules: who loses what when a cable goes, VLANs, loops, power. `jobs/jobs.test.ts` checks that no job solves itself, that each one is solved by its own steps even when they are repeated impatiently, and that other repairs count. `view/RackRoom.test.tsx` drags cables, uses the keyboard and works through the screens.
+
+The Network Studio follows the same pattern. `engine/studio.test.ts` checks the rules of the engine, `model/model.test.ts` the edits, builders, templates and files, and `jobs/jobs.test.ts` that no job solves itself, that each one is solved by its own steps, and that other ways count. `view/Workbench.test.tsx` and `view/Rooms.test.tsx` use the screens.
 
 Every domain also runs `auditDomainContent` (`content.test.ts`). It loads every open building and checks the following:
 - every unit listed in the manifest has content;

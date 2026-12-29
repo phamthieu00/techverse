@@ -48,6 +48,7 @@ API được cấu hình qua biến môi trường: `API_ADDR`, `DATABASE_URL`, 
 ## Kiểm thử
 
 - **Bộ mô phỏng** (`domains/networking/src/sim/*.test.ts`): hành vi giao thức, các con số và các kiểu lỗi.
+- **Mạng chạy trực tiếp** (`domains/networking/src/live/*.test.ts`, `domains/networking/src/buildings/{rack-room,network-studio}/**/*.test.ts*`): các quy tắc của văn phòng và của xưởng, mọi nhiệm vụ được giải bằng chính các bước của nó và bằng những cách sửa khác, cùng các màn hình.
 - **Lab trên terminal** (`domains/hacking/src/**/*.test.ts`, `domains/devops/src/ops/**/*.test.ts`, `domains/devops/src/buildings/ops-*/**/*.test.ts`): các lệnh, cluster, cùng mọi nhiệm vụ và sự cố, được giải bằng cách gõ lệnh.
 - **Kiểm tra nội dung** (`domains/*/src/content.test.ts`): mỗi domain tải mọi toà nhà mở và kiểm tra chúng theo hợp đồng (xem [viết nội dung](domain-authoring.md)).
 - **Nền tảng** (`packages/*/src/*.test.ts`): trace builder, reducer của trình phát, vòng đời và cấu hình lab, event bus và kiểm tra sự kiện, quy tắc gộp tiến độ, toán camera, bố cục nhãn toà nhà, client đồng bộ.

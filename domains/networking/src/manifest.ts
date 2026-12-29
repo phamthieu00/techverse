@@ -22,7 +22,7 @@ export const manifest: DomainManifest = {
   map: { x: 1800, y: 1040 },
   scene,
   progress: DEFAULT_PROGRESS,
-  learningPath: ['rack-room', 'osi-gatehouse', 'routing-mountain', 'tcp-castle', 'udp-outpost', 'dns-harbor', 'http-exchange', 'tls-lighthouse', 'firewall-bastion', 'ipv6-lookout', 'linux-networking-workshop', 'load-balancer-plaza'],
+  learningPath: ['rack-room', 'network-studio', 'osi-gatehouse', 'routing-mountain', 'tcp-castle', 'udp-outpost', 'dns-harbor', 'http-exchange', 'tls-lighthouse', 'firewall-bastion', 'ipv6-lookout', 'linux-networking-workshop', 'load-balancer-plaza'],
   districts: [
     {
       id: 'transport-heights',
@@ -254,7 +254,7 @@ export const manifest: DomainManifest = {
     {
       id: 'operations-flats',
       name: L('Operations Flats', 'Bãi Vận hành'),
-      description: L('Where networks are run day to day: cables and switches, spreading load, and working with real interfaces.', 'Nơi mạng được vận hành hằng ngày: dây và switch, phân tải, và làm việc với giao diện mạng thật.'),
+      description: L('Where networks are built and run day to day: cables and switches, whole companies, spreading load, and working with real interfaces.', 'Nơi mạng được dựng lên và vận hành hằng ngày: dây và switch, mạng của cả công ty, phân tải, và làm việc với giao diện mạng thật.'),
       buildings: [
         {
           id: 'rack-room',
@@ -280,6 +280,33 @@ export const manifest: DomainManifest = {
             unit('rack-room', 'wire-the-office', 'lab', 18, L('Wire the office', 'Đấu dây cả văn phòng'), L('An empty patch panel, fourteen cables, and nine devices that want to go online.', 'Một patch panel trống, mười bốn sợi dây, và chín thiết bị đang chờ lên mạng.')),
             unit('rack-room', 'monday-tickets', 'challenge', 15, L('Four tickets on Monday', 'Bốn phiếu sáng thứ Hai'), L('Somebody tidied up the rack over the weekend. Four things no longer work.', 'Cuối tuần có người dọn dẹp tủ rack. Bốn thứ không còn chạy nữa.')),
             unit('rack-room', 'the-loop', 'challenge', 12, L('The loop', 'Vòng lặp'), L('One cable, plugged back in with the best of intentions, stops a whole company.', 'Một sợi dây được cắm lại với ý tốt đã làm cả công ty tê liệt.')),
+          ],
+        },
+        {
+          id: 'network-studio',
+          site: 'network-studio',
+          status: 'open',
+          name: L('Network Studio', 'Xưởng Dựng Mạng'),
+          summary: L('Put together the network of a department, a company or a whole enterprise from as many devices as you like, and watch it run.', 'Lắp mạng cho một phòng ban, một công ty hay cả một tập đoàn từ bao nhiêu thiết bị tuỳ thích, và xem nó chạy.'),
+          topics: [
+            L('From one room to several sites', 'Từ một căn phòng tới nhiều địa điểm'),
+            L('Access, core and edge', 'Lớp truy cập, lớp lõi và lớp biên'),
+            L('One VLAN per department, and routing between them', 'Mỗi phòng ban một VLAN, và định tuyến giữa các VLAN'),
+            L('Address planning and DHCP ranges', 'Quy hoạch địa chỉ và dải DHCP'),
+            L('Several Wi-Fi networks from one access point', 'Nhiều mạng Wi-Fi từ một bộ phát'),
+            L('Firewall rules between departments', 'Luật tường lửa giữa các phòng ban'),
+            L('Branches over VPN or a leased line', 'Nối chi nhánh bằng VPN hoặc đường thuê riêng'),
+            L('OSPF between your own routers', 'OSPF giữa các router của mình'),
+            L('Ports, PoE budget and single points of failure', 'Số cổng, hạn mức PoE và điểm hỏng duy nhất'),
+          ],
+          load: () => import('./buildings/network-studio').then((module) => module.content),
+          units: [
+            unit('network-studio', 'from-room-to-company', 'theory', 12, L('From a room to a company', 'Từ một căn phòng tới cả công ty'), L('What a network needs as it grows: VLANs, a core, a plan for addresses, branches, and room to spare.', 'Mạng lớn dần thì cần gì: VLAN, switch lõi, quy hoạch địa chỉ, chi nhánh, và chỗ dự phòng.')),
+            unit('network-studio', 'free-build', 'lab', 20, L('Your own network', 'Mạng của riêng bạn'), L('An open floor and as many devices as you like. Build something, run it, break it, keep it.', 'Một mặt bằng trống và bao nhiêu thiết bị tuỳ thích. Dựng lên, cho chạy, làm hỏng, rồi lưu lại.')),
+            unit('network-studio', 'first-department', 'lab', 15, L('The first department', 'Phòng ban đầu tiên'), L('From an empty floor to a department that works, one device at a time.', 'Từ mặt bằng trống tới một phòng ban làm việc được, từng thiết bị một.')),
+            unit('network-studio', 'second-office', 'lab', 18, L('The second office', 'Văn phòng thứ hai'), L('Two departments in VLANs of their own, then a branch in another city that has to belong to the company.', 'Hai phòng ban, mỗi phòng một VLAN, rồi một chi nhánh ở thành phố khác phải thuộc về công ty.')),
+            unit('network-studio', 'the-merger', 'challenge', 18, L('The merger', 'Vụ sáp nhập'), L('Two companies become one, and both have used the same addresses for years.', 'Hai công ty nhập làm một, mà bao năm nay cả hai dùng cùng một dải địa chỉ.')),
+            unit('network-studio', 'forty-new-desks', 'challenge', 15, L('Forty new desks', 'Bốn mươi bàn mới'), L('Forty people start today, and none of them is online. Something has run out, and not just one thing.', 'Hôm nay có bốn mươi người mới mà chưa ai có mạng. Có thứ đã cạn, và không chỉ một thứ.')),
           ],
         },
         {
