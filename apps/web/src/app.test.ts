@@ -38,6 +38,17 @@ describe('registry', () => {
     }
   });
 
+  test('every mission uses open units, each once, on the island its step names', () => {
+    for (const mission of registry.missions) {
+      const steps = mission.steps.flatMap((step) => step.unitIds.map((unitId) => ({ unitId, domainId: step.domainId })));
+      expect(new Set(steps.map((step) => step.unitId)).size, mission.id).toBe(steps.length);
+      for (const { unitId, domainId } of steps) {
+        expect(registry.unit(unitId)?.building.status, unitId).toBe('open');
+        expect(unitId.split('.')[0], unitId).toBe(domainId);
+      }
+    }
+  });
+
   test('bridges are listed once whichever side declares them', () => {
     const ids = registry.bridges().map((bridge) => bridge.id);
     expect(new Set(ids).size).toBe(ids.length);

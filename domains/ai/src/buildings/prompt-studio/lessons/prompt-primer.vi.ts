@@ -26,7 +26,7 @@ export const lesson: Lesson = {
         { term: 'Zero-shot / few-shot', definition: 'Zero-shot chỉ đưa chỉ dẫn. Few-shot thêm một vài ví dụ mẫu dưới dạng cặp user/assistant. Ví dụ thường là cách hiệu quả nhất để chốt định dạng và các ca ranh giới, nhưng chúng cũng dạy cả những điều bạn không hề định dạy.' },
         { term: 'Đầu ra có cấu trúc', definition: 'Câu trả lời ở định dạng máy đọc được, thường là JSON khớp với một JSON Schema. Bạn có thể yêu cầu bằng lời, đưa schema vào prompt, dùng tool hay function calling với một input schema, hoặc, nếu API hỗ trợ, ràng buộc quá trình giải mã theo schema.' },
         { term: 'Dấu phân cách', definition: 'Các ký hiệu như `<ticket>…</ticket>` hay ba dấu nháy dùng để tách dữ liệu khỏi chỉ dẫn. Chúng chỉ có tác dụng khi dữ liệu không thể chứa chính chúng, nghĩa là phải escape.' },
-        { term: 'Prompt injection', definition: 'Đầu vào mà mô hình làm theo như thể đó là chỉ dẫn của bên vận hành. Đứng đầu danh sách OWASP Top 10 for LLM Applications 2025 (LLM01). Trực tiếp khi người dùng tự gõ vào, gián tiếp khi nó nằm trong một tài liệu, trang web hay ticket mà mô hình đọc.' },
+        { term: 'Prompt injection', definition: 'Đầu vào mà mô hình làm theo như thể đó là chỉ dẫn của bên vận hành. Đứng đầu danh sách OWASP Top 10 for LLM Applications 2026 (LLM01). Trực tiếp khi người dùng tự gõ vào, gián tiếp khi nó nằm trong một tài liệu, trang web hay ticket mà mô hình đọc.' },
         { term: 'Phiên bản prompt', definition: 'Một bản sửa đổi có tên và bất biến của template, như `triage@v8`, được lưu trong hệ thống quản lý phiên bản, ghi log kèm mọi request và được kiểm thử với một bộ eval trước khi phát hành.' },
       ],
     },

@@ -21,7 +21,9 @@ domains/
   networking/          Mười toà nhà trên một bộ mô phỏng gói tin tổng quát, Đài quan sát IPv6, Phòng Tủ Rack cùng Xưởng Dựng Mạng trên các mạng chạy trực tiếp, và Phòng Console
   networking/src/live/ Phần các mạng chạy trực tiếp dùng chung: đồng hồ, DHCP, ARP, các máy có nhu cầu, nhiệm vụ
   networking/src/buildings/console-hall/  Console mô phỏng của năm hãng, trên một mô hình chung về ý nghĩa của các cấu hình
-  devops linux cloud security backend data ai/   Mỗi đảo tám toà nhà, trên các mô hình nhỏ viết riêng
+  devops linux cloud security backend data/      Mỗi đảo tám toà nhà, trên các mô hình nhỏ viết riêng
+  ai/                  Mười bảy toà nhà; nhiều lab huấn luyện mô hình nhỏ ngay tại chỗ
+  ai/src/bench/        Phần các lab đó dùng chung: task có mục tiêu, nút điều khiển, biểu đồ, số ngẫu nhiên có seed
   devops/src/ops/      Một cluster production mô phỏng, cho hai toà nhà của Boong Vận hành
   devops/src/buildings/assembly-hall/  Mô hình tải, chi phí và hỏng hóc của cả hệ thống, on-prem và trên cloud
   hacking/             Tám toà nhà; Phòng Hacker đặt một mạng mô phỏng vào phòng thực hành
@@ -85,7 +87,7 @@ Một bài học cũng có thể tự cung cấp component React riêng khi các
 
 ## Phòng thực hành
 
-Trong phòng thực hành, người học ngồi trước máy tính trong một căn phòng 3D và gõ lệnh để hoàn thành một nhiệm vụ. `practice-room` chứa mọi phần của việc đó không phụ thuộc vào chủ đề. Nó là một package riêng vì các domain không được import lẫn nhau. Phòng Hacker và [phòng lab vận hành](#phòng-lab-vận-hành) được xây trên package này.
+Trong phòng thực hành, người học ngồi trước máy tính trong một căn phòng 3D và gõ lệnh để hoàn thành một nhiệm vụ. `practice-room` chứa mọi phần của việc đó không phụ thuộc vào chủ đề. Nó là một package riêng vì các domain không được import lẫn nhau. Phòng Hacker, Sảnh GPU trên đảo AI và [phòng lab vận hành](#phòng-lab-vận-hành) được xây trên package này.
 
 Package có ba tầng, và tầng nào cũng chạy được mà không cần tầng phía trên:
 
@@ -137,6 +139,22 @@ Xưởng Lắp Ráp Hệ Thống (`domains/devops/src/buildings/assembly-hall`) 
 | `view/` | Bức hình, xưởng làm việc quanh nó, và phần so sánh hai bên |
 
 `flow` là một hàm thuần. Bốn loại request (file, trang, tìm kiếm, đơn hàng) đi qua các thành phần đang có. Thành phần nào cũng từ chối phần vượt quá sức nó, còn thời gian trả lời đến từ một công thức hàng đợi. Vì vậy nút thắt nằm ở đâu là kết quả tính ra, không được viết sẵn ở bất cứ chỗ nào. `World` thêm mọi thứ cần thời gian: máy dự phòng tiếp quản, autoscaler cần hai phút, cache phải đầy lại, hàng đợi dài ra, bộ lưu điện cạn dần. Đồng hồ của nó chỉ chạy khi có ai gọi `advance`, nên một bài test sống qua một giờ chỉ trong vài mili giây. Một bài thi cho thiết kế đã xong chạy qua một ngày với đường tải và các sự kiện định sẵn, rồi chấm theo những gì khách hàng nhận ra.
+
+## Các bàn thí nghiệm AI
+
+Nhiều lab trên đảo AI huấn luyện một mô hình, chạy một phép tìm kiếm hoặc để một agent hành động trong lúc người học quan sát. Điểm chung của chúng là có một trạng thái, một bộ mục tiêu về trạng thái đó, và một thứ gì đó đang chạy. `domains/ai/src/bench` giữ phần giống nhau ở mọi nơi:
+
+| File | Chứa gì |
+|---|---|
+| `task.ts` | Một `Task` với các mục tiêu và quy tắc tính tiến độ, gợi ý và điểm. Mục tiêu là câu hỏi về trạng thái (`done(state)`), không bao giờ về cú nhấp chuột |
+| `useTask.ts` | Phía React: trạng thái đi cùng tiến độ, báo cáo cho ứng dụng, và một bản sao tuỳ chọn trong `sessionStorage` |
+| `BenchRoom.tsx` | Khung chung: bàn thí nghiệm bên trái, tờ nhiệm vụ kèm gợi ý bên phải, toàn màn hình |
+| `controls.tsx`, `charts.tsx` | Thanh trượt, lựa chọn và các con số; biểu đồ đường, thanh và tranh điểm ảnh, với màu đã kiểm tra cho người mù màu |
+| `random.ts`, `useFrames.ts`, `useWidth.ts` | Số ngẫu nhiên có seed, một lần gọi cho mỗi khung hình trong lúc bàn thí nghiệm chạy, và bề rộng của một hình vẽ trên màn hình |
+
+Một task hoặc là danh sách `steps` làm lần lượt từng bước, hoặc là một `state` trong đó mọi mục tiêu phải cùng đúng một lúc, như ở các thử thách và ở những lab có mục tiêu kéo ngược nhau. Trong một task kiểu `state`, mục tiêu nào đã đúng sẵn thì được đánh dấu ngay từ đầu. Mục tiêu có hướng dẫn có thể kèm `show`, một hàm trả về trạng thái đã hoàn thành. Nút "Làm bước này giúp tôi" dùng hàm đó, và test cũng dùng nó để chứng minh rằng mục tiêu nào cũng đạt được và không task nào xong sẵn từ đầu.
+
+Các engine là TypeScript thuần, không có React: một mạng nơ-ron với lan truyền ngược, cây quyết định, một transformer nhỏ, tích chập, diffusion, Q-learning, v.v. Chúng được huấn luyện thật, với số ngẫu nhiên có seed, nên người học nào và test nào cũng thấy cùng một đường cong. Engine nào học tại chỗ thì chạy bên ngoài `act`, vì React có thể gọi hàm cập nhật hai lần; `act` sau đó chỉ bọc nó trong một object mới. Lượng việc trong mỗi khung hình có giới hạn, nên trang luôn mượt.
 
 ## Sự kiện
 

@@ -86,6 +86,18 @@ describe('layoutCallouts', () => {
     }
   });
 
+  it('shares a surplus between both columns and lets it stick out evenly', () => {
+    // 22 labels for two columns with room for nine each.
+    const anchors = Array.from({ length: 22 }, (_, index) => ({ id: `b${String(index).padStart(2, '0')}`, x: -110 + index * 10, y: 190 }));
+    const callouts = layoutCallouts(anchors, box);
+    for (const side of ['left', 'right'] as const) {
+      const ys = sameSide(callouts, side).map((callout) => callout.y);
+      expect(ys).toHaveLength(11);
+      for (let i = 1; i < ys.length; i++) expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(box.rowHeight);
+      expect(box.top - ys[0]).toBe(ys[10] - box.bottom);
+    }
+  });
+
   it('moves the buildings nearest the middle across when one side is crowded', () => {
     const anchors = Array.from({ length: 8 }, (_, index) => ({ id: `b${index}`, x: -100 + index * 5, y: index * 10 - 40 }));
     const callouts = layoutCallouts(anchors, box);

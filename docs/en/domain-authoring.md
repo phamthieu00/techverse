@@ -112,6 +112,8 @@ Import the component lazily with the rest of the building, so that the map does 
 
 If your component gains from more space, use `useFullscreen` and `FullscreenButton` from `@techverse/ui`: put `frame` on the element that should grow, and give that element the class `tv-full` while `full` is true.
 
+If the unit is a bench where something runs and the learner turns knobs, start from `domains/ai/src/bench` on the AI island: describe the job as a `Task` with goals about the state, and use `useTask` and `BenchRoom` for progress, hints, score and layout. See [the AI benches](architecture.md#the-ai-benches).
+
 If the unit is work at a terminal, start from `PracticeRoom` in `@techverse/practice-room`. It brings the shell, the 3D room, the checklist with hints and score, and replay after a reload; you write the commands of your subject and the jobs. See [the practice room](architecture.md#the-practice-room) for what goes where.
 
 ## Text and translation

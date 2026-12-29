@@ -1,33 +1,61 @@
-import { DEFAULT_PROGRESS, type DomainManifest, type UnitKind, type UnitMeta } from '@techverse/domain-contracts';
-import { L, type LocalizedText } from '@techverse/i18n';
+import { DEFAULT_PROGRESS, type DomainManifest } from '@techverse/domain-contracts';
+import { L } from '@techverse/i18n';
+import { building as agentWorkshop } from './buildings/agent-workshop/meta';
+import { building as fieldStation } from './buildings/field-station/meta';
+import { building as gpuHall } from './buildings/gpu-hall/meta';
+import { building as guardianWall } from './buildings/guardian-wall/meta';
+import { building as imageAtelier } from './buildings/image-atelier/meta';
+import { building as llmopsTower } from './buildings/llmops-tower/meta';
+import { building as neuronWorkshop } from './buildings/neuron-workshop/meta';
+import { building as rewardMaze } from './buildings/reward-maze/meta';
+import { building as transformerTheatre } from './buildings/transformer-theatre/meta';
 import { scene } from './scene';
-
-const DOMAIN = 'ai';
-
-function unit(building: string, slug: string, kind: UnitKind, minutes: number, title: LocalizedText, summary: LocalizedText): UnitMeta {
-  return { id: `${DOMAIN}.${building}.${slug}`, kind, minutes, title, summary };
-}
+import { DOMAIN, unit } from './unit';
 
 export const manifest: DomainManifest = {
   id: DOMAIN,
   kind: 'laboratory',
   status: 'live',
   name: L('AI Laboratory', 'Phòng thí nghiệm AI'),
-  tagline: L('Open the box: see what a model reads, what it retrieves and what it is allowed to do.', 'Mở chiếc hộp ra: xem mô hình đọc gì, truy xuất gì và được phép làm gì.'),
+  tagline: L('Open the box: train a network, see what a model reads, and decide what it may do.', 'Mở chiếc hộp ra: tự huấn luyện một mạng, xem mô hình đọc gì, và quyết định nó được phép làm gì.'),
   description: L(
-    'A language model is not magic and not a database. In this laboratory you take the system apart: tokens go in and probabilities come out, prompts steer, embeddings turn meaning into geometry, retrieval supplies the facts, agents call tools, and evaluation tells you whether any of it actually works.',
-    'Mô hình ngôn ngữ không phải phép màu, cũng không phải cơ sở dữ liệu. Trong phòng thí nghiệm này bạn tháo rời cả hệ thống: token đi vào và xác suất đi ra, prompt định hướng, embedding biến ngữ nghĩa thành hình học, retrieval cung cấp dữ kiện, agent gọi công cụ, và evaluation cho bạn biết tất cả những thứ đó có thực sự chạy đúng hay không.',
+    'A model is not magic and not a database. In this laboratory you start with a single neuron, train networks in your own browser, and take a language model apart until only matrices are left. Then you build with it: prompts steer, retrieval supplies the facts, agents call tools, machines have to carry the load, and evaluation tells you whether any of it actually works and whether it is safe.',
+    'Mô hình không phải phép màu, cũng không phải cơ sở dữ liệu. Trong phòng thí nghiệm này bạn bắt đầu từ một nơ-ron duy nhất, huấn luyện mạng ngay trong trình duyệt của mình, và tháo rời một mô hình ngôn ngữ cho tới khi chỉ còn lại ma trận. Rồi bạn xây dựng với nó: prompt định hướng, retrieval cung cấp dữ kiện, agent gọi công cụ, máy móc phải gánh được tải, còn evaluation cho bạn biết tất cả những thứ đó có thực sự chạy đúng và có an toàn hay không.',
   ),
   palette: { primary: '#f472d0', accent: '#c4a1ff', glow: '#ea5ec4' },
-  map: { x: 1180, y: 1580 },
+  map: { x: 1285, y: 1590, scale: 0.86 },
   scene,
   progress: DEFAULT_PROGRESS,
-  learningPath: ['llm-core', 'prompt-studio', 'embedding-observatory', 'rag-archive', 'agent-control-center', 'mcp-dock', 'eval-range', 'tuning-forge'],
+  learningPath: [
+    'neuron-workshop',
+    'field-station',
+    'llm-core',
+    'transformer-theatre',
+    'prompt-studio',
+    'embedding-observatory',
+    'rag-archive',
+    'agent-control-center',
+    'mcp-dock',
+    'agent-workshop',
+    'eval-range',
+    'tuning-forge',
+    'reward-maze',
+    'image-atelier',
+    'guardian-wall',
+    'gpu-hall',
+    'llmops-tower',
+  ],
   districts: [
+    {
+      id: 'foundations-court',
+      name: L('Foundations Court', 'Sân Nền tảng'),
+      description: L('Where learning from data begins: single neurons, small networks, and honest tables.', 'Nơi việc học từ dữ liệu bắt đầu: từng nơ-ron, những mạng nhỏ, và những bảng dữ liệu trung thực.'),
+      buildings: [neuronWorkshop, fieldStation],
+    },
     {
       id: 'model-core',
       name: L('Model Core', 'Lõi Mô hình'),
-      description: L('Where the model itself is studied: what it predicts, and how the words you give it shape what comes back.', 'Nơi nghiên cứu chính mô hình: nó dự đoán điều gì, và những lời bạn đưa vào định hình thứ trả về ra sao.'),
+      description: L('Where the model itself is studied: what it predicts, how it is built and trained, for text, for pictures and by reward, and how the words you give it shape what comes back.', 'Nơi nghiên cứu chính mô hình: nó dự đoán điều gì, được dựng và huấn luyện ra sao, cho văn bản, cho hình ảnh và bằng phần thưởng, và những lời bạn đưa vào định hình thứ trả về thế nào.'),
       buildings: [
         {
           id: 'llm-core',
@@ -85,6 +113,9 @@ export const manifest: DomainManifest = {
             unit('prompt-studio', 'tripled-bill', 'challenge', 16, L('The input bill that exploded', 'Hoá đơn input tăng vọt'), L('Same traffic, same prompt size, same answers, and many times the input cost since the last release. Find out why the cache stopped paying off.', 'Vẫn lưu lượng đó, prompt không dài hơn, câu trả lời như cũ, mà chi phí input tăng gấp nhiều lần từ bản phát hành trước. Hãy tìm xem vì sao cache không còn có lợi.')),
           ],
         },
+        transformerTheatre,
+        imageAtelier,
+        rewardMaze,
       ],
     },
     {
@@ -212,12 +243,13 @@ export const manifest: DomainManifest = {
             unit('mcp-dock', 'borrowed-token', 'challenge', 16, L('Valid tokens in the night', 'Những token hợp lệ trong đêm'), L('Strangers know what customers bought, yet every request carried a valid token of the customer. Find out what the server forgot to ask.', 'Người lạ biết khách đã mua gì, nhưng mọi request đều mang token hợp lệ của chính khách. Hãy tìm xem server đã quên hỏi điều gì.')),
           ],
         },
+        agentWorkshop,
       ],
     },
     {
       id: 'proving-ground',
       name: L('Proving Ground', 'Bãi Kiểm chứng'),
-      description: L('Where claims about quality are replaced by measurements.', 'Nơi những lời khẳng định về chất lượng được thay bằng phép đo.'),
+      description: L('Where claims about quality and safety are replaced by measurements.', 'Nơi những lời khẳng định về chất lượng và độ an toàn được thay bằng phép đo.'),
       buildings: [
         {
           id: 'eval-range',
@@ -263,6 +295,8 @@ export const manifest: DomainManifest = {
             L('Overfitting and catastrophic forgetting', 'Overfitting và catastrophic forgetting'),
             L('Preference tuning (DPO) and distillation in outline', 'Sơ lược về preference tuning (DPO) và distillation'),
             L('Cost of ownership, licences and personal data', 'Chi phí sở hữu, giấy phép và dữ liệu cá nhân'),
+            L('Labelling guidelines, agreement, shortcuts and synthetic data', 'Hướng dẫn gán nhãn, độ đồng thuận, đường tắt và dữ liệu tổng hợp'),
+            L('Serving, merging and versioning adapters', 'Phục vụ, gộp và quản lý phiên bản adapter'),
           ],
           load: () => import('./buildings/tuning-forge').then((m) => m.content),
           units: [
@@ -270,9 +304,20 @@ export const manifest: DomainManifest = {
             unit('tuning-forge', 'inside-the-forge', 'visualization', 10, L('Inside the forge', 'Bên trong lò'), L('See prices go stale in the weights, follow one example through template, mask and adapter, and watch ten passes of which only the first few help.', 'Xem giá cả lỗi thời ngay trong trọng số, theo một ví dụ đi qua template, mask và adapter, và xem mười lượt huấn luyện mà chỉ vài lượt đầu có ích.')),
             unit('tuning-forge', 'tuning-plan', 'lab', 16, L('Plan a tuning run', 'Lập kế hoạch tinh chỉnh'), L('Choose what is trained, the rank, the source and number of examples, the split and the number of epochs, so that the result beats a good prompt, the score is honest and the budget holds.', 'Chọn phần được huấn luyện, rank, nguồn và số ví dụ, cách chia tập và số epoch, để kết quả thắng một prompt tốt, điểm số trung thực và ngân sách không vỡ.')),
             unit('tuning-forge', 'two-prompts', 'challenge', 15, L('Brilliant in training, lost at work', 'Xuất sắc khi luyện, lạc lối khi làm'), L('A tuned model scores close to 90% in validation, and the team that uses it wants the old prompt back. Find out what differs between the two rooms.', 'Một mô hình đã tinh chỉnh đạt gần 90% trong validation, còn nhóm dùng nó thì muốn quay lại prompt cũ. Hãy tìm xem hai nơi khác nhau ở chỗ nào.')),
+            unit('tuning-forge', 'data-that-teaches', 'theory', 18, L('Data that teaches', 'Dữ liệu biết dạy'), L('Guidelines and agreement beyond luck, what one example weighs, leaks and shortcuts, synthetic data and its filters, distillation with probabilities, merging adapters, and the papers of a data set.', 'Bản hướng dẫn và độ đồng thuận sau khi trừ may rủi, một ví dụ nặng bao nhiêu, rò rỉ và đường tắt, dữ liệu tổng hợp cùng các bộ lọc, distillation bằng xác suất, gộp adapter, và giấy tờ của một bộ dữ liệu.')),
+            unit('tuning-forge', 'passing-it-on', 'visualization', 10, L('Passing it on', 'Truyền lại'), L('A student learns from the probabilities of its teacher, a thousand invented tickets go through four filters, and twenty adapters share one base model until it is replaced.', 'Một mô hình trò học từ xác suất của mô hình thầy, một nghìn ticket viết ra đi qua bốn bộ lọc, và hai mươi adapter dùng chung một mô hình gốc cho tới khi nó bị thay.')),
+            unit('tuning-forge', 'adapter-bench', 'lab', 22, L('Train an adapter live', 'Huấn luyện adapter ngay tại chỗ'), L('Teach a finished model the rules of a new customer, find the smallest rank that suffices, watch it forget what the examples leave out, and take the adapter off again.', 'Dạy một mô hình đã hoàn thiện theo quy ước của khách hàng mới, tìm rank nhỏ nhất đủ dùng, xem nó quên những gì ví dụ bỏ sót, rồi gỡ adapter ra.')),
+            unit('tuning-forge', 'data-room', 'challenge', 20, L('Good model, bad lessons', 'Mô hình tốt, bài học tồi'), L('94% in training, 70% at work, and nobody may touch the model. Search the training data for what is wrong with them, and repair them in 14 hours.', 'Huấn luyện đạt 94%, làm việc thật chỉ 70%, và không ai được đụng vào mô hình. Hãy tìm xem dữ liệu huấn luyện sai ở đâu và sửa trong 14 giờ.')),
           ],
         },
+        guardianWall,
       ],
+    },
+    {
+      id: 'engine-rooms',
+      name: L('Engine Rooms', 'Khu Phòng máy'),
+      description: L('Where models are kept running: the machines that carry them, the gateway in front of them, and the bill at the end of the month.', 'Nơi giữ cho mô hình luôn chạy: những cỗ máy gánh chúng, cánh cổng đứng trước chúng, và hoá đơn vào cuối tháng.'),
+      buildings: [gpuHall, llmopsTower],
     },
   ],
   links: [],

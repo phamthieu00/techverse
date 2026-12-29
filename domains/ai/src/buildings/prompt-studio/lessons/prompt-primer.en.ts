@@ -26,7 +26,7 @@ export const lesson: Lesson = {
         { term: 'Zero-shot / few-shot', definition: 'Zero-shot gives only instructions. Few-shot adds a handful of worked examples as user/assistant pairs. Examples are often the most effective way to pin down format and boundary cases, and they also teach things you did not intend.' },
         { term: 'Structured output', definition: 'A reply in a machine-readable format, usually JSON matching a JSON Schema. You can ask for it in words, put the schema in the prompt, use tool or function calling with an input schema, or, where the API offers it, constrain decoding to the schema.' },
         { term: 'Delimiter', definition: 'Markers such as `<ticket>…</ticket>` or triple quotes that separate data from instructions. They only work if the data cannot contain them, which means escaping.' },
-        { term: 'Prompt injection', definition: 'Input that the model follows as if it were an instruction from the operator. Listed first in the OWASP Top 10 for LLM Applications 2025 (LLM01). Direct when the user types it, indirect when it arrives inside a document, web page or ticket the model reads.' },
+        { term: 'Prompt injection', definition: 'Input that the model follows as if it were an instruction from the operator. Listed first in the OWASP Top 10 for LLM Applications 2026 (LLM01). Direct when the user types it, indirect when it arrives inside a document, web page or ticket the model reads.' },
         { term: 'Prompt version', definition: 'An immutable, named revision of a template, such as `triage@v8`, stored in version control, logged with every request and tested against an eval suite before it ships.' },
       ],
     },

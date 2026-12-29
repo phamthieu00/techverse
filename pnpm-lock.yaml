@@ -347,6 +347,15 @@ importers:
       '@techverse/lab-engine':
         specifier: workspace:*
         version: link:../../packages/lab-engine
+      '@techverse/practice-room':
+        specifier: workspace:*
+        version: link:../../packages/practice-room
+      '@techverse/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
 
   domains/backend:
     dependencies:

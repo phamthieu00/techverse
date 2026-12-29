@@ -112,6 +112,8 @@ Hãy tải lười component cùng phần còn lại của toà nhà, để bả
 
 Nếu component của bạn cần thêm không gian, hãy dùng `useFullscreen` và `FullscreenButton` từ `@techverse/ui`: gắn `frame` vào phần tử cần phóng to, và cho phần tử đó class `tv-full` khi `full` là true.
 
+Nếu bài là một bàn thí nghiệm có thứ đang chạy và người học vặn các núm, hãy bắt đầu từ `domains/ai/src/bench` trên đảo AI: mô tả công việc thành một `Task` với các mục tiêu về trạng thái, và dùng `useTask` cùng `BenchRoom` cho tiến độ, gợi ý, điểm số và bố cục. Xem [các bàn thí nghiệm AI](architecture.md#các-bàn-thí-nghiệm-ai).
+
 Nếu bài là làm việc trên terminal, hãy bắt đầu từ `PracticeRoom` trong `@techverse/practice-room`. Package này có sẵn shell, căn phòng 3D, danh sách mục tiêu kèm gợi ý và điểm số, và việc phát lại sau khi tải lại trang; bạn viết các lệnh thuộc chủ đề của mình và các nhiệm vụ. Xem [phòng thực hành](architecture.md#phòng-thực-hành) để biết phần nào đặt ở đâu.
 
 ## Văn bản và bản dịch

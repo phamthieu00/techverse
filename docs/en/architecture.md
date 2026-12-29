@@ -21,7 +21,9 @@ domains/
   networking/          Ten buildings on a general packet simulator, the IPv6 Lookout, the Rack Room and the Network Studio on live networks, and the Console Hall
   networking/src/live/ What the live networks share: clock, DHCP, ARP, machines with needs, jobs
   networking/src/buildings/console-hall/  Simulated consoles of five manufacturers on one model of what their configurations mean
-  devops linux cloud security backend data ai/   Eight buildings each, on small purpose-built models
+  devops linux cloud security backend data/      Eight buildings each, on small purpose-built models
+  ai/                  Seventeen buildings; many labs train small models live
+  ai/src/bench/        What those labs share: tasks with goals, controls, charts, seeded random numbers
   devops/src/ops/      A simulated production cluster, for the two buildings of the Operations Deck
   devops/src/buildings/assembly-hall/  A load, cost and failure model of whole systems, on-premises and in the cloud
   hacking/             Eight buildings; the Hacker Room puts a simulated network in a practice room
@@ -85,7 +87,7 @@ A unit may also supply its own React component when the shared views do not fit 
 
 ## The practice room
 
-In a practice room the learner sits at a computer in a 3D room and types commands to finish a job. `practice-room` holds everything about this that does not depend on the subject. It is a package because domains may not import each other. The Hacker Room and [the ops lab](#the-ops-lab) are built on it.
+In a practice room the learner sits at a computer in a 3D room and types commands to finish a job. `practice-room` holds everything about this that does not depend on the subject. It is a package because domains may not import each other. The Hacker Room, the GPU Hall on the AI island and [the ops lab](#the-ops-lab) are built on it.
 
 It has three layers, and each one works without the layer above it:
 
@@ -137,6 +139,22 @@ The System Assembly Hall (`domains/devops/src/buildings/assembly-hall`) works wi
 | `view/` | The picture, the workshop around it, and the comparison of both sides |
 
 `flow` is a pure function. Requests of four kinds (files, pages, searches, orders) walk through the parts that are there. Each part turns away what exceeds its capacity, and the answer times come from a queueing formula. Which part is the bottleneck is therefore a result and not written down anywhere. `World` adds everything that takes time: a spare that takes over, an autoscaler that needs two minutes, a cache that has to fill again, a queue that grows, batteries that run empty. Its clock moves only when somebody calls `advance`, so a test lives through an hour in milliseconds. An exam runs the finished design through a day with a fixed load curve and fixed events, and judges what customers noticed.
+
+## The AI benches
+
+Many labs on the AI island train a model, run a search or let an agent act while the learner watches. They have in common that there is a state, a set of goals about that state, and something that goes on running. `domains/ai/src/bench` holds the part that is the same everywhere:
+
+| File | What it holds |
+|---|---|
+| `task.ts` | A `Task` with its goals and the rules for progress, hints and score. A goal is a question about the state (`done(state)`), never about clicks |
+| `useTask.ts` | The React side: state and progress together, the report to the app, and an optional copy in `sessionStorage` |
+| `BenchRoom.tsx` | The frame: bench on the left, job sheet with hints on the right, full screen |
+| `controls.tsx`, `charts.tsx` | Sliders, choices and figures; line charts, bars and pixel pictures in colours checked for colour-blind readers |
+| `random.ts`, `useFrames.ts`, `useWidth.ts` | Seeded random numbers, one call per animation frame while a bench runs, and the width a drawing has on the screen |
+
+A task is either a list of `steps` that are done one after the other, or a `state` in which every goal has to hold at the same moment, as in the challenges and in labs whose goals pull against each other. In a `state` task a goal that already holds is ticked from the beginning. A guided goal can bring `show`, a function that returns a finished state. The button "Do this step for me" uses it, and so do the tests, which prove that every goal can be reached and that no task is finished at the start.
+
+The engines are plain TypeScript without React: a neural network with backpropagation, decision trees, a small transformer, convolutions, diffusion, Q-learning, and so on. They train for real, with seeded random numbers, so every learner and every test sees the same curve. An engine that learns in place runs outside `act`, because React may call an updater twice; `act` then only wraps it in a new object. Work per frame is bounded, so the page stays smooth.
 
 ## Events
 

@@ -1,8 +1,11 @@
 import { theoryUnit, type BuildingContent } from '@techverse/domain-contracts';
 import { L } from '@techverse/i18n';
+import { aThousandInvented, mergeOrLoad, whatTheTeacherKnows } from './passing-on';
 import { tuningLab } from './tuning-lab';
 import { factsInTheWeights, oneExample, tooManyPasses } from './tuning-scenarios';
 import { twoPromptsChallenge } from './two-prompts';
+import { AdapterBench } from './view/AdapterBench';
+import { DataRoom } from './view/DataRoom';
 
 export const content: BuildingContent = {
   units: {
@@ -40,5 +43,39 @@ export const content: BuildingContent = {
     },
     'ai.tuning-forge.tuning-plan': { kind: 'lab', lab: tuningLab },
     'ai.tuning-forge.two-prompts': { kind: 'challenge', challenge: twoPromptsChallenge },
+    'ai.tuning-forge.data-that-teaches': theoryUnit({
+      en: () => import('./lessons/data-that-teaches.en'),
+      vi: () => import('./lessons/data-that-teaches.vi'),
+    }),
+    'ai.tuning-forge.passing-it-on': {
+      kind: 'visualization',
+      view: 'topology',
+      intro: L(
+        'First a small model learns from the probabilities of a large one, and you can compare it with a student that only saw the label. Then a thousand invented tickets go through four filters. Finally twenty adapters move onto one server, until somebody replaces the base model.',
+        'Đầu tiên, một mô hình nhỏ học từ xác suất của một mô hình lớn, và bạn so được nó với mô hình trò chỉ thấy nhãn. Sau đó, một nghìn ticket viết ra đi qua bốn bộ lọc. Cuối cùng, hai mươi adapter dọn về một server, cho tới khi có người thay mô hình gốc.',
+      ),
+      scenarios: [
+        {
+          id: 'teacher',
+          label: L('Teacher and student', 'Thầy và trò'),
+          description: L('What a probability teaches that a label does not.', 'Xác suất dạy được điều gì mà nhãn thì không.'),
+          build: whatTheTeacherKnows,
+        },
+        {
+          id: 'synthetic',
+          label: L('A thousand invented tickets', 'Một nghìn ticket viết ra'),
+          description: L('Write, sort out, read. The counts are assumed.', 'Viết, loại bỏ, đọc. Các số đếm là giả định.'),
+          build: aThousandInvented,
+        },
+        {
+          id: 'adapters',
+          label: L('Merge or load beside', 'Gộp hay nạp bên cạnh'),
+          description: L('Twenty customers, one base model, and a new version.', 'Hai mươi khách hàng, một mô hình gốc, và một phiên bản mới.'),
+          build: mergeOrLoad,
+        },
+      ],
+    },
+    'ai.tuning-forge.adapter-bench': { kind: 'custom', component: AdapterBench },
+    'ai.tuning-forge.data-room': { kind: 'custom', component: DataRoom },
   },
 };

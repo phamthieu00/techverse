@@ -12,6 +12,11 @@
   "dependencies": {
     "@techverse/domain-contracts": "workspace:*",
     "@techverse/i18n": "workspace:*",
-    "@techverse/lab-engine": "workspace:*"
+    "@techverse/lab-engine": "workspace:*",
+    "@techverse/practice-room": "workspace:*",
+    "@techverse/ui": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
   }
 }
