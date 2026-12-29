@@ -1,0 +1,43 @@
+/* The picture of a system: what lives inside its SVG, where utility classes do not reach. */
+
+.ah-scroll { position: relative; overflow-x: auto; overscroll-behavior-x: contain; }
+/* Text has to stay readable, so on a narrow screen the picture scrolls sideways instead of shrinking. */
+.ah-view { min-width: 920px; max-width: var(--ah-width, none); margin: 0 auto; }
+.ah-view-compact { min-width: 560px; }
+.ah-scene { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+.ah-scene text { pointer-events: none; }
+
+.ah-name { font: 600 14.5px var(--font-display); }
+.ah-name-big { font-size: 16px; }
+.ah-name-small { font: 600 11.5px var(--font-display); }
+.ah-small { font: 400 13px var(--font-sans); }
+.ah-small-c { font: 400 11px var(--font-sans); }
+.ah-notice { font-weight: 600; }
+.ah-percent { font: 700 13.5px var(--font-mono); }
+.ah-percent-small { font: 700 12px var(--font-mono); }
+.ah-rate { font: 700 17px var(--font-display); }
+.ah-count { font: 500 12.5px var(--font-mono); }
+.ah-count-small { font: 500 11px var(--font-mono); }
+.ah-letter { font: 700 11.5px var(--font-mono); }
+.ah-place-name { font: 500 13.5px var(--font-display); fill: #b9c0ee; }
+.ah-flow { font: 600 12.5px var(--font-sans); paint-order: stroke; stroke: #0b0d24; stroke-width: 4px; }
+.ah-flow-small { font-size: 11px; stroke-width: 3px; }
+
+.ah-press, .ah-place { cursor: pointer; outline: none; }
+.ah-ring { fill: none; stroke: none; }
+.ah-press:focus-visible > .ah-ring, .ah-place:focus-visible > .ah-ring { stroke: #4fd1ff; stroke-width: 2.6; }
+.ah-press:hover > .ah-body { filter: brightness(1.18); }
+.ah-fill { transition: width 0.3s ease; }
+
+.ah-place > .ah-body { fill: #ffd166; fill-opacity: 0.035; stroke: #b9a06a; stroke-opacity: 0.75; stroke-width: 1.3; stroke-dasharray: 5 5; }
+.ah-place:hover > .ah-body { fill-opacity: 0.1; stroke-opacity: 1; }
+.ah-lit > .ah-body { fill-opacity: 0.2; stroke: #ffd166; stroke-opacity: 1; stroke-width: 2.4; }
+.ah-lit > .ah-place-name { fill: #ffffff; }
+
+.ah-dots circle { stroke: #0b0d24; stroke-width: 1; }
+.ah-starting { animation: ah-blink 1.1s ease-in-out infinite; }
+.ah-lit { animation: ah-glow 1.2s ease-in-out infinite; }
+.ah-legend .ah-starting, .ah-still .ah-starting, .ah-still .ah-lit { animation: none; }
+.ah-still .ah-fill { transition: none; }
+@keyframes ah-glow { 50% { opacity: 0.72; } }
+@keyframes ah-blink { 50% { opacity: 0.45; } }

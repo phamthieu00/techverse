@@ -119,9 +119,15 @@ export const scene: IslandScene = {
     { type: 'dish', site: 'ops-room', at: [6.5, 3.7], z: 1.5, size: 0.7, color: '#e8ecff' },
     { type: 'beacon', site: 'ops-room', at: [5.6, 4.0], z: 2.3, color: '#ff4f6d' },
 
+    // System Assembly Hall: a room full of racks, and beside it the same system in a cloud, joined by one cable.
+    { type: 'cable', site: 'assembly-hall', points: [[1.6, 7.5], [2.7, 7.4]], color: GOLD, width: 2, flow: true },
+    { type: 'box', site: 'assembly-hall', at: [-0.4, 6.8], size: [2.0, 1.2, 1.0], color: STEEL, windows: { rows: 3, cols: 4, color: GOLD }, screen: GOLD },
+    { type: 'box', site: 'assembly-hall', at: [-0.2, 6.95], z: 1.0, size: [0.7, 0.7, 0.35], color: STEEL_DARK },
+    { type: 'cyl', site: 'assembly-hall', at: [2.9, 7.3], r: 0.42, h: 0.7, color: '#4a5a9c', bands: 1, bandColor: '#4fd1ff' },
+    { type: 'cloud', site: 'assembly-hall', at: [2.9, 7.3], z: 1.0, size: 0.95, color: '#dfe8ff' },
+
     // Tanks, sheds and scrap.
-    { type: 'cyl', at: [3.6, 7.0], r: 0.5, h: 1.0, color: '#6a5a7c', bands: 2, bandColor: AMBER },
-    { type: 'mast', at: [1.0, 7.2], h: 2.0, color: '#cfd8ff', signal: AMBER },
+    { type: 'cyl', at: [5.3, 6.1], r: 0.42, h: 0.8, color: '#6a5a7c', bands: 2, bandColor: AMBER },
     { type: 'rock', at: [7.4, 3.2], size: 0.8, color: STEEL },
     { type: 'rock', at: [-7.7, -1.4], size: 0.7, color: STEEL },
     { type: 'rock', at: [-3.4, 6.6], size: 0.6, color: STEEL_DARK },
