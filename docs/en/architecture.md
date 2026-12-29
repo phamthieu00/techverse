@@ -22,6 +22,7 @@ domains/
   networking/src/live/ What those two share: clock, DHCP, ARP, machines with needs, jobs
   devops linux cloud security backend data ai/   Eight buildings each, on small purpose-built models
   devops/src/ops/      A simulated production cluster, for the two buildings of the Operations Deck
+  devops/src/buildings/assembly-hall/  A load, cost and failure model of whole systems, on-premises and in the cloud
   hacking/             Eight buildings; the Hacker Room puts a simulated network in a practice room
 missions/              Cross-domain missions
 infrastructure/docker/ Dockerfile for the API
@@ -121,6 +122,20 @@ Two rules shape the design:
 The cluster works the way the real one does: nothing is scripted. A command changes an object in the API, and once per simulated second the controllers, the scheduler and the kubelets each take one step towards what the objects ask for. A rolling update, a drain or an autoscaler is the result of these steps. Customers send requests all the time, along the real path: load balancer, Ingress, Service, network policy, pod, database. The share of good answers is the measure that incidents and the dashboard use.
 
 An `Incident` (`buildings/ops-room/incidents`) describes what breaks (`inject`), when it is repaired (`fixed`), and one way to find and to repair it. The test for all incidents checks that each one is broken at first, does not heal by itself, and is repaired by its own solution.
+
+## The assembly hall
+
+The System Assembly Hall (`domains/devops/src/buildings/assembly-hall`) works with whole systems, so its unit is a second of traffic, not a packet or a container. A `Plan` is plain data: the side, the number of rooms or zones, and for each part its size and count. Everything else is computed from it.
+
+| Folder | What it holds |
+|---|---|
+| `model/` | The catalogue of parts with capacities and prices on both sides, the plan, the cost model with its named assumptions, and five complete designs per side |
+| `engine/` | `flow` (one second of traffic through a plan), `limitOf` (the highest load it carries), `World` (a plan at work, with a clock), `review` (what an experienced colleague would say) |
+| `config/` | The configuration files of every part, generated from the plan |
+| `jobs/` | Labs and challenges: objectives, budgets, and exams that a design has to live through |
+| `view/` | The picture, the workshop around it, and the comparison of both sides |
+
+`flow` is a pure function. Requests of four kinds (files, pages, searches, orders) walk through the parts that are there. Each part turns away what exceeds its capacity, and the answer times come from a queueing formula. Which part is the bottleneck is therefore a result and not written down anywhere. `World` adds everything that takes time: a spare that takes over, an autoscaler that needs two minutes, a cache that has to fill again, a queue that grows, batteries that run empty. Its clock moves only when somebody calls `advance`, so a test lives through an hour in milliseconds. An exam runs the finished design through a day with a fixed load curve and fixed events, and judges what customers noticed.
 
 ## Events
 

@@ -22,6 +22,7 @@ domains/
   networking/src/live/ Phần hai toà nhà đó dùng chung: đồng hồ, DHCP, ARP, các máy có nhu cầu, nhiệm vụ
   devops linux cloud security backend data ai/   Mỗi đảo tám toà nhà, trên các mô hình nhỏ viết riêng
   devops/src/ops/      Một cluster production mô phỏng, cho hai toà nhà của Boong Vận hành
+  devops/src/buildings/assembly-hall/  Mô hình tải, chi phí và hỏng hóc của cả hệ thống, on-prem và trên cloud
   hacking/             Tám toà nhà; Phòng Hacker đặt một mạng mô phỏng vào phòng thực hành
 missions/              Nhiệm vụ liên domain
 infrastructure/docker/ Dockerfile cho API
@@ -121,6 +122,20 @@ Hai quy tắc định hình thiết kế này:
 Cluster hoạt động như cluster thật: không có gì được dàn dựng sẵn. Một lệnh thay đổi một object trong API, rồi cứ mỗi giây mô phỏng, các controller, scheduler và kubelet mỗi bên tiến một bước về phía điều các object yêu cầu. Rolling update, drain hay autoscaler đều là kết quả của những bước đó. Khách hàng gửi request liên tục, theo đúng đường đi thật: load balancer, Ingress, Service, network policy, pod, database. Tỷ lệ phản hồi tốt là thước đo mà các sự cố và bảng theo dõi dùng chung.
 
 Một `Incident` (`buildings/ops-room/incidents`) mô tả cái gì bị hỏng (`inject`), khi nào thì được coi là đã sửa (`fixed`), cùng một cách tìm ra và một cách sửa. Bài test cho toàn bộ sự cố kiểm tra rằng cái nào ban đầu cũng hỏng, không tự lành, và được sửa bằng chính lời giải của nó.
+
+## Xưởng lắp ráp
+
+Xưởng Lắp Ráp Hệ Thống (`domains/devops/src/buildings/assembly-hall`) làm việc với cả hệ thống, nên đơn vị của nó là một giây lưu lượng, không phải gói tin hay container. Một `Plan` là dữ liệu thuần: bên nào, bao nhiêu phòng máy hoặc zone, và mỗi thành phần cỡ nào, mấy cái. Mọi thứ khác đều được tính ra từ đó.
+
+| Thư mục | Chứa gì |
+|---|---|
+| `model/` | Danh mục linh kiện kèm sức tải và giá ở cả hai bên, bản thiết kế, mô hình chi phí với các giả định được nêu tên, và năm thiết kế hoàn chỉnh cho mỗi bên |
+| `engine/` | `flow` (một giây lưu lượng đi qua một thiết kế), `limitOf` (mức tải cao nhất nó gánh được), `World` (một thiết kế đang chạy, có đồng hồ), `review` (điều một đồng nghiệp dày dạn sẽ nói) |
+| `config/` | File cấu hình của từng thành phần, sinh ra từ thiết kế |
+| `jobs/` | Lab và thử thách: mục tiêu, ngân sách, và những bài thi mà thiết kế phải sống qua |
+| `view/` | Bức hình, xưởng làm việc quanh nó, và phần so sánh hai bên |
+
+`flow` là một hàm thuần. Bốn loại request (file, trang, tìm kiếm, đơn hàng) đi qua các thành phần đang có. Thành phần nào cũng từ chối phần vượt quá sức nó, còn thời gian trả lời đến từ một công thức hàng đợi. Vì vậy nút thắt nằm ở đâu là kết quả tính ra, không được viết sẵn ở bất cứ chỗ nào. `World` thêm mọi thứ cần thời gian: máy dự phòng tiếp quản, autoscaler cần hai phút, cache phải đầy lại, hàng đợi dài ra, bộ lưu điện cạn dần. Đồng hồ của nó chỉ chạy khi có ai gọi `advance`, nên một bài test sống qua một giờ chỉ trong vài mili giây. Một bài thi cho thiết kế đã xong chạy qua một ngày với đường tải và các sự kiện định sẵn, rồi chấm theo những gì khách hàng nhận ra.
 
 ## Sự kiện
 

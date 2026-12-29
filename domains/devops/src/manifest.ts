@@ -22,7 +22,7 @@ export const manifest: DomainManifest = {
   map: { x: 2700, y: 400 },
   scene,
   progress: DEFAULT_PROGRESS,
-  learningPath: ['git-forge', 'pipeline-foundry', 'container-yard', 'cluster-harbor', 'ops-bench', 'terraform-hall', 'ansible-yard', 'gitops-tower', 'observability-tower', 'ops-room'],
+  learningPath: ['git-forge', 'pipeline-foundry', 'container-yard', 'cluster-harbor', 'ops-bench', 'terraform-hall', 'ansible-yard', 'gitops-tower', 'observability-tower', 'assembly-hall', 'ops-room'],
   districts: [
     {
       id: 'forge-works',
@@ -198,6 +198,48 @@ export const manifest: DomainManifest = {
             unit('observability-tower', 'across-the-queue', 'visualization', 9, L('A trace across the queue', 'Một trace đi qua hàng đợi'), L('One failed invoice, with the context carried along, with the context lost, and judged in pieces by three Collectors.', 'Một hoá đơn lỗi, khi context đi cùng, khi context bị mất, và khi bị ba Collector xét từng mảnh.')),
             unit('observability-tower', 'request-trail', 'lab', 15, L('Explain every failed order', 'Giải thích mọi đơn lỗi'), L('Set up context, sampling, waiting time and logs so that each failure has one complete trace, within a storage budget and without personal data.', 'Thiết lập context, lấy mẫu, thời gian chờ và log sao cho mỗi lỗi có một trace đầy đủ, trong ngân sách lưu trữ và không có dữ liệu cá nhân.')),
             unit('observability-tower', 'broken-trail', 'challenge', 15, L('The trail that ends at the queue', 'Dấu vết đứt ở hàng đợi'), L('Every error has a trace, but no failed invoice leads back to its order. Find the hand-over that loses the context.', 'Lỗi nào cũng có trace, nhưng không hoá đơn lỗi nào dẫn ngược về đơn hàng. Hãy tìm chỗ trao tay làm mất context.')),
+          ],
+        },
+      ],
+    },
+    {
+      id: 'capacity-works',
+      name: L('Capacity Works', 'Khu Công Suất'),
+      description: L(
+        'Where whole systems are put together and tested until something gives way. Bring a number of customers, and leave with a design that carries them.',
+        'Nơi các hệ thống hoàn chỉnh được lắp ráp và thử tải cho tới khi có thứ chịu không nổi. Hãy mang tới một con số khách hàng, và ra về với một thiết kế gánh được họ.',
+      ),
+      buildings: [
+        {
+          id: 'assembly-hall',
+          site: 'assembly-hall',
+          status: 'open',
+          name: L('System Assembly Hall', 'Xưởng Lắp Ráp Hệ Thống'),
+          summary: L(
+            'Put a complete system together from the first server to the second data centre, on-premises or in the cloud. See live how much it carries, what breaks first, how each part is configured and what it costs.',
+            'Lắp một hệ thống hoàn chỉnh, từ máy chủ đầu tiên tới trung tâm dữ liệu thứ hai, on-prem hoặc trên cloud. Xem ngay nó chịu tải bao nhiêu, thứ gì hỏng trước, từng phần cấu hình ra sao và tốn bao nhiêu tiền.',
+          ),
+          topics: [
+            L('Load balancer, API gateway, cache, queue and all the other parts', 'Load balancer, API gateway, cache, hàng đợi và mọi thành phần khác'),
+            L('On-premises and cloud side by side', 'On-prem và cloud đặt cạnh nhau'),
+            L('Requests per second, bottlenecks and load tests', 'Request mỗi giây, nút thắt và load test'),
+            L('High availability, zones and a second site', 'Tính sẵn sàng cao, các zone và địa điểm thứ hai'),
+            L('Cost, delivery time and autoscaling', 'Chi phí, thời gian giao hàng và autoscaling'),
+          ],
+          load: () => import('./buildings/assembly-hall').then((m) => m.content),
+          units: [
+            unit('assembly-hall', 'from-one-server-to-a-country', 'visualization', 12, L('From one server to a whole country', 'Từ một máy chủ tới cả nước'), L('The same shop at five sizes, on-premises and in the cloud side by side: what is added, how much it carries, what it costs, and what customers notice when something breaks.', 'Cùng một cửa hàng ở năm quy mô, on-prem và cloud đặt cạnh nhau: thêm những gì, chịu tải bao nhiêu, tốn bao nhiêu, và khách nhận ra gì khi có thứ hỏng.')),
+            unit('assembly-hall', 'one-order-end-to-end', 'visualization', 9, L('One order from end to end', 'Một đơn hàng từ đầu tới cuối'), L('A page and an order travel through every part of a large system, once through a server room and once through a cloud region.', 'Một trang web và một đơn hàng đi qua từng thành phần của một hệ thống lớn, một lần qua phòng máy riêng và một lần qua một region trên cloud.')),
+            unit('assembly-hall', 'anatomy-of-a-large-system', 'theory', 15, L('Anatomy of a large system', 'Giải phẫu một hệ thống lớn'), L('Every part from DNS to the second site: what it does, what happens without it, and what it is called on-premises and in the cloud.', 'Từng thành phần, từ DNS tới địa điểm thứ hai: nó làm gì, thiếu nó thì sao, và tên gọi của nó ở on-prem và trên cloud.')),
+            unit('assembly-hall', 'owned-or-rented', 'theory', 14, L('Owned or rented', 'Tự sở hữu hay đi thuê'), L('On-premises and cloud without a winner: who does which work, buying for the peak or paying for use, weeks or minutes, and the costs that surprise people.', 'On-prem và cloud, không có bên thắng cuộc: ai làm việc gì, mua cho giờ cao điểm hay trả theo mức dùng, vài tuần hay vài phút, và những khoản chi gây bất ngờ.')),
+            unit('assembly-hall', 'how-much-can-it-carry', 'theory', 15, L('How much can it carry?', 'Nó chịu được bao nhiêu?'), L('From visitors per day to requests per second, cores and gigabits, why 60% is a good target, and how to find the narrow place with a load test.', 'Từ lượt khách mỗi ngày tới request mỗi giây, số nhân và gigabit, vì sao 60% là mức nên nhắm tới, và cách tìm chỗ hẹp bằng load test.')),
+            unit('assembly-hall', 'build-on-premises', 'lab', 35, L('Lab 1: Build it in your own server room', 'Bài 1: Lắp trong phòng máy của bạn'), L('Start with one server and an office line. Add one part after the other, see what each of them brings, and break machines until nobody notices any more.', 'Bắt đầu với một máy chủ và đường mạng văn phòng. Lắp thêm từng thành phần, xem mỗi thứ mang lại gì, và làm hỏng máy cho tới khi không ai nhận ra nữa.')),
+            unit('assembly-hall', 'build-in-the-cloud', 'lab', 35, L('Lab 2: Build it in the cloud', 'Bài 2: Lắp trên cloud'), L('The same shop from rented parts: zones, a balancer that nobody has to feed, an autoscaler that needs two minutes, and a bill that grows in unexpected places.', 'Vẫn cửa hàng đó, từ linh kiện đi thuê: các zone, load balancer không phải chăm, autoscaler cần hai phút, và hoá đơn phình ra ở những chỗ không ngờ.')),
+            unit('assembly-hall', 'open-workshop', 'lab', 30, L('Lab 3: The open workshop', 'Bài 3: Xưởng mở'), L('Every part, both sides, no instructions. Build something that carries 50,000 requests per second and survives the loss of a room.', 'Đủ mọi linh kiện, cả hai bên, không có hướng dẫn. Hãy lắp một hệ thống chịu 50.000 request mỗi giây và sống sót khi mất một phòng máy.')),
+            unit('assembly-hall', 'sale-day', 'challenge', 25, L('The television spot', 'Quảng cáo giờ vàng'), L('In one minute there will be eight times as many customers, and the autoscaler needs two. Prepare the shop within the budget.', 'Chỉ trong một phút, khách sẽ đông gấp tám lần, còn autoscaler cần hai phút. Hãy chuẩn bị cửa hàng trong phạm vi ngân sách.')),
+            unit('assembly-hall', 'one-room-burns', 'challenge', 25, L('A bad day for the server room', 'Ngày tồi tệ của phòng máy'), L('A dead database server, a cut line, a power failure and a lost room, all in one day. Customers should hardly notice.', 'Máy chủ database chết, đứt đường truyền, mất điện và mất hẳn một phòng máy, tất cả trong một ngày. Khách gần như không được nhận ra.')),
+            unit('assembly-hall', 'inherited-system', 'challenge', 20, L('The system you inherited', 'Hệ thống được bàn giao lại'), L('A lot of expensive hardware that carries surprisingly little. Find out what holds it back, and spend as little as you can.', 'Rất nhiều phần cứng đắt tiền mà chịu tải ít đến ngạc nhiên. Hãy tìm xem điều gì kìm nó lại, và tốn càng ít tiền càng tốt.')),
+            unit('assembly-hall', 'the-tender', 'challenge', 25, L('The tender', 'Cuộc đấu thầu'), L('A customer with a date, a budget and wishes. Decide where the system will stand, then build it.', 'Một khách hàng có hạn chót, ngân sách và các yêu cầu. Hãy quyết định hệ thống sẽ đặt ở đâu, rồi lắp nó.')),
           ],
         },
       ],
